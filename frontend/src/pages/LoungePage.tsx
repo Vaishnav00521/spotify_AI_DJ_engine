@@ -11,6 +11,7 @@ import { RoomClientProvider } from "../room/useRoomClient";
 import { AiPanel } from "../room/ui/AiPanel";
 import { ChatPanel } from "../room/ui/ChatPanel";
 import { MoodPanel } from "../room/ui/MoodPanel";
+import { SoundclashPanel } from "../room/ui/SoundclashPanel";
 import { NowPlayingPanel } from "../room/ui/NowPlayingPanel";
 import { PeoplePanel } from "../room/ui/PeoplePanel";
 import { QueuePanel } from "../room/ui/QueuePanel";
@@ -185,6 +186,7 @@ function Console({ lounge }: { lounge: Lounge }) {
         <div className="space-y-5">
           <NowPlayingPanel canStart={isHost} onStart={() => void run("start")} starting={busy === "start"} />
           <QueuePanel canManage={canManage} />
+          <SoundclashPanel canManage={canManage} isHost={isHost} />
           <ChatPanel loungeId={lounge.loungeId} />
         </div>
         <div className="space-y-5">
