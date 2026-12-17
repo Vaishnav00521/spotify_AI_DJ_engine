@@ -48,7 +48,7 @@ Also seen earlier in the same session but not kept as files: the desktop dashboa
 
 ## Findings
 
-1. **No JavaScript exceptions** on any page. The browser console showed two messages only: `favicon.ico` returns 404 (cosmetic: the app has no favicon), and `POST /auth/refresh` returns 401 on the sign-in page when nobody is signed in (the silent-refresh attempt; expected).
+1. **No JavaScript exceptions** on any page. The browser console showed two messages only: `favicon.ico` returns 404 (cosmetic: the app had no favicon; since added as `frontend/public/favicon.svg`, four rising bars in the violet, cyan and amber of the design palette on the surface colour, checked at 128, 32 and 16 px), and `POST /auth/refresh` returns 401 on the sign-in page when nobody is signed in (the silent-refresh attempt; expected).
 2. **Abandoned lounges stay live.** The dashboard's "Your lounges" listed 12 lounges as live with a Rejoin button. They are left over from my own scripts (some runs of the live and RBAC checks do not end their lounges, the first run of the latency script crashed before ending six, and one is an older manual lounge). There is no idle time-out in the code: a lounge stays live until its host ends it. That is a product gap to decide on, and the dev database needs tidying.
 3. **Sentiment tag**: "that bassline is incredible" is tagged Neutral. This is one of the known dev-split misses (D-53), now visible to a user.
 4. **Fixed: connected clients did not learn about new tracks** (screens 08 and 09, D-67). All tests had passed because every test client connected after its tracks existed.

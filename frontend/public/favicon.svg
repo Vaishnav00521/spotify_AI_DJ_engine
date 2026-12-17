@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AI DJ Studio">
+  <rect width="64" height="64" rx="14" fill="#171521"/>
+  <rect x="10" y="30" width="9" height="24" rx="4.5" fill="#a78bfa"/>
+  <rect x="23" y="14" width="9" height="40" rx="4.5" fill="#3ddcf0"/>
+  <rect x="36" y="22" width="9" height="32" rx="4.5" fill="#a78bfa"/>
+  <rect x="49" y="34" width="9" height="20" rx="4.5" fill="#f5b84a"/>
+</svg>
