@@ -4,10 +4,12 @@ from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     MetaData,
@@ -15,10 +17,11 @@ from sqlalchemy import (
     PrimaryKeyConstraint,
     String,
     Text,
+    UniqueConstraint,
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -224,3 +227,218 @@ class LoungeParticipant(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     left_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class QueueEntry(Base):
+    __tablename__ = "queue_entries"
+    __table_args__ = (
+        CheckConstraint("vote_count >= 0", name="vote_count_non_negative"),
+        CheckConstraint(_in("status", QUEUE_STATUSES), name="status"),
+        CheckConstraint(_in("source", QUEUE_SOURCES), name="source"),
+        Index(
+            "ix_queue_entries_lounge_id_position",
+            "lounge_id",
+            "position",
+            postgresql_where=text("status = 'queued'"),
+        ),  # fmt: skip
+        Index(
+            "uq_queue_entries_one_queued_track",
+            "lounge_id",
+            "track_id",
+            unique=True,
+            postgresql_where=text("status = 'queued'"),
+        ),  # fmt: skip
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    lounge_id: Mapped[str] = mapped_column(
+        ForeignKey("dj_lounges.id", ondelete="CASCADE"), nullable=False
+    )
+    track_id: Mapped[str] = mapped_column(ForeignKey("tracks.id"), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    vote_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    pinned: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    source: Mapped[str] = mapped_column(Text, nullable=False, default="user", server_default="user")
+    added_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    status: Mapped[str] = mapped_column(
+        Text, nullable=False, default="queued", server_default="queued"
+    )
+
+
+class QueueVote(Base):
+    __tablename__ = "queue_votes"
+    __table_args__ = (PrimaryKeyConstraint("queue_entry_id", "user_id"),)
+
+    queue_entry_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("queue_entries.id", ondelete="CASCADE")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+
+
+class SoundclashBattle(Base):
+    __tablename__ = "soundclash_battles"
+    __table_args__ = (
+        CheckConstraint(_in("opened_by", BATTLE_OPENERS), name="opened_by"),
+        CheckConstraint(_in("status", BATTLE_STATUSES), name="status"),
+        CheckConstraint(
+            "tie_broken_by IS NULL OR " + _in("tie_broken_by", TIE_BREAKERS), name="tie_broken_by"
+        ),
+        CheckConstraint(
+            "status <> 'resolved' OR winning_track_id IS NOT NULL", name="resolved_has_winner"
+        ),
+        CheckConstraint("closes_at > opened_at", name="closes_after_opens"),
+        Index(
+            "uq_soundclash_battles_one_open",
+            "lounge_id",
+            unique=True,
+            postgresql_where=text("status = 'open'"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    lounge_id: Mapped[str] = mapped_column(
+        ForeignKey("dj_lounges.id", ondelete="CASCADE"), nullable=False
+    )
+    opened_by: Mapped[str] = mapped_column(Text, nullable=False)
+    opened_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    closes_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, default="open", server_default="open")
+    winning_track_id: Mapped[str | None] = mapped_column(ForeignKey("tracks.id"))
+    tie_broken_by: Mapped[str | None] = mapped_column(Text)
+
+
+class SoundclashCandidate(Base):
+    __tablename__ = "soundclash_candidates"
+    __table_args__ = (
+        CheckConstraint("vote_count >= 0", name="vote_count_non_negative"),
+        UniqueConstraint("battle_id", "track_id"),
+        UniqueConstraint("battle_id", "id"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    battle_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("soundclash_battles.id", ondelete="CASCADE"), nullable=False
+    )
+    track_id: Mapped[str] = mapped_column(ForeignKey("tracks.id"), nullable=False)
+    submitted_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    vote_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+
+
+class SoundclashVote(Base):
+    __tablename__ = "soundclash_votes"
+    __table_args__ = (
+        PrimaryKeyConstraint("battle_id", "user_id"),
+        ForeignKeyConstraint(
+            ["battle_id", "candidate_id"],
+            ["soundclash_candidates.battle_id", "soundclash_candidates.id"],
+            ondelete="CASCADE",
+        ),
+    )
+
+    battle_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("soundclash_battles.id", ondelete="CASCADE")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    candidate_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+    __table_args__ = (
+        CheckConstraint(_in("msg_type", MESSAGE_TYPES), name="msg_type"),
+        CheckConstraint(
+            "sentiment_score IS NULL OR sentiment_score BETWEEN -1 AND 1", name="sentiment_range"
+        ),
+        CheckConstraint(
+            "sentiment_bucket IS NULL OR " + _in("sentiment_bucket", SENTIMENT_BUCKETS),
+            name="sentiment_bucket",
+        ),
+        Index("ix_chat_messages_lounge_id_created_at", "lounge_id", text("created_at DESC")),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    lounge_id: Mapped[str] = mapped_column(
+        ForeignKey("dj_lounges.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    msg_type: Mapped[str] = mapped_column(Text, nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    sentiment_score: Mapped[Decimal | None] = mapped_column(Numeric(4, 3))
+    sentiment_bucket: Mapped[str | None] = mapped_column(Text)
+    source_events: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    ts_seconds: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = _now()
+
+
+class QueueEvent(Base):
+    __tablename__ = "queue_events"
+    __table_args__ = (
+        CheckConstraint(_in("type", EVENT_TYPES), name="type"),
+        Index("ix_queue_events_lounge_id_ts", "lounge_id", "ts"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    lounge_id: Mapped[str] = mapped_column(
+        ForeignKey("dj_lounges.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    type: Mapped[str] = mapped_column(Text, nullable=False)
+    payload: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
+    state_version: Mapped[int | None] = mapped_column(BigInteger)
+    ts: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    created_at: Mapped[datetime] = _now()
+
+
+class SessionSummary(Base):
+    __tablename__ = "session_summaries"
+
+    lounge_id: Mapped[str] = mapped_column(
+        ForeignKey("dj_lounges.id", ondelete="CASCADE"), primary_key=True
+    )
+    duration_seconds: Mapped[int] = mapped_column(Integer, nullable=False)
+    peak_concurrent: Mapped[int] = mapped_column(Integer, nullable=False)
+    battles_held: Mapped[int] = mapped_column(Integer, nullable=False)
+    ai_questions: Mapped[int] = mapped_column(Integer, nullable=False)
+    tracks_played: Mapped[int] = mapped_column(Integer, nullable=False)
+    avg_sentiment: Mapped[Decimal | None] = mapped_column(Numeric(4, 3))
+    sentiment_timeline: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+
+
+class Interaction(Base):
+    __tablename__ = "interactions"
+    __table_args__ = (
+        CheckConstraint("played_seconds >= 0", name="played_non_negative"),
+        Index("ix_interactions_user_id_created_at", "user_id", text("created_at DESC")),
+        Index("ix_interactions_track_id", "track_id"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    track_id: Mapped[str] = mapped_column(ForeignKey("tracks.id"), nullable=False)
+    lounge_id: Mapped[str | None] = mapped_column(ForeignKey("dj_lounges.id"))
+    played_seconds: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    completed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    liked: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    co_listened_with: Mapped[list[uuid.UUID]] = mapped_column(
+        ARRAY(PG_UUID(as_uuid=True)),
+        nullable=False,
+        default=list,
+        server_default=text("'{}'::uuid[]"),
+    )
+    created_at: Mapped[datetime] = _now()
