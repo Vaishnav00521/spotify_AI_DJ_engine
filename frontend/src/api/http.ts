@@ -1,3 +1,4 @@
+import { beginActivity, endActivity } from "../motion/activity";
 import type { AuthResponse } from "./types";
 
 const API_URL: string = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
@@ -89,6 +90,7 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
     body = options.multipart;
   }
   if (options.auth !== false && accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  beginActivity();
   try {
     return await fetch(`${API_URL}/api/v1${path}`, {
       method: options.method ?? "GET",
@@ -100,6 +102,8 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
   } catch (cause) {
     if (cause instanceof DOMException && cause.name === "AbortError") throw cause;
     throw new ApiError(0, "NETWORK", "Can't reach the server. Check your connection and try again.");
+  } finally {
+    endActivity();
   }
 }
 

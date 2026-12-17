@@ -3,6 +3,10 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 
+import { resetActivity } from "../motion/activity";
+import { useMotion } from "../motion/level";
+import { useToasts } from "../motion/toast";
+
 if (!HTMLDialogElement.prototype.showModal) {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
     this.setAttribute("open", "");
@@ -13,6 +17,14 @@ if (!HTMLDialogElement.prototype.showModal) {
     this.dispatchEvent(new Event("close"));
   };
 }
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.scrollTo = vi.fn();
+  useMotion.setState({ setting: "off", osReduced: false, quality: 1 });
+  useToasts.setState({ toasts: [] });
+  resetActivity();
+});
 
 afterEach(() => {
   cleanup();
@@ -34,6 +46,7 @@ beforeEach(() => {
 });
 
 beforeEach(() => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
   vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => undefined);
