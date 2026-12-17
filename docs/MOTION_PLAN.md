@@ -1,0 +1,379 @@
+# Motion and visual upgrade: implementation plan
+
+**Status:** M1 to M3 built and checked on 2026-12-17 (decision D-69). M4 to M7 not started; the plan stops here for your review before the room (decision 2 below). Sections 1 to 15 describe the plan as written; section 16 records what was built and where it differs.
+**Scope:** the whole frontend (`frontend/src`): every page, every room panel, every background, with the sign-in page as the showpiece.
+**Baseline measured 2026-12-17:** main JavaScript bundle 373.59 kB (121.22 kB gzip), CSS 26.13 kB (9.31 kB gzip), 275 frontend tests passing.
+
+---
+
+## 1. Goals and rules
+
+**Goal.** Make AI DJ Studio feel like a live stage: the interface moves with the music, reacts to people, and explains what is happening, while staying fast, readable and accessible.
+
+**What "professional" means here** (these are the rules every animation must pass):
+
+1. **Motion carries meaning.** Each animation says one of: something arrived, something changed, something is live, something needs attention, or you did something. Pure decoration is allowed only in backgrounds, and only quiet.
+2. **The room breathes at the track's tempo.** The music's BPM, energy and valence drive the ambience. Because every browser already agrees on the playback position (the synced clock), the beat is in step on every screen with no extra network traffic.
+3. **Text always wins.** Backgrounds never reduce text contrast below WCAG AA (4.5:1 body, 3:1 large). Checked by a script, not by eye.
+4. **Every animation has a calm equivalent.** Reduced motion gives static, equivalent information (see section 9).
+5. **Never touch the invariants.** Animation code must not write to the room store, sort the queue, or touch the audio sync loop (`useSyncedAudio`, `sync.ts`).
+
+**Reconciling with DESIGN.md.** DESIGN.md says "Live things glow; everything else stays quiet" and gives motion times of 120 ms for controls and 280 ms for queue reordering. This plan keeps both ideas: ambient backgrounds are low contrast and slow; anything bright or fast marks a live thing. The time table grows (section 3) and DESIGN.md will be updated and recorded as a decision (D-69) when work starts. The branding rule holds: no Spotify name, logo or green. Positive states stay cyan.
+
+---
+
+## 2. Technology (no new dependency needed)
+
+| Need | Choice | Why |
+|---|---|---|
+| Component animation, layout, gestures, presence | `motion` (already installed, v15; the current name of Framer Motion; approved in `docs/INTEGRATIONS.md` §6) | Already in the stack. `QueuePanel` uses it today. |
+| Bundle control | `LazyMotion` with `domAnimation` and the `m` component, `domMax` loaded lazily only where drag or shared layout is needed | Keeps the cost to roughly the size of the pieces used. Measured after Phase 1, not assumed. |
+| Backgrounds | CSS gradients and SVG for static and slow layers, one 2D canvas for the particle and wave layers | No WebGL, no three.js, no Lottie, no new package. Canvas 2D is enough for the effects below and runs on integrated graphics. |
+| Beat clock | A small hook computing the beat phase from the synced position and the track's BPM | Reads the existing store. No audio analysis, no `AudioContext`, no change to audio routing. |
+| Charts | `recharts` (already installed) with its own animation options | Already in the stack. |
+
+**Decision to confirm (section 12, item 1):** the beat-clock approach instead of analysing the actual audio waveform. Analysis needs `createMediaElementSource`, which re-routes the audio element and needs CORS headers on `/media`. It would put the synced playback at risk. The beat clock is deterministic, identical on every client, and testable.
+
+If you later want true audio-reactive visuals, it can be added as an optional layer behind a flag, with its own test of the sync accuracy.
+
+---
+
+## 3. Motion system (built first, used everywhere)
+
+A new folder `frontend/src/motion/`. Every page and panel imports from it, so timing and feel stay consistent.
+
+### 3.1 Tokens
+
+| Token | Value | Use |
+|---|---|---|
+| `dur.instant` | 90 ms | Press feedback |
+| `dur.control` | 120 ms | Hover, focus, toggles (matches DESIGN.md) |
+| `dur.panel` | 280 ms | Panels appearing, queue reordering (matches DESIGN.md) |
+| `dur.scene` | 520 ms | Page changes, dialogs |
+| `dur.hero` | 900 ms | Sign-in entrance, first load only |
+| `ease.out` | cubic-bezier(0.22, 1, 0.36, 1) | Things arriving |
+| `ease.inOut` | cubic-bezier(0.65, 0, 0.35, 1) | Things moving |
+| `spring.snappy` | stiffness 420, damping 34 | Buttons, votes, toggles |
+| `spring.soft` | stiffness 180, damping 24 | Cards, layout changes |
+| `stagger.list` | 40 ms per item, capped at 8 items | Lists and card grids |
+
+### 3.2 Building blocks
+
+| Piece | What it does |
+|---|---|
+| `MotionProvider` | Wraps the app: `LazyMotion`, `MotionConfig`, and the motion level (below). |
+| `useMotionLevel()` | Returns `full`, `reduced` or `off`. Source: the user's setting, else the OS setting, else an automatic step-down (below). |
+| `useBeat()` | Returns the beat phase (0 to 1), the BPM, energy and valence of the playing track, and whether the room is live. Updates a motion value, never React state, so no re-render per frame. |
+| `<Backdrop variant>` | The background engine (section 4). One per page. |
+| `<Reveal>` and `<Stagger>` | Fade and rise on entering view; staggered lists. |
+| `<PageTransition>` | Route changes (section 5). |
+| `<Panel>` | The shared panel shell: entrance, soft hover edge light, optional "live" glow ring. |
+| `<AnimatedNumber>` | Counts to a new value (votes, people, scores) with tabular digits. |
+| `<Equaliser>` | The one shared equaliser (replaces the CSS one in `NowPlayingPanel`), driven by the beat clock. |
+| `<Pressable>` | Button wrapper: press scale, focus ring bloom, loading state with equaliser bars. |
+| `<Skeleton>` | Shimmer in place of `animate-pulse`. |
+| `<Toast>` | Non-blocking confirmations where a message currently appears inline. |
+| `LogoMark` | The four-bar logo (same as the favicon) with idle, listening and success states. |
+
+### 3.3 Motion level and the user control
+
+- A small "Motion" control in the shared header (section 5; today the only account control is the "Sign out" button on the Dashboard, so the header would also gain a small account menu holding Motion and Sign out): **Full**, **Reduced**, **Off**. Saved in `localStorage` (no server change).
+- Default follows `prefers-reduced-motion`.
+- **Automatic step-down:** a tiny frame-time monitor (median of 60 frames). If the canvas layer cannot hold about 45 fps for 3 seconds it drops one level for the session (fewer particles, then static gradient). Also drops when the tab is hidden (animation paused entirely, resumed on return).
+- **Off** is the safe mode and the mode the test suite runs in.
+
+### 3.4 Performance rules (apply to all phases)
+
+- Animate only `transform` and `opacity` (plus `filter` on small layers). No animating width, height, top or left.
+- Per-frame work uses motion values or CSS variables, never React state.
+- One `requestAnimationFrame` loop for all canvas layers, with a device pixel ratio cap of 2, paused when hidden or off screen (`IntersectionObserver`).
+- Backgrounds sit under `pointer-events: none` and `aria-hidden`.
+- Budgets (targets, to be measured and saved in `docs/evidence/`, not assumed): sign-in page 60 fps on a mid-range laptop; main bundle growth under 40 kB gzip for everything in this plan; no long task over 50 ms caused by animation; room page keeps audio sync within the existing 200 ms target (re-measured with the two-browser script after Phase 6).
+
+---
+
+## 4. Backgrounds
+
+A background is a stack of layers in a fixed order. Each page picks a variant.
+
+| Layer (back to front) | Technique | Behaviour |
+|---|---|---|
+| L0 Base | CSS, `#0E0D14` | Always present. |
+| L1 Aurora | Four large blurred radial gradients (violet, cyan, amber, coral at 10 to 18% opacity) on a slow 40 to 70 s drift | CSS animation of `transform` only. Pure CSS, so it costs almost nothing. |
+| L2 Field | Canvas 2D | Variant specific: wave lines, particles, rings (below). |
+| L3 Grain and vignette | SVG noise tile at 4% plus a radial vignette | Stops banding and keeps focus on the centre. Static. |
+| L4 Light | One soft spotlight following the pointer (desktop) or a slow sweep (touch) | `transform` only. |
+
+### 4.1 Variants
+
+| Variant | Where | L1 colours | L2 field | Motion character |
+|---|---|---|---|---|
+| `stage` | Sign-in, create account | Violet lead, cyan and coral accents | **Signal field:** about 7 flowing sine ribbons crossing the page, plus a ring system centred behind the card (section 6) | Rich, slow, reacts to the form |
+| `lobby` | Dashboard | Violet and cyan | Sparse drifting dots forming faint constellations, brighter around live lounges | Calm |
+| `entry` | Join page | Cyan lead | A single ring that closes in as the join progresses | Purposeful |
+| `room` | Lounge | Colours follow the **room mood** (Hyped warms toward amber and cyan, Mellow cools toward violet and coral, Steady stays violet) | **Beat rings:** concentric rings that pulse from a point behind Now Playing at the track's BPM, intensity by energy, hue shift by valence | The ambience of the product; pauses when nothing is playing |
+| `clash` | Soundclash open | Two colours, one per contender | Two opposing wave fronts that meet in the middle, shifting toward the leader | Competitive, only while a battle is open |
+| `report` | Session summary | Violet | A very faint grid that draws itself in once | Quiet, so charts read clearly |
+| `console` | Admin | Neutral, desaturated | None (L1 and L3 only) | Quietest. It is a work screen. |
+| `calm` | Not found, errors | Muted | Static | None |
+
+### 4.2 Implementation notes
+
+- `Backdrop` mounts once per route group in the layout, so changing between pages cross-fades the variant rather than rebuilding it.
+- The mood-to-colour mapping reuses `roomMood()` in `room/ui/mood.ts`, so the background and the Mood panel always agree. Colour changes ease over 2 s so it never flickers with each chat message.
+- Contrast check: a script renders each variant at its brightest frame behind the real text colours and fails the build below AA.
+
+---
+
+## 5. App shell and page transitions
+
+- **Route transitions** with `AnimatePresence`: outgoing page fades and drops 8 px over 120 ms, incoming page rises 12 px with a 40 ms stagger of its main blocks, `dur.scene` in total. Focus moves to the new page's `h1` after the transition (accessibility), and the scroll position resets.
+- **Shared elements:** the Dashboard's "Rejoin" card morphs into the room header via `layoutId`, so entering a lounge feels continuous. The sign-in card does the same into the Dashboard greeting after success.
+- **Top progress sliver** (2 px, violet to cyan) for route loads and slow requests, replacing the layout jump of the skeleton in `RequireAuth`.
+- **Skeletons** keep their layout, with a left-to-right shimmer instead of `animate-pulse`.
+- A shared **header** on authenticated pages: the logo mark (idle breathing), the page name, the motion control and the account menu. Today each page draws its own heading; the shared header unifies this without changing the routes.
+
+---
+
+## 6. Sign-in and create-account pages (the showpiece)
+
+### 6.1 Concept: "Signal"
+
+The page is a stage before the show starts. A turntable-like ring system sits behind a glass card. The rings pulse at 124 BPM (the PRD's worked example), flowing ribbons cross the stage, and the page quietly shows what the product does.
+
+### 6.2 Layout
+
+- **Desktop (1024 px and wider), two columns.**
+  - Left (about 58%): brand and the **live preview**.
+  - Right (about 42%): the form card.
+- **Tablet and phone:** one column. The preview collapses to a short strip above the card (ring and tagline only), the card is full width with 20 px margins, and the background drops to `reduced`.
+- The preview and background are decorative, hidden from screen readers, and never push the form below the first screen.
+
+### 6.3 Background (the `stage` variant, in detail)
+
+1. **Aurora (L1):** violet bloom top left, cyan bloom lower right, a small amber and coral accent behind the card, drifting on 55, 62 and 71 s loops so the pattern never visibly repeats.
+2. **Signal ribbons (L2a):** 7 sine ribbons with different frequency, amplitude and phase, drawn as thin gradient strokes (violet to cyan) with additive blending. Amplitude breathes with the 124 BPM clock. They bend away from the pointer within 160 px (a gentle push, not a snap).
+3. **Ring system (L2b):** 5 concentric rings centred behind the card. Each beat, a ring expands and fades, 1 in every 4 beats is stronger (a "bar"). Ring colour cycles violet, cyan, violet, amber.
+4. **Particles (L2c):** about 70 soft dots (30 on low power) drifting upward, each tied to a ribbon so they appear to ride the signal.
+5. **Pointer light (L4):** a 420 px soft spotlight eased toward the pointer with a spring.
+6. **Grain and vignette (L3).**
+
+### 6.4 The live preview (left column)
+
+A looping, non-interactive 14-second scene built from real components rendered with fixed fake data (so it never calls the API):
+
+1. A **queue** of three tracks. A "vote" pulse lands on the third, it rises to first with the real layout animation, and the Fits badge pulses.
+2. The **AI DJ** line types itself out ("Next: Glass Harbour. 126 BPM, 9B, a smooth step up from 8A at 124.") with a caret, then the compatible-key chip lights.
+3. The **mood meter** fills from Steady to Hyped; the whole background warms by a few degrees as it does.
+4. Loop back with a cross-fade.
+
+Under `reduced` and `off` the preview is a single static composed frame. All text here is invented (fictional artists only, as the project requires) and marked `aria-hidden`, with one sentence of real tagline text for assistive technology.
+
+### 6.5 The form card
+
+- **Glass card:** surface at 72% opacity, 1 px border with a slow rotating conic-gradient edge light (violet and cyan, 14 s), backdrop blur 14 px (disabled in `reduced` for cheaper compositing; falls back to solid surface).
+- **Entrance (once, `dur.hero`):** logo mark draws in bar by bar, title letters rise with a 18 ms stagger, fields rise 40 ms apart, button last. Skipped if the user arrived by in-app navigation within the last 5 minutes.
+- **Fields:** floating label that rises on focus or when filled; a bottom edge that fills left to right in cyan on focus (the existing 2 px focus outline stays, as required for keyboard users); a soft glow on focus; autofill styled to match so password managers do not break the look.
+- **Typing:** each keystroke adds a tiny ripple to the ring system (count only; the page never reads the value of the password field for any visual).
+- **Password field:** a show and hide toggle (small addition, new control with a proper label and `aria-pressed`) and a strength bar on the create-account page only, driven by the same rules the server enforces (10 to 72 bytes).
+- **Focus choreography:** when the password field has focus the ribbons slow and dim 30% ("privacy lull"). Purely visual.
+- **Primary button:** a sheen sweep on hover, spring press, and a loading state where the label is replaced by the four equaliser bars (label kept for assistive technology as "Signing in").
+- **Errors:** the card does a short horizontal shake (8 px, 3 oscillations, 320 ms), the field border flashes coral, the ring system tints coral for 600 ms, and the message slides in under the field. Under reduced motion: no shake, the border flash and message only. Messages and `role="alert"` behaviour stay exactly as now.
+- **Rate limited:** the button shows a countdown ring using the server's retry time (already available as `retryAfter`).
+- **Success:** the form fades, the logo mark pulses once, the rings expand to fill the screen as a violet to cyan flash that settles into the Dashboard via the shared-element transition. 700 ms in total, interruptible by the router.
+- **Switching** between sign in and create account: the card flips its content with a 3D-free crossfade and height spring (no layout jump), and the ring system changes its colour accent.
+
+### 6.6 Create account page
+
+Same scene, with the ring system tinted cyan lead, a "welcome" version of the entrance, the strength bar, and per-field validation that appears with a height spring instead of popping in.
+
+### 6.7 Not changing
+
+Form behaviour, validation, error text, `autoComplete` values, redirect rules (`safeDestination`) and the API calls stay as they are. Existing tests for `AuthPages` must pass unchanged in `off` mode. New tests cover the new controls.
+
+---
+
+## 7. Dashboard (`/`) and Join page (`/join/:code`)
+
+### 7.1 Dashboard
+
+| Part | Design |
+|---|---|
+| Background | `lobby` variant. |
+| Greeting | Display title with a word-by-word rise; a time-of-day line ("Good evening") fades in. |
+| **Live lounges** | Cards stagger in. A live lounge shows a pulsing cyan dot and a mini equaliser using that lounge's current track BPM if known. Hover raises the card 2 px with an edge light; the whole card is still one focusable link. Rejoin morphs into the room (shared element). |
+| **Start a lounge** | The "Create" button opens the dialog with a scale and fade from the button's position (`layoutId`). The dialog backdrop blurs. |
+| **Past lounges** | Quiet list, fade and stagger only. |
+| **Your taste** (recommendations) | Cards slide in horizontally with a 40 ms stagger; each shows a BPM chip that ticks to its value; hovering a card previews its key colour. An empty state shows an animated line-art record. |
+| Loading | Skeleton shimmer with the final layout. |
+
+### 7.2 Join page
+
+- `entry` background: a ring closes in around the lounge code while joining.
+- The code letters appear one by one. On success the ring snaps shut, a short pulse, then the shared-element transition into the room. On failure the ring breaks apart (coral) and the "Couldn't join" message rises in.
+- Reduced motion: static ring, instant states.
+
+---
+
+## 8. The lounge (`/lounge/:id`): panel by panel
+
+The room is where the product lives, so it gets the most careful treatment. All visuals read the store; none write to it.
+
+**Room ambience.** `room` backdrop with the beat clock. Beat rings sit behind the Now Playing panel (never behind text columns at full strength). A thin **beat bar** in the page header ticks once per beat and fills a bar of four, so a listener can see the structure of the music. Pauses (rings fade to a slow breath) when nothing is playing or the host has disconnected.
+
+| Panel | Planned motion and visuals |
+|---|---|
+| **Header and Room banner** | Title rises in. The banner (reconnecting, host away, frozen) slides down with a coral or amber edge light; "Reconnecting" shows a looping dot trail; on recovery it flashes cyan and slides away. Existing `role` and wording kept. |
+| **Now Playing** | The hero of the page. Track title crossfades with a vertical slide on each segue (old line lifts and fades, new line rises), with the artist line 60 ms behind. **Album art stand-in:** a generated cover (gradient from the track's key colour, a ring pattern from its BPM; no copyrighted art, all procedural) that rotates slowly like a record while playing and pauses when not. The BPM, key and energy chips tick to their values. The **progress bar** has a bright head and a glow that pulses on the beat; when the outro phase starts, the bar turns amber and a "Mixing out" chip slides in. An **energy ring** around the cover shows the track's energy. The Like button hearts burst with 6 small particles. The new shared equaliser replaces the CSS one. "Join audio" button gets a gentle attention pulse until pressed. |
+| **Next Up (queue)** | Keeps the existing layout animation (`layout="position"`, 280 ms) and adds: new rows slide in from the right with a highlight sweep; removed rows collapse; the vote button springs and its count rolls like an odometer; a vote that moves a row up shows a brief violet trail on the row's left edge; **Fits and Clash chips** pulse once when they change (cyan or amber); pinned rows get a subtle shimmer on the Pinned badge. Ordering is still the server's; the client never sorts. |
+| **Soundclash** | Opening a battle: the panel expands with the `clash` backdrop fading in behind it. Two contenders sit on opposite sides with a **vote tug-of-war bar** whose divider springs toward the leader; the countdown becomes a shrinking ring with a last-5-seconds pulse; votes cast show a small spark travelling to the bar. Result: winner card scales up with a confetti burst (about 40 canvas particles, 1.2 s, palette colours only), loser fades to 60%; ties show both cards linking. Under reduced motion: bar and result without sparks or confetti. |
+| **Chat** | New messages rise 8 px and fade in; your own slide from the right, others from the left; the message sentiment tag (Upbeat, Down, Neutral) pops in with a tiny scale. Reactions (🔥 ❤️ 👏 and so on) **float up the room** from the chat panel as bubbles with a wobble and fade, capped at 12 on screen, collapsed into one with a count when there is a burst. The typing line animates three dots. Auto-scroll uses smooth scrolling only when the user is at the bottom, as now. The log keeps `aria-live="polite"`; visuals are extra, never the only signal. |
+| **AI DJ** | New AI lines **type themselves out** (character reveal, about 1 s, skipped when the line is long or under reduced motion) with a shimmering "thinking" state while a request is pending; the compatibility chips (BPM %, Camelot relation) pop in one by one after the text; the "why this track" source chips (the cited notes) slide in last. A glowing violet "AI" ring badge pulses faintly while the DJ is deciding. The existing "Auto-written" badge on template lines, the "cited notes" count and the selection-source badges stay as they are and animate in with the line. Approve and Skip buttons for Co-DJs use the pressable states. |
+| **Room mood** | The meter fill springs to its value; the sparkline **draws its newest segment** instead of redrawing; the label ("Hyped", "Steady", "Mellow") crossfades with its shape; a soft halo around the meter takes the mood colour; the trend line text slides. This panel's colour also feeds the room background. Energy vote buttons get a rising or falling arrow micro-animation. |
+| **People** | Join: row slides in with an avatar pop. Leave: row collapses. A **speaking pulse** ring around an avatar that has just chatted or reacted. Role badges (Host, Co-DJ) have a faint shimmer on change. Counts roll. Host and Co-DJ moderation menus open with scale and fade. |
+| **Invite** | The panel unfolds with a height spring; the code characters flip in one by one; "Link copied" shows a check that draws itself and a toast. |
+| **End lounge confirm** | The confirm row swaps with a crossfade and height spring; ending shows a closing sequence: the rings contract to a point, then the page goes to the "lounge has ended" state with a link to the summary. |
+
+---
+
+## 9. Session summary (`/lounges/:id/analytics`) and Admin (`/admin`)
+
+### 9.1 Session summary
+
+- `report` backdrop (faint grid that draws itself once).
+- Stat tiles (duration, peak people, battles, AI questions, tracks played) **count up** from zero with tabular digits, staggered 60 ms apart, once when first in view.
+- Mood timeline: line **draws left to right** (900 ms), battle markers drop in as it passes them, hover shows a tooltip with a spring; the data-table alternative stays.
+- Charts keep their text alternatives and colour-independent shapes (the existing accessibility approach).
+- Reduced motion: values and charts appear complete.
+
+### 9.2 Admin
+
+Kept deliberately restrained (it is a work screen): `console` backdrop, panel entrance fade, list rows with a selected-row highlight that slides between rows (`layoutId`), form errors with a height spring, "Audio saved" and "Created" confirmations as toasts with a drawn check, the new audio player area with a soft waveform-style progress bar. No particles, no loops.
+
+---
+
+## 10. Shared controls, dialogs and states
+
+| Item | Plan |
+|---|---|
+| Buttons (`buttonPrimary`, `buttonSecondary`) | Keep the class names so existing markup works; add press scale 0.97, focus ring bloom, loading bars; one shared implementation. |
+| Fields (`Field.tsx`) | Floating label option, focus edge, error height spring. Keeps its `aria-describedby` wiring. |
+| Dialogs (`CreateLoungeDialog`) | Scale and fade from the trigger, blurred backdrop, focus trap preserved (it uses the native `<dialog>`), exit animation before close. |
+| Details and disclosure (Invite) | Height spring, rotating chevron. |
+| Toasts | One live region, stacked, 4 s, pause on hover and focus, dismiss with Escape. |
+| Empty states | Small line-art with one idle loop (queue empty, no lounges, no recommendations). |
+| Errors and 404 | `calm` backdrop; the logo mark does a small "needle skip" glitch once. |
+| Loading | Shimmer skeletons, the top progress sliver, and equaliser bars in buttons. |
+| Cursor and touch | Hover effects only on `(hover: hover)` devices; tap states on touch. No custom cursors. |
+
+---
+
+## 11. Accessibility, performance, security, testing
+
+### 11.1 Accessibility
+
+- **Reduced motion (`reduced`):** no loops, no parallax, no pointer light, no particles; transitions become 120 ms fades; the equaliser is static; ribbons are a still frame; shake becomes a colour flash. Information is identical.
+- **Off:** instant states, static backgrounds.
+- Nothing flashes more than 3 times a second (beat rings are capped at 3 flashes per second and low amplitude at fast tempos; above 160 BPM they pulse every second beat).
+- Animated text stays real text (not images or canvas). Typed-out AI lines have the full text in the DOM from the first frame (visually revealed with a mask), so screen readers get the whole line immediately.
+- Focus order, focus rings, `role="alert"` and `aria-live` regions are unchanged. Animated panels never move focus.
+- Colour is never the only signal (existing shape and label rule stays).
+- Hit areas stay 44 px.
+
+### 11.2 Performance
+
+See section 3.4. Plus: canvas layers are code-split and loaded after first paint, so the form is interactive first; fonts stay as they are; the preview scene is lazy on the sign-in page.
+
+### 11.3 Security and privacy
+
+- No third-party requests, fonts, scripts or images. Everything is local.
+- Visuals never read the password value, and no animation code logs input.
+- No `dangerouslySetInnerHTML` (SVG built as React elements).
+
+### 11.4 Tests
+
+- **Unit and component tests** run in `off` mode through a test provider, so existing assertions on text and roles are unaffected and `AnimatePresence` exits do not leave stale elements. A second small set runs in `full` mode to check the controls (motion toggle, password reveal, strength bar, shake class, loading state).
+- `useBeat`: pure function tests (phase from position and BPM; stable under clock offset).
+- Canvas components: jsdom has no canvas, so components must tolerate a missing context (tested) and the draw functions are pure and unit-tested.
+- **Contrast script** for every backdrop variant (section 4.2).
+- **Browser checks** using the headless Chrome harness used before: screenshots of each page at 1280 px and 375 px in all three motion levels saved under `docs/evidence/`, frame-rate and long-task measurements of the sign-in and room pages, and the two-browser audio sync check re-run with the room backdrop on.
+- A **reduced-motion run** of the whole existing suite.
+- No ordinary test will call the network.
+
+---
+
+## 12. Decisions (all seven accepted as recommended, 2026-12-17)
+
+1. **Beat clock vs real audio analysis.** Recommended: beat clock (BPM, energy, valence). Real audio analysis is possible later.
+2. **Scope of the first release.** Recommended: Phases 1, 2 and 3 first (system, sign-in, shell), then review before the room.
+3. **Motion control (Full, Reduced, Off)** in the new shared header's account menu, which would also take over the Dashboard's Sign out button. Recommended: yes.
+4. **Procedural cover art** for Now Playing (generated gradients and rings; no real artwork). Recommended: yes.
+5. **Password show and hide toggle and strength bar.** Small new controls on the sign-in pages. Recommended: yes.
+6. **Sound.** No interface sounds (clicks, whooshes). Recommended: none; the product already plays music and sounds would collide with it.
+7. **Shared header on every authenticated page.** Recommended: yes (it hosts the motion control, the logo mark and the account menu).
+
+---
+
+## 13. Delivery plan
+
+Each phase ends with: tests run and pasted, screenshots, evidence saved, docs updated, and a stop for your review. Nothing is committed or pushed without your say-so.
+
+| Phase | Content | Done when |
+|---|---|---|
+| **M1. Foundation** | `motion/` tokens, provider, motion level and its control, `useBeat`, `Backdrop` with the `calm` and `console` variants, shared `Panel`, `Pressable`, `Skeleton`, `Reveal`, test provider; DESIGN.md update and D-69 | Existing 275 tests pass in `off` mode; new unit tests pass; bundle growth measured and reported |
+| **M2. Sign-in and create account** | Everything in section 6 | Browser screenshots at 1280 and 375 px in all three levels; 60 fps and contrast figures saved; the old and new `AuthPages` tests pass |
+| **M3. Shell and transitions** | Section 5, shared header, route transitions, shared elements, progress sliver | Focus and scroll behaviour tested; navigation between all pages checked in browser |
+| **M4. Dashboard and Join** | Section 7, `lobby` and `entry` backdrops, dialog | Tests and screenshots |
+| **M5. Lounge** | Section 8: Now Playing and the beat-synced ambience first, then Queue, then Chat and reactions, AI DJ, Mood, People, Soundclash, Invite, End | Two-browser audio sync re-measured within the 200 ms target; queue and vote tests unchanged |
+| **M6. Summary and Admin** | Section 9 | Tests and screenshots |
+| **M7. Polish and audit** | Frame-time and long-task audit, contrast audit, reduced-motion walkthrough, bundle report, docs (`DESIGN.md`, `TESTING.md`, `TEST_REPORT.md`, `RETROSPECTIVE.md`), final evidence | Targets met, or misses recorded honestly |
+
+**Rough effort** (for planning, not a promise): M1 about 1 day, M2 about 2 days, M3 about 1 day, M4 about 1 day, M5 about 3 days, M6 about 1 day, M7 about 1 day. The sign-in page gets the most time on purpose.
+
+---
+
+## 14. Risks and how they are handled
+
+| Risk | Handling |
+|---|---|
+| Animation makes the room page janky and audio sync drifts | Beat clock only reads the store; one rAF loop; frame monitor steps down; sync re-measured in M5 before the phase is accepted |
+| Backgrounds hurt readability | Backgrounds are low contrast and kept away from text columns; contrast script fails the build |
+| Motion sickness or seizures | Reduced and Off levels, a flash-rate cap, no large fast motion |
+| Existing tests break because of exit animations | Test provider in `off` mode; exit animations disabled there |
+| Bundle grows too much | `LazyMotion`, code-split canvas, budget measured in M1 and M7 |
+| Looks gaudy and less "professional" | Palette is fixed to the design tokens; a limit of one bright moving element per view; screenshots reviewed with you after M2 before going further |
+| Low-end devices | Auto step-down, hidden-tab pause, particle caps |
+| Scope creep | Phases are independent; any phase can be dropped without breaking the others |
+
+---
+
+## 15. What stays untouched
+
+The server, the API and WebSocket protocol, the room store's rules (only `room/client.ts` and `room/store.ts` write to it), the queue ordering (never sorted on the client), the audio sync code, every permission rule, all form validation and error messages, route paths, and the product name and branding rules.
+
+---
+
+## 16. Built so far (M1 to M3) and where it differs from the plan
+
+**Built:** the motion system (tokens, Full, Reduced, Off and Auto levels, the shared frame loop with automatic quality step-down, the beat clock, signals between forms and the scene); the backdrop engine with eight variants and a canvas field renderer (signal ribbons, beat rings, constellation dots); the shared pieces (`Reveal`, `Stagger`, `Panel`, `Pressable`, `Skeleton`, `AnimatedNumber`, `Equaliser`, `LogoMark`, toasts, progress sliver, success flash, page transition); the sign-in and create-account scene (section 6) with the live preview, floating labels, password toggle, strength meter, rate-limit countdown, error shake and tint, privacy lull, entrance and success flash; the shared header with the account menu (Motion setting and Sign out); focus moving to the page heading after each route change; shimmer skeletons in place of `animate-pulse`; and the shared equaliser in Now Playing.
+
+**Measured (headless Chrome, software rendering, no GPU):** sign-in page 60 fps (p95 16.7 ms) at 1280 and 375 px; Dashboard 60 fps; the page fits the first screen at 1280x800, 1440x900, 1920x1080, 1366x768, 1280x720, 1024x768, 768x1024 and 375x812 (320x568 scrolls by 82 px); Reduced and Off start no animation and no canvas. Details: `docs/evidence/motion_m1_m3.txt` and `docs/evidence/motion/`.
+
+**Differences from the text above:**
+
+| Plan said | What was built | Why |
+|---|---|---|
+| Card with 14 px backdrop blur (section 6.5) | Card at 88% opacity, no blur | Measured: 39.7 fps with the blur, 59.1 without |
+| Preview built from real components (6.4) | Presentational copies with made-up data | The real panels read the room store, which only the room client may write |
+| Card morphs into the Dashboard (5, 6.5) | A full-screen colour wash, then the normal page transition | A shared-element morph needs both pages mounted at once |
+| "Background warms as mood rises" in the preview (6.4) | Not built | Left out; the preview's mood bar still animates |
+| Header shows the page name (5) | Logo, wordmark link and account menu only | Each page keeps its own heading |
+| Backdrops for Dashboard, Join, summary and Admin arrive in M4 and M6 | Already mounted by route in M3 | The engine is shared and they needed no page changes |
+| Room and Soundclash backdrops | Not built; the lounge uses `calm` | They belong to M5 and must be checked against audio sync |
+| Pause when off screen with `IntersectionObserver` (3.4) | Pause when the tab is hidden | The backdrop is one fixed full-screen layer |
+| Cover art, odometer votes, reaction bubbles, and everything else in sections 7 to 10 | Not built | M4 to M6 |
+| `AnimatedNumber` and toasts used by pages | Built and tested; only the preview uses `AnimatedNumber`, nothing uses toasts yet | They are for M5 and M6 |
+
+**Budget:** +20.3 kB gzip JavaScript and +4.1 kB gzip CSS so far, against the plan's +40 kB for everything. About 16 kB remain for M4 to M7.
+
+**Known limits:** frame rates were measured without a GPU and on one machine; nobody has watched the animation in a headed browser or on a phone; the effect on audio sync of the room backdrop is untested because it is not built yet.

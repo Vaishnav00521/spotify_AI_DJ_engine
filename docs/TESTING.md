@@ -206,6 +206,10 @@ Known gaps, stated plainly: the audio staying in step was measured between two r
 
 ---
 
+## 9b. Motion and the test suite
+
+The test setup (`frontend/src/test/setup.ts`) sets the motion level to **Off** before every test, stubs the canvas and clears toasts and the request counter. In Off, pages render their final state at once, so existing assertions on text and roles do not depend on timing, and exit animations never leave stale elements behind. Tests that exercise animation set the level to Full or Reduced themselves (`useMotion.setState({ setting: "full" })`). Canvas drawing is tested through pure functions and a recording fake context, because jsdom has no canvas. `frontend/src/motion/contrast.test.ts` fails if any background can drop text below 4.5:1 (areas) or primary text below 3:1 (thin lines). Browser measurements for the motion work are in `docs/evidence/motion_m1_m3.txt`.
+
 ## 10. Evidence index
 
 | PRD evidence | Source |
