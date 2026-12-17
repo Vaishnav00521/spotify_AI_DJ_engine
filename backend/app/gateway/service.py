@@ -4,13 +4,23 @@ import asyncio
 import uuid
 from collections.abc import Awaitable, Callable, Coroutine
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.ai_dj.llm import LLMClient
-from app.ai_dj.transitions import TransitionResult
+from app.ai_dj.matcher import TrackFacts
+from app.ai_dj.retrieval import transition_notes
+from app.ai_dj.selection import (
+    NOTHING,
+    NextChoice,
+    QueuedTrack,
+    SelectionSource,
+    choose_next,
+)
+from app.ai_dj.transitions import TransitionRequest, TransitionResult, generate_transition
 from app.auth.ratelimit import SlidingWindowLimiter
 from app.auth.rbac import has_at_least
 from app.auth.tokens import decode_access_token
@@ -32,13 +42,17 @@ from app.gateway.events import (
     EntryPayload,
     Ev,
     PingPayload,
+    SeguePayload,
     encode,
     parse_message,
 )
 from app.gateway.locking import assert_no_lock, hold_lock
+from app.gateway.playback_clock import TICK_SECONDS, position
 from app.gateway.room_state import (
     LOST_AFTER_SECONDS,
     SESSION_HOLD_SECONDS,
+    Decision,
+    NowPlaying,
     Participant,
     RoomRegistry,
     RoomState,
@@ -347,6 +361,257 @@ class GatewayService:
         except Exception as exc:
             log.error("host_persist_failed", lounge_id=lounge_id, error=type(exc).__name__)
 
+    async def start_room(self, lounge_id: str) -> RoomState:
+        room = await self.registry.get_or_load(lounge_id)
+        if room is None:
+            raise GatewayError("NOT_FOUND", "Lounge not found")
+        assert_no_lock("database read")
+        async with self.sessionmaker() as session:
+            seed = await session.scalar(
+                select(DjLounge.seed_track_id).where(DjLounge.id == lounge_id)
+            )
+        info = await self.catalogue.get(seed) if seed else None
+        if info is None:
+            raise GatewayError("NOT_FOUND", "Seed track not found")
+        await self.catalogue.ensure_all()
+        await self.catalogue.get_many([e.track_id for e in room.entries])
+        async with hold_lock(room.lock, room.lounge_id):
+            room.status = "live"
+            room.session_start_ms = self._wall()
+            self._begin_track(room, info.facts.id, info.duration_seconds)
+            self._commit(room, "segue", None, [("session", {"action": "start"})])
+            self._broadcast_now_playing(room)
+        self.start_tick(room)
+        return room
+
+    def _begin_track(self, room: RoomState, track_id: str, duration: int) -> None:
+        room.now = NowPlaying(track_id, self.clock.mono(), self._wall(), duration)
+        room.history.append(track_id)
+        del room.history[:-50]
+        room.decision = None
+        room.no_valid_notified_for = None
+        room.current_dirty = True
+
+    def start_tick(self, room: RoomState) -> None:
+        if self.autotick and (room.tick_task is None or room.tick_task.done()):
+            room.tick_task = asyncio.get_running_loop().create_task(self._tick_loop(room))
+
+    async def _tick_loop(self, room: RoomState) -> None:
+        while room.status == "live":
+            await asyncio.sleep(TICK_SECONDS)
+            try:
+                await self.tick(room)
+            except Exception:
+                log.exception("tick_failed", lounge_id=room.lounge_id)
+
+    async def tick(self, room: RoomState) -> None:
+        assert_no_lock("tick")
+        effects: list[Effect] = []
+        async with hold_lock(room.lock, room.lounge_id):
+            now = self.clock.mono()
+            self.last_tick_mono = now
+            self._expire_sessions(room, now)
+            self._step_connection_quality(room, now)
+            self._step_host(room, now, effects)
+            if room.status == "live" and room.now is not None:
+                self._step_playback(room, now, effects)
+        for effect in effects:
+            await effect()
+
+    def _step_playback(self, room: RoomState, now: float, effects: list[Effect]) -> None:
+        assert room.now is not None
+        if room.now.phase == "awaiting_selection":
+            return
+        pos = position(
+            room.now.started_mono,
+            now,
+            room.now.duration_seconds,
+            self.settings.outro_window_seconds,
+        )
+        if pos.finished:
+            self._advance(room, effects)
+        elif room.now.phase == "playing" and pos.in_outro:
+            self._begin_outro(room, effects)
+
+    def _facts(self, track_id: str) -> TrackFacts | None:
+        info = self.catalogue.cached(track_id)
+        return info.facts if info else None
+
+    def _compute_choice(self, room: RoomState, excluded: frozenset[str]) -> NextChoice:
+        assert room.now is not None
+        current = self._facts(room.now.track_id)
+        if current is None:
+            return NOTHING
+        next_up = [
+            QueuedTrack(e.entry_id, facts, e.pinned)
+            for e in room.ordered_entries()
+            if (facts := self._facts(e.track_id)) is not None
+        ]
+        return choose_next(
+            current,
+            next_up,
+            self.catalogue.all_facts(),
+            sentiment=room.sentiment,
+            trend=room.trend,
+            history=room.history,
+            tolerance_pct=Decimal(room.settings.bpm_tolerance_pct),
+            battle_winner_entry=room.battle_winner,
+            excluded=excluded,
+        )
+
+    def _decide(self, room: RoomState, excluded: frozenset[str] = frozenset()) -> Decision:
+        assert room.now is not None
+        room.decision_generation += 1
+        decision = Decision(
+            for_track_id=room.now.track_id,
+            choice=self._compute_choice(room, excluded),
+            generation=room.decision_generation,
+            excluded=excluded,
+        )
+        room.decision = decision
+        return decision
+
+    def _begin_outro(self, room: RoomState, effects: list[Effect]) -> None:
+        assert room.now is not None
+        room.now.phase = "outro"
+        decision = self._decide(room)
+        room.version += 1
+        self._broadcast_now_playing(room)
+        self._after_decision(room, decision, effects)
+
+    def _after_decision(self, room: RoomState, decision: Decision, effects: list[Effect]) -> None:
+        if not decision.choice.found:
+            if room.no_valid_notified_for != decision.for_track_id:
+                room.no_valid_notified_for = decision.for_track_id
+                self._system(
+                    room,
+                    "NO_VALID_SEGUE",
+                    "No track fits the tempo and key rules. The host or a co-DJ needs to pick one.",
+                )
+            return
+        room.no_valid_notified_for = None
+
+        async def generate() -> None:
+            self._spawn(room, self._script_for(room, decision))
+
+        effects.append(generate)
+
+    async def _script_for(self, room: RoomState, decision: Decision) -> None:
+        assert_no_lock("llm call")
+        choice = decision.choice
+        if choice.track is None or room.now is None:
+            return
+        current = self.catalogue.cached(decision.for_track_id)
+        nxt = self.catalogue.cached(choice.track.id)
+        if current is None or nxt is None:
+            return
+        key = (room.lounge_id, decision.for_track_id, choice.track.id)
+        result = self._scripts.get(key)
+        if result is None:
+            request = TransitionRequest(
+                current=current.facts,
+                nxt=nxt.facts,
+                reason=choice.reason,
+                notes=tuple(transition_notes(nxt.facts.id, nxt.notes, nxt.bio)),
+                verbosity=room.settings.ai_verbosity,
+                override=choice.source is SelectionSource.HOST_OVERRIDE,
+            )
+            result = await generate_transition(
+                request,
+                self.llm,
+                model=self.settings.anthropic_model,
+                timeout_seconds=self.settings.llm_timeout_seconds,
+            )
+            self._scripts[key] = result
+            if len(self._scripts) > 500:
+                self._scripts.pop(next(iter(self._scripts)))
+        async with hold_lock(room.lock, room.lounge_id):
+            if room.decision is not decision:
+                return
+            decision.script = result.script
+            decision.source_events = result.source_events
+            decision.generator = result.generator
+            decision.latency_ms = result.latency_ms
+            self._deliver_script(room, decision)
+
+    def _deliver_script(self, room: RoomState, decision: Decision) -> None:
+        if room.settings.segue_approval_required and not decision.approved:
+            if not decision.pending_sent:
+                decision.pending_sent = True
+                payload = snapshots.segue_payload(room, self.clock) or {}
+                self._broadcast(room, Ev.SEGUE_PENDING, payload)
+            return
+        self._announce(room, decision)
+
+    def _announce(self, room: RoomState, decision: Decision) -> None:
+        if decision.announced or decision.script is None or decision.choice.track is None:
+            return
+        decision.announced = True
+        source = decision.choice.source
+        payload = {
+            "text": decision.script,
+            "relatedTrackId": decision.choice.track.id,
+            "sourceEvents": list(decision.source_events),
+            "generator": decision.generator,
+            "matchReason": snapshots.match_reason_dict(decision.choice.reason),
+            "selectionSource": source.value if source else None,
+            "ts": self._wall(),
+        }
+        room.feed.append(payload)
+        if room.settings.ai_verbosity != "quiet":
+            self._broadcast(room, Ev.DJ_ANNOUNCEMENT, payload)
+
+    def _advance(self, room: RoomState, effects: list[Effect]) -> None:
+        assert room.now is not None
+        decision = room.decision or self._decide(room)
+        if not decision.choice.found:
+            room.now.phase = "awaiting_selection"
+            room.version += 1
+            self._broadcast_now_playing(room)
+            self._after_decision(room, decision, effects)
+            return
+        if room.settings.segue_approval_required and not decision.approved:
+            decision.approved, decision.approved_by = True, "auto"
+            if decision.script:
+                self._announce(room, decision)
+        self._start_next(room, decision)
+
+    def _start_next(self, room: RoomState, decision: Decision) -> None:
+        choice = decision.choice
+        assert room.now is not None and choice.track is not None
+        info = self.catalogue.cached(choice.track.id)
+        previous = room.now.track_id
+        if choice.entry_id is not None:
+            try:
+                entry = qsm.find(room.entries, choice.entry_id)
+                room.entries = qsm.pop_played(room.entries, choice.entry_id)
+                room.retire(entry, "played")
+            except qsm.QueueError:
+                pass
+        if room.battle_winner == choice.entry_id:
+            room.battle_winner = None
+        self._begin_track(room, choice.track.id, info.duration_seconds if info else 120)
+        source = choice.source
+        self._commit(
+            room,
+            "segue",
+            None,
+            [
+                (
+                    "segue",
+                    {
+                        "fromTrackId": previous,
+                        "toTrackId": choice.track.id,
+                        "selectionSource": source.value if source else None,
+                        "matchReason": snapshots.match_reason_dict(choice.reason),
+                        "approvedBy": decision.approved_by,
+                        "generator": decision.generator,
+                    },
+                )
+            ],
+        )
+        self._broadcast_now_playing(room)
+
     def _after_queue_change(
         self, room: RoomState, effects: list[Effect], *, redecide: bool
     ) -> None:
@@ -420,6 +685,8 @@ class GatewayService:
             return await self._promote(room, p, payload)
         if event == Ev.QUEUE_REMOVE:
             return await self._remove(room, p, payload)
+        if event in (Ev.SEGUE_APPROVE, Ev.SEGUE_REJECT):
+            return await self._segue_decision(room, p, payload, approve=event == Ev.SEGUE_APPROVE)
         raise GatewayError("UNKNOWN_EVENT", "Unknown event")
 
     def _ping(
@@ -534,6 +801,37 @@ class GatewayService:
             await effect()
         return {}
 
+    async def _segue_decision(
+        self, room: RoomState, p: Participant, payload: SeguePayload, *, approve: bool
+    ) -> dict[str, Any]:
+        effects: list[Effect] = []
+        async with hold_lock(room.lock, room.lounge_id):
+            d = room.decision
+            if (
+                d is None
+                or not d.choice.found
+                or d.choice.track is None
+                or d.choice.track.id != payload.selectedTrackId
+            ):
+                raise GatewayError("STALE", "That choice is no longer current")
+            action = "approveSegue" if approve else "rejectSegue"
+            self._log(
+                room,
+                "moderation",
+                {"action": action, "targetUserId": None, "trackId": payload.selectedTrackId},
+                p.user_id,
+            )
+            if approve:
+                d.approved, d.approved_by = True, p.user_id
+                if d.script:
+                    self._announce(room, d)
+            else:
+                excluded = d.excluded | {payload.selectedTrackId}
+                self._after_decision(room, self._decide(room, excluded), effects)
+        for effect in effects:
+            await effect()
+        return {}
+
     async def queue_snapshot(self, lounge_id: str) -> dict[str, Any]:
         room = await self.registry.get_or_load(lounge_id)
         if room is None:
@@ -544,6 +842,18 @@ class GatewayService:
         await self.catalogue.get_many(wanted)
         async with hold_lock(room.lock, room.lounge_id):
             return snapshots.queue_update_payload(room, self.catalogue, self.clock, "sync")
+
+    async def end_room(self, lounge_id: str) -> None:
+        room = self.registry.get_loaded(lounge_id)
+        if room is None:
+            return
+        async with hold_lock(room.lock, room.lounge_id):
+            room.status = "ended"
+            self._log(room, "session", {"action": "end"}, None)
+        await self._cancel_tasks(room)
+        await self.writer.flush()
+        await self.manager.close_lounge(lounge_id, 4410, "Lounge has ended")
+        self.registry.discard(lounge_id)
 
     async def _cancel_tasks(self, room: RoomState) -> None:
         tasks = [t for t in (room.tick_task, *room.tasks) if t is not None and not t.done()]
