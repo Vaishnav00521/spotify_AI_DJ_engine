@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 
+import { BeatBar } from "../motion/BeatBar";
 import { LogoMark } from "../motion/LogoMark";
 import { AccountMenu } from "./AccountMenu";
 
@@ -10,6 +11,7 @@ export function AppHeader() {
         <LogoMark size={32} />
         <span className="font-display text-sm text-violet">AI DJ Studio</span>
       </Link>
+      <BeatBar />
       <AccountMenu />
     </header>
   );

@@ -21,7 +21,7 @@ if (!HTMLDialogElement.prototype.showModal) {
 beforeEach(() => {
   window.localStorage.clear();
   window.scrollTo = vi.fn();
-  useMotion.setState({ setting: "off", osReduced: false, quality: 1 });
+  useMotion.setState({ setting: testLevel(), osReduced: false, quality: 1 });
   useToasts.setState({ toasts: [] });
   resetActivity();
 });
@@ -51,3 +51,7 @@ beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
   vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => undefined);
 });
+
+function testLevel(): "off" | "reduced" {
+  return process.env.MOTION_TEST_LEVEL === "reduced" ? "reduced" : "off";
+}

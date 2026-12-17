@@ -1,3 +1,5 @@
+import { m } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import { useRoom } from "../store";
@@ -5,6 +7,8 @@ import { useNow } from "../useNow";
 import { atLeast } from "../roles";
 import type { LoungeRole } from "../../api/types";
 import { buttonSecondary } from "../../components/Field";
+import { useMotionLevel } from "../../motion/level";
+import { Presence } from "../../motion/Presence";
 
 const CLOSED_TEXT = {
   ended: "This lounge has ended.",
@@ -21,6 +25,17 @@ export function RoomBanner({ myRole }: { myRole: LoungeRole }) {
   const notice = useRoom((s) => s.notice);
   const now = useNow(1000);
   const offset = useRoom((s) => s.clockOffsetMs);
+  const level = useMotionLevel();
+  const before = useRef(connection);
+  const [recovered, setRecovered] = useState(false);
+  useEffect(() => {
+    const was = before.current;
+    before.current = connection;
+    if (was !== "reconnecting" || connection !== "live" || level === "off") return;
+    setRecovered(true);
+    const timer = window.setTimeout(() => setRecovered(false), 1300);
+    return () => window.clearTimeout(timer);
+  }, [connection, level]);
 
   const banners: { key: string; tone: "amber" | "info"; text: string }[] = [];
   if (connection === "reconnecting" || connection === "connecting") {
@@ -48,23 +63,37 @@ export function RoomBanner({ myRole }: { myRole: LoungeRole }) {
 
   return (
     <div className="space-y-2">
+      {recovered && <div aria-hidden="true" data-testid="recover-flash" className="recover-flash" />}
       {closed && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-(--radius-control) border border-coral p-3">
-          <span>{CLOSED_TEXT[closed]}</span>
+        <div role="alert" className={`flex flex-wrap items-center gap-3 rounded-(--radius-control) border border-coral p-3 text-coral ${level === "full" ? "drop-in edge-light" : ""}`}>
+          <span className="text-text">{CLOSED_TEXT[closed]}</span>
           <Link to="/" className={`${buttonSecondary} inline-flex items-center`}>
             Back to the dashboard
           </Link>
         </div>
       )}
-      {banners.map((b) => (
-        <div
-          key={b.key}
-          role="status"
-          className={`rounded-(--radius-control) border p-3 text-sm ${b.tone === "amber" ? "border-amber text-amber" : "border-control"}`}
-        >
-          {b.text}
-        </div>
-      ))}
+      <Presence>
+        {banners.map((b) => {
+          const classes = `rounded-(--radius-control) border p-3 text-sm ${b.tone === "amber" ? `border-amber text-amber ${level === "full" ? "edge-light" : ""}` : "border-control"}`;
+          const trail = b.key === "conn" && level === "full" && (
+            <span aria-hidden="true" className="dots ml-1">
+              <i />
+              <i />
+              <i />
+            </span>
+          );
+          return level === "full" ? (
+            <m.div key={b.key} role="status" className={classes} initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.28 }}>
+              {b.text}
+              {trail}
+            </m.div>
+          ) : (
+            <div key={b.key} role="status" className={classes}>
+              {b.text}
+            </div>
+          );
+        })}
+      </Presence>
     </div>
   );
 }

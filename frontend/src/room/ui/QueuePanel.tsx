@@ -1,9 +1,13 @@
-import { motion, useReducedMotion } from "motion/react";
+import { m, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 
 import { listTracks } from "../../api/endpoints";
 import type { Track } from "../../api/types";
 import { buttonSecondary } from "../../components/Field";
+import { useChanged, useNewKeys, useOvertakers } from "../../motion/hooks";
+import { useMotionLevel } from "../../motion/level";
+import { Presence } from "../../motion/Presence";
+import { Roll } from "../../motion/Roll";
 import { RoomError } from "../client";
 import { useRoom } from "../store";
 import { useRoomActions } from "../useRoomClient";
@@ -69,6 +73,19 @@ function TrackPicker({ onAdd, disabled }: { onAdd: (trackId: string) => Promise<
   );
 }
 
+function FitChip({ compatible, reasonId }: { compatible: boolean; reasonId: string }) {
+  const pulse = useChanged(compatible);
+  return (
+    <span
+      tabIndex={0}
+      aria-describedby={reasonId}
+      className={`${compatible ? "text-cyan" : "text-amber"} ${pulse ? "chip-pulse" : ""}`}
+    >
+      {compatible ? "Fits" : "Clash"}
+    </span>
+  );
+}
+
 export function QueuePanel({ canManage }: Props) {
   const queue = useRoom((s) => s.queue);
   const tracks = useRoom((s) => s.tracks);
@@ -77,6 +94,11 @@ export function QueuePanel({ canManage }: Props) {
   const hostState = useRoom((s) => s.host.state);
   const actions = useRoomActions();
   const reduce = useReducedMotion();
+  const level = useMotionLevel();
+  const ids = queue.map((item) => item.entryId);
+  const loaded = useRoom((s) => s.loaded);
+  const fresh = useNewKeys(ids, 1100, loaded);
+  const overtaking = useOvertakers(ids);
   const [problem, setProblem] = useState<string | null>(null);
   const offline = connection !== "live";
   const paused = hostState === "host_disconnected" || hostState === "frozen";
@@ -97,35 +119,32 @@ export function QueuePanel({ canManage }: Props) {
         <p>The queue is empty. {canManage ? "Add a track below." : "Ask a Co-DJ to add one."}</p>
       ) : (
         <ol className="space-y-2">
+          <Presence>
           {queue.map((item, index) => {
             const track = tracks[item.trackId];
             const voted = myVotes.includes(item.entryId);
             const title = track?.title ?? item.trackId;
             const reasonId = `fit-${item.entryId}`;
             return (
-              <motion.li
+              <m.li
                 key={item.entryId}
                 layout={reduce ? false : "position"}
-                className="flex flex-wrap items-center gap-3 rounded-(--radius-control) bg-raised p-3"
+                exit={level === "full" ? { opacity: 0, scale: 0.96 } : undefined}
+                transition={{ duration: 0.28 }}
+                className={`relative flex flex-wrap items-center gap-3 rounded-(--radius-control) bg-raised p-3 ${fresh.has(item.entryId) && level === "full" ? "slide-in row-sweep" : ""} ${overtaking.has(item.entryId) && level !== "off" ? "row-trail" : ""}`}
               >
                 <span className="w-5 text-center font-mono text-sm text-muted" aria-hidden="true">{index + 1}</span>
                 <div className="min-w-0 grow">
                   <p className="truncate font-medium">
                     {title}
-                    {item.pinned && <span className="ml-2 rounded bg-violet px-1.5 py-0.5 text-xs text-bg">Pinned</span>}
+                    {item.pinned && <span className={`ml-2 rounded bg-violet px-1.5 py-0.5 text-xs text-bg ${level === "full" ? "shimmer-badge" : ""}`}>Pinned</span>}
                   </p>
                   <p className="truncate text-sm text-muted">
                     {track?.artist}
                     {track && ` · ${track.acoustic.bpm} BPM · ${track.acoustic.camelotKey}`}
                   </p>
                   <p className="text-xs">
-                    <span
-                      tabIndex={0}
-                      aria-describedby={reasonId}
-                      className={item.compatible ? "text-cyan" : "text-amber"}
-                    >
-                      {item.compatible ? "Fits" : "Clash"}
-                    </span>
+                    <FitChip compatible={item.compatible} reasonId={reasonId} />
                     <span id={reasonId} className="sr-only">
                       {item.compatible
                         ? "Within the tempo range and a compatible key for the current track."
@@ -139,12 +158,14 @@ export function QueuePanel({ canManage }: Props) {
                   aria-label={`${voted ? "Remove your vote for" : "Vote for"} ${title}`}
                   disabled={offline || !actions}
                   onClick={() => actions && void run(() => actions.vote(item.entryId), "Your vote didn't go through. Try again.")}
-                  className={`min-h-11 min-w-11 rounded-(--radius-control) border px-3 text-sm font-medium disabled:opacity-60 ${
+                  className={`min-h-11 min-w-11 rounded-(--radius-control) border px-3 text-sm font-medium transition-transform active:scale-90 disabled:opacity-60 ${
                     voted ? "border-violet bg-violet text-bg" : "border-control hover:bg-surface"
                   }`}
                 >
                   <span aria-hidden="true">{voted ? "▲ " : "△ "}</span>
-                  <span data-testid={`votes-${item.entryId}`}>{item.voteCount}</span>
+                  <span data-testid={`votes-${item.entryId}`}>
+                    <Roll value={item.voteCount} />
+                  </span>
                 </button>
                 {canManage && (
                   <div className="flex gap-2">
@@ -168,9 +189,10 @@ export function QueuePanel({ canManage }: Props) {
                     </button>
                   </div>
                 )}
-              </motion.li>
+              </m.li>
             );
           })}
+          </Presence>
         </ol>
       )}
       {problem && (

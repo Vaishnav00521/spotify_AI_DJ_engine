@@ -13,6 +13,12 @@ export function moodBadge(bucket: MoodBucket | null): { shape: string; label: st
   }
 }
 
+export function moodKey(score: number): "hyped" | "steady" | "mellow" {
+  if (score >= 0.65) return "hyped";
+  if (score <= 0.4) return "mellow";
+  return "steady";
+}
+
 export function roomMood(score: number): { shape: string; label: string; tone: string } {
   if (score >= 0.65) return { shape: "▲", label: "Hyped", tone: "text-cyan" };
   if (score <= 0.4) return { shape: "▼", label: "Mellow", tone: "text-coral" };

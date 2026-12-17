@@ -1,4 +1,4 @@
-export type Signal = "keystroke" | "error" | "success";
+export type Signal = "keystroke" | "error" | "success" | "end";
 
 type Listener = (signal: Signal) => void;
 

@@ -1,6 +1,9 @@
 import { useState } from "react";
 
 import { buttonPrimary, buttonSecondary } from "../../components/Field";
+import { useNewKeys } from "../../motion/hooks";
+import { useMotionLevel } from "../../motion/level";
+import { Skeleton } from "../../motion/Skeleton";
 import type { MatchReason, SelectionSource } from "../protocol";
 import { RoomError } from "../client";
 import { useRoom } from "../store";
@@ -83,6 +86,16 @@ function PendingSegue({ canApprove }: { canApprove: boolean }) {
   );
 }
 
+const WIPE_LIMIT = 240;
+
+function wipeClass(fresh: boolean, text: string): string {
+  return fresh && text.length <= WIPE_LIMIT ? "wipe-in" : "";
+}
+
+function popDelay(index: number): { animationDelay: string } {
+  return { animationDelay: `${0.9 + index * 0.08}s` };
+}
+
 const CONFIDENCE_LABEL = {
   grounded: "Based on the track notes",
   partial: "Partly based on the track notes",
@@ -97,6 +110,9 @@ function AskBox() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const answers = chat.filter((m) => m.type === "ai_answer").slice(-3).reverse();
+  const level = useMotionLevel();
+  const loaded = useRoom((s) => s.loaded);
+  const freshAnswers = useNewKeys(answers.map((a) => a.messageId), 1100, loaded);
   const offline = connection !== "live" || !actions;
 
   async function ask(event: React.FormEvent) {
@@ -134,22 +150,29 @@ function AskBox() {
         </button>
       </form>
       {problem && <p role="alert" className="text-sm text-coral">{problem}</p>}
+      {busy && <Skeleton className="h-4 w-2/3 rounded" />}
       <div aria-live="polite" aria-relevant="additions" className="space-y-2">
         {answers.map((a) => (
           <article
             key={a.messageId}
-            className={`rounded-(--radius-control) bg-raised p-3 ${a.confidence === "no_data" ? "border border-dashed border-control" : ""}`}
+            className={`rounded-(--radius-control) bg-raised p-3 ${a.confidence === "no_data" ? "border border-dashed border-control" : ""} ${level === "full" && freshAnswers.has(a.messageId) ? "rise-in" : ""}`}
             data-testid={`answer-${a.messageId}`}
           >
             <p className="text-xs text-muted">
               {a.askedByName} asked: {a.question}
             </p>
-            <p className="mt-1">{a.body}</p>
+            <p className={`mt-1 ${level === "full" ? wipeClass(freshAnswers.has(a.messageId), a.body) : ""}`}>{a.body}</p>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
               {a.confidence && <span>{CONFIDENCE_LABEL[a.confidence]}</span>}
               {a.generator === "template" && <span className="rounded border border-control px-1.5">Auto-written</span>}
-              {(a.sourceEvents ?? []).map((id) => (
-                <span key={id} className="rounded border border-control px-1.5 font-mono">{id}</span>
+              {(a.sourceEvents ?? []).map((id, index) => (
+                <span
+                  key={id}
+                  className={`rounded border border-control px-1.5 font-mono ${level === "full" && freshAnswers.has(a.messageId) ? "slide-in" : ""}`}
+                  style={level === "full" && freshAnswers.has(a.messageId) ? popDelay(index + 3) : undefined}
+                >
+                  {id}
+                </span>
               ))}
             </p>
           </article>
@@ -163,12 +186,20 @@ export function AiPanel({ canApprove }: { canApprove: boolean }) {
   const feed = useRoom((s) => s.aiFeed);
   const tracks = useRoom((s) => s.tracks);
   const verbosity = useRoom((s) => s.settings?.aiVerbosity);
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
   const recent = [...feed].reverse();
+  const level = useMotionLevel();
+  const keyOf = (a: (typeof feed)[number]) => `${a.ts}-${a.relatedTrackId}`;
+  const loaded = useRoom((s) => s.loaded);
+  const fresh = useNewKeys(recent.map(keyOf), 1100, loaded);
+  const deciding = useRoom((s) => s.nowPlaying?.phase === "awaiting_selection" || s.segue?.needsApproval === true);
 
   return (
     <section aria-labelledby="ai-heading" className="space-y-3 rounded-(--radius-panel) bg-surface p-5">
-      <h2 id="ai-heading" className="text-sm font-medium text-muted">AI DJ</h2>
+      <h2 id="ai-heading" className="flex items-center gap-2 text-sm font-medium text-muted">
+        AI DJ
+        {deciding && level === "full" && <span aria-hidden="true" data-testid="ai-ring" className="ai-ring" />}
+      </h2>
       <PendingSegue canApprove={canApprove} />
       <div aria-live="polite" aria-relevant="additions" className="space-y-3">
         {recent.length === 0 ? (
@@ -178,36 +209,49 @@ export function AiPanel({ canApprove }: { canApprove: boolean }) {
               : "The AI DJ will introduce each next track here."}
           </p>
         ) : (
-          recent.map((a, i) => (
-            <article key={`${a.ts}-${i}`} className="rounded-(--radius-control) bg-raised p-3">
-              <p>{a.text}</p>
-              <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-                <span>{tracks[a.relatedTrackId]?.title ?? a.relatedTrackId}</span>
-                {a.generator === "template" && <span className="rounded border border-control px-1.5">Auto-written</span>}
-                {a.sourceEvents.length > 0 && (
-                  <span className="rounded border border-control px-1.5">
-                    {a.sourceEvents.length} {a.sourceEvents.length === 1 ? "note" : "notes"} cited
-                  </span>
+          recent.map((a) => {
+            const key = keyOf(a);
+            const isFresh = level === "full" && fresh.has(key);
+            const chip = isFresh ? "pop-in" : "";
+            let order = 0;
+            return (
+              <article key={key} className={`rounded-(--radius-control) bg-raised p-3 ${isFresh ? "rise-in" : ""}`}>
+                <p className={isFresh ? wipeClass(true, a.text) : ""}>{a.text}</p>
+                <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+                  <span>{tracks[a.relatedTrackId]?.title ?? a.relatedTrackId}</span>
+                  {a.generator === "template" && (
+                    <span className={`rounded border border-control px-1.5 ${chip}`} style={isFresh ? popDelay(order++) : undefined}>
+                      Auto-written
+                    </span>
+                  )}
+                  {a.sourceEvents.length > 0 && (
+                    <span className={`rounded border border-control px-1.5 ${chip}`} style={isFresh ? popDelay(order++) : undefined}>
+                      {a.sourceEvents.length} {a.sourceEvents.length === 1 ? "note" : "notes"} cited
+                    </span>
+                  )}
+                  {a.selectionSource && a.selectionSource !== "ai" && (
+                    <span className={`rounded border border-amber px-1.5 text-amber ${chip}`} style={isFresh ? popDelay(order++) : undefined}>
+                      {SOURCE_LABEL[a.selectionSource]}
+                    </span>
+                  )}
+                </p>
+                {a.matchReason && (
+                  <>
+                    <button
+                      type="button"
+                      className={`mt-1 text-xs text-violet underline ${isFresh ? "slide-in" : ""}`}
+                      style={isFresh ? popDelay(order + 1) : undefined}
+                      aria-expanded={open === key}
+                      onClick={() => setOpen(open === key ? null : key)}
+                    >
+                      Why this track?
+                    </button>
+                    {open === key && <WhyThisTrack reason={a.matchReason} />}
+                  </>
                 )}
-                {a.selectionSource && a.selectionSource !== "ai" && (
-                  <span className="rounded border border-amber px-1.5 text-amber">{SOURCE_LABEL[a.selectionSource]}</span>
-                )}
-              </p>
-              {a.matchReason && (
-                <>
-                  <button
-                    type="button"
-                    className="mt-1 text-xs text-violet underline"
-                    aria-expanded={open === i}
-                    onClick={() => setOpen(open === i ? null : i)}
-                  >
-                    Why this track?
-                  </button>
-                  {open === i && <WhyThisTrack reason={a.matchReason} />}
-                </>
-              )}
-            </article>
-          ))
+              </article>
+            );
+          })
         )}
       </div>
       <AskBox />

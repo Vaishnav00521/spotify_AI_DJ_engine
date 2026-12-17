@@ -57,7 +57,7 @@ export const variants: Record<VariantName, Variant> = {
       { color: palette.cyan, x: 85, y: 80, size: 48, alpha: 0.08, drift: 1 },
     ],
     field: "rings",
-    fieldAlpha: 0.3,
+    fieldAlpha: 0.45,
     grain: true,
   },
   clash: {
@@ -87,6 +87,20 @@ export const variants: Record<VariantName, Variant> = {
     fieldAlpha: 0,
     grain: true,
   },
+};
+
+export type Mood = "hyped" | "steady" | "mellow";
+
+export const moodBlobs: Record<Mood, readonly Blob[]> = {
+  hyped: [
+    { color: palette.amber, x: 80, y: 16, size: 44, alpha: 0.1, drift: 2 },
+    { color: palette.cyan, x: 28, y: 72, size: 40, alpha: 0.09, drift: 1 },
+  ],
+  steady: [],
+  mellow: [
+    { color: palette.violet, x: 22, y: 72, size: 46, alpha: 0.12, drift: 3 },
+    { color: palette.coral, x: 84, y: 30, size: 36, alpha: 0.07, drift: 0 },
+  ],
 };
 
 export function variantForPath(pathname: string): VariantName {

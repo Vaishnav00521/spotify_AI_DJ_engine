@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { fetchChatHistory } from "../../api/endpoints";
 import { buttonPrimary, buttonSecondary } from "../../components/Field";
+import { useNewKeys } from "../../motion/hooks";
+import { useMotionLevel } from "../../motion/level";
 import { useAuth } from "../../state/auth";
 import type { ChatMessage } from "../protocol";
 import { useRoom } from "../store";
@@ -9,6 +11,7 @@ import { useNow } from "../useNow";
 import { useRoomActions } from "../useRoomClient";
 import { describeError } from "./errors";
 import { moodBadge, REACTIONS } from "./mood";
+import { ReactionFloat } from "./ReactionFloat";
 
 const MAX_CHARS = 500;
 const TYPING_EVERY_MS = 2500;
@@ -21,15 +24,25 @@ function typingLine(names: string[]): string {
   return "Several people are typing…";
 }
 
-function Message({ message, onReact, disabled }: { message: ChatMessage; onReact: (emoji: string) => void; disabled: boolean }) {
+function Message({
+  message,
+  onReact,
+  disabled,
+  entrance,
+}: {
+  message: ChatMessage;
+  onReact: (emoji: string) => void;
+  disabled: boolean;
+  entrance: "" | "msg-in-left" | "msg-in-right";
+}) {
   const badge = moodBadge(message.sentimentBucket);
   const reactions = Object.entries(message.reactions);
   return (
-    <li className="space-y-1" data-testid={`msg-${message.messageId}`}>
+    <li className={`space-y-1 ${entrance}`} data-testid={`msg-${message.messageId}`}>
       <p className="flex flex-wrap items-baseline gap-2 text-sm">
         <span className="font-medium">{message.displayName ?? "Someone"}</span>
         {badge && (
-          <span className={`text-xs ${badge.tone}`}>
+          <span className={`text-xs ${badge.tone} ${entrance ? "pop-in" : ""}`} style={entrance ? { animationDelay: "0.2s" } : undefined}>
             <span aria-hidden="true">{badge.shape} </span>
             {badge.label}
           </span>
@@ -88,8 +101,11 @@ export function ChatPanel({ loungeId }: { loungeId: string }) {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const lastTyping = useRef(0);
   const list = useRef<HTMLDivElement>(null);
+  const level = useMotionLevel();
 
   const messages = [...older, ...live].filter((m) => m.type === "chat");
+  const loaded = useRoom((s) => s.loaded);
+  const fresh = useNewKeys(messages.map((m) => m.messageId), 1100, loaded);
   const offline = connection !== "live" || !actions;
   const names = Object.entries(typing)
     .filter(([id, t]) => id !== me && t.until > now)
@@ -98,8 +114,10 @@ export function ChatPanel({ loungeId }: { loungeId: string }) {
 
   useEffect(() => {
     const el = list.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [live.length]);
+    if (!el) return;
+    if (level === "full" && typeof el.scrollTo === "function") el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    else el.scrollTop = el.scrollHeight;
+  }, [live.length, level]);
 
   async function send(event: React.FormEvent) {
     event.preventDefault();
@@ -158,7 +176,8 @@ export function ChatPanel({ loungeId }: { loungeId: string }) {
   }
 
   return (
-    <section aria-labelledby="chat-heading" className="space-y-3 rounded-(--radius-panel) bg-surface p-5">
+    <section aria-labelledby="chat-heading" className="relative space-y-3 rounded-(--radius-panel) bg-surface p-5">
+      <ReactionFloat messages={live} />
       <h2 id="chat-heading" className="text-sm font-medium text-muted">Chat</h2>
       <div ref={list} className="max-h-72 overflow-y-auto pr-1" tabIndex={0} aria-label="Chat messages">
         {hasMore && messages.length > 0 && (
@@ -171,12 +190,27 @@ export function ChatPanel({ loungeId }: { loungeId: string }) {
         ) : (
           <ul role="log" aria-live="polite" aria-relevant="additions" className="space-y-3">
             {messages.map((m) => (
-              <Message key={m.messageId} message={m} onReact={(emoji) => void react(m.messageId, emoji)} disabled={offline || muted} />
+              <Message
+                key={m.messageId}
+                message={m}
+                onReact={(emoji) => void react(m.messageId, emoji)}
+                disabled={offline || muted}
+                entrance={level === "full" && fresh.has(m.messageId) ? (m.userId === me ? "msg-in-right" : "msg-in-left") : ""}
+              />
             ))}
           </ul>
         )}
       </div>
-      <p aria-live="polite" className="min-h-5 text-xs text-muted">{typingLine(names)}</p>
+      <p aria-live="polite" className="min-h-5 text-xs text-muted">
+        {typingLine(names)}
+        {names.length > 0 && level === "full" && (
+          <span aria-hidden="true" className="dots ml-1">
+            <i />
+            <i />
+            <i />
+          </span>
+        )}
+      </p>
       {muted && <p role="status" className="text-sm text-amber">The host has muted you. You can still listen and vote on the queue.</p>}
       <form onSubmit={(e) => void send(e)} className="flex gap-2">
         <label className="grow">
