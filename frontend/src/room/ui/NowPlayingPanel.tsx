@@ -1,3 +1,5 @@
+import { useRef } from "react";
+
 import { useRoomActions } from "../useRoomClient";
 import { useRoom } from "../store";
 import { expectedPosition, formatClock, inOutro } from "../sync";
@@ -5,6 +7,11 @@ import { useNow } from "../useNow";
 import { useSyncedAudio } from "../useSyncedAudio";
 import { buttonPrimary } from "../../components/Field";
 import { Equaliser } from "../../motion/Equaliser";
+import { useBeatVar, useChanged } from "../../motion/hooks";
+import { useMotionLevel } from "../../motion/level";
+import { Ticker } from "../../motion/Ticker";
+import { CoverArt } from "./CoverArt";
+import { HeartBurst } from "./HeartBurst";
 
 export function NowPlayingPanel({ canStart, onStart, starting }: { canStart: boolean; onStart: () => void; starting: boolean }) {
   const nowPlaying = useRoom((s) => s.nowPlaying);
@@ -16,6 +23,10 @@ export function NowPlayingPanel({ canStart, onStart, starting }: { canStart: boo
   const liked = useRoom((s) => (s.nowPlaying ? s.myLikes.includes(s.nowPlaying.trackId) : false));
   const connection = useRoom((s) => s.connection);
   const actions = useRoomActions();
+  const level = useMotionLevel();
+  const progress = useRef<HTMLDivElement>(null);
+  useBeatVar(progress);
+  const liking = useChanged(liked, 800) && liked;
 
   if (!nowPlaying || !track) {
     return (
@@ -40,20 +51,31 @@ export function NowPlayingPanel({ canStart, onStart, starting }: { canStart: boo
   const a = track.acoustic;
 
   return (
-    <section aria-labelledby="np-heading" className="space-y-4 rounded-(--radius-panel) bg-surface p-5">
+    <section aria-labelledby="np-heading" className="space-y-4 rounded-(--radius-panel) bg-surface/85 p-5">
       <div className="flex items-center justify-between">
         <h2 id="np-heading" className="text-sm font-medium text-muted">Now playing</h2>
         <Equaliser moving={audio.enabled && !audio.blocked && !waiting} bpm={track.acoustic.bpm} />
       </div>
-      <div>
-        <p className="font-display text-2xl font-semibold leading-tight">{track.title}</p>
-        <p className="text-muted">{track.artist}</p>
+      <div className="flex items-center gap-5">
+        <CoverArt track={a} playing={audio.enabled && !audio.blocked && !waiting} />
+        <div className="min-w-0 space-y-3">
+          <div>
+            <p key={nowPlaying.trackId} className={`font-display text-2xl font-semibold leading-tight ${level === "full" ? "rise-in" : ""}`}>{track.title}</p>
+            <p key={`${nowPlaying.trackId}-artist`} className={`text-muted ${level === "full" ? "rise-in" : ""}`} style={level === "full" ? { animationDelay: "0.06s" } : undefined}>
+              {track.artist}
+            </p>
+          </div>
+          <ul className="flex flex-wrap gap-2 font-mono text-xs" aria-label="Track details">
+            <li className="rounded bg-raised px-2 py-1">
+              <Ticker value={a.bpm} from={Math.max(a.bpm - 24, 0)} /> BPM
+            </li>
+            <li className="rounded bg-raised px-2 py-1">Key {a.camelotKey}</li>
+            <li className="rounded bg-raised px-2 py-1">
+              Energy <Ticker value={a.energy} digits={2} />
+            </li>
+          </ul>
+        </div>
       </div>
-      <ul className="flex flex-wrap gap-2 font-mono text-xs" aria-label="Track details">
-        <li className="rounded bg-raised px-2 py-1">{a.bpm} BPM</li>
-        <li className="rounded bg-raised px-2 py-1">Key {a.camelotKey}</li>
-        <li className="rounded bg-raised px-2 py-1">Energy {a.energy.toFixed(2)}</li>
-      </ul>
       <div>
         <div
           role="progressbar"
@@ -64,11 +86,13 @@ export function NowPlayingPanel({ canStart, onStart, starting }: { canStart: boo
           aria-valuetext={`${formatClock(position)} of ${formatClock(nowPlaying.durationSeconds)}`}
           className="h-2 overflow-hidden rounded-full bg-raised"
         >
-          <div className={`h-full ${outro ? "bg-amber" : "bg-violet"}`} style={{ width: `${pct}%` }} />
+          <div ref={progress} className="h-full">
+            <div className={`h-full rounded-full ${outro ? "bg-amber" : "bg-violet"} ${level === "full" ? "beat-glow" : ""}`} style={{ width: `${pct}%` }} />
+          </div>
         </div>
         <div className="mt-1 flex justify-between font-mono text-xs text-muted">
           <span>{formatClock(position)}</span>
-          <span className={outro ? "text-amber" : ""}>
+          <span key={outro ? "outro" : waiting ? "wait" : "len"} className={`${outro ? "text-amber" : ""} ${outro && level === "full" ? "slide-in" : ""}`}>
             {waiting ? "Waiting for a pick" : outro ? "Mixing out" : formatClock(nowPlaying.durationSeconds)}
           </span>
         </div>
@@ -78,16 +102,17 @@ export function NowPlayingPanel({ canStart, onStart, starting }: { canStart: boo
         aria-pressed={liked}
         disabled={connection !== "live" || !actions}
         onClick={() => actions && void actions.like(nowPlaying.trackId, !liked).catch(() => undefined)}
-        className={`min-h-11 rounded-(--radius-control) border px-4 text-sm font-medium disabled:opacity-60 ${liked ? "border-violet bg-violet text-bg" : "border-control hover:bg-raised"}`}
+        className={`relative min-h-11 rounded-(--radius-control) border px-4 text-sm font-medium transition-transform active:scale-95 disabled:opacity-60 ${liked ? "border-violet bg-violet text-bg" : "border-control hover:bg-raised"}`}
       >
         <span aria-hidden="true">{liked ? "♥ " : "♡ "}</span>
         {liked ? "Liked" : "Like this track"}
+        <HeartBurst trigger={liking} />
       </button>
       <audio ref={audio.ref} preload="auto" />
       {!audio.hasAudio ? (
         <p className="text-sm text-muted">This track has no audio file in this build.</p>
       ) : !audio.enabled || audio.blocked ? (
-        <button type="button" className={buttonPrimary} onClick={audio.enable}>
+        <button type="button" className={`${buttonPrimary} attention-pulse`} onClick={audio.enable}>
           Join audio
         </button>
       ) : null}

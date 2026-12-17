@@ -5,6 +5,7 @@ export interface RingBurst {
   born: number;
   strong: boolean;
   colorIndex: number;
+  inward?: boolean;
 }
 
 export interface Dot {
@@ -35,6 +36,9 @@ export interface FieldState {
   alpha: number;
   rings: RingBurst[];
   lastBeat: number;
+  origin: { x: number; y: number } | null;
+  energy: number;
+  warmth: number;
   dots: Dot[];
   particles: Particle[];
 }
@@ -117,6 +121,24 @@ export function spawnRings(state: FieldState): void {
   if (state.rings.length > MAX_RINGS) state.rings.shift();
 }
 
+export function contractRings(state: FieldState, count: number): void {
+  for (let i = 0; i < count; i++) {
+    state.rings.push({ born: state.time + i * 110, strong: true, colorIndex: i, inward: true });
+  }
+  while (state.rings.length > MAX_RINGS) state.rings.shift();
+}
+
+export function breathBeat(timeMs: number): BeatFrame {
+  return { phase: 0, index: 0, bar: 0, pulse: 0.5 + 0.5 * Math.sin(timeMs / 1400) };
+}
+
+export function roomOrigin(width: number, height: number): { x: number; y: number } {
+  const content = Math.min(width, 1152);
+  const wide = width >= 1024;
+  const left = (width - content) / 2;
+  return wide ? { x: left + content * 0.3, y: Math.min(height * 0.4, 340) } : { x: width / 2, y: Math.min(height * 0.3, 250) };
+}
+
 export function burstRings(state: FieldState, count: number): void {
   for (let i = 0; i < count; i++) {
     state.rings.push({ born: state.time + i * 90, strong: true, colorIndex: i });
@@ -124,9 +146,19 @@ export function burstRings(state: FieldState, count: number): void {
   while (state.rings.length > MAX_RINGS) state.rings.shift();
 }
 
-export function ringColor(colorIndex: number, tint: number): string {
+export function ringColor(colorIndex: number, tint: number, warmth = 0): string {
   const base = CYCLE[((colorIndex % CYCLE.length) + CYCLE.length) % CYCLE.length] ?? palette.violet;
-  return mixColor(base, palette.coral, tint);
+  const shifted = warmth >= 0 ? mixColor(base, palette.amber, warmth * 0.4) : mixColor(base, palette.cyan, -warmth * 0.4);
+  return tint === 0 ? shifted : mixColor(rgbToHex(shifted), palette.coral, tint);
+}
+
+function rgbToHex(rgb: string): string {
+  const parts = rgb.match(/\d+/g) ?? ["0", "0", "0"];
+  return `#${parts.map((v) => Number(v).toString(16).padStart(2, "0")).join("")}`;
+}
+
+export function energyGain(energy: number): number {
+  return (0.6 + 0.8 * Math.min(Math.max(energy, 0), 1)) / 1.16;
 }
 
 export function drawRings(
@@ -145,9 +177,9 @@ export function drawRings(
     const age = (state.time - ring.born) / RING_LIFE_MS;
     if (age < 0) continue;
     const grow = easeOutCubic(age);
-    const radius = (inward ? 1 - grow : grow) * maxRadius;
-    ctx.globalAlpha = (1 - age) * (ring.strong ? 0.5 : 0.26) * state.alpha;
-    ctx.strokeStyle = ringColor(ring.colorIndex, state.tint);
+    const radius = ((ring.inward ?? inward) ? 1 - grow : grow) * maxRadius;
+    ctx.globalAlpha = (1 - age) * (ring.strong ? 0.5 : 0.26) * state.alpha * energyGain(state.energy);
+    ctx.strokeStyle = ringColor(ring.colorIndex, state.tint, state.warmth);
     ctx.lineWidth = ring.strong ? 2.2 : 1.4;
     ctx.beginPath();
     ctx.arc(cx, cy, Math.max(radius, 0), 0, Math.PI * 2);
@@ -248,7 +280,8 @@ export function drawField(
     drawRings(ctx, state, cx, cy, Math.min(state.width, state.height) * 0.62, false);
     drawSignal(ctx, state);
   } else if (kind === "rings") {
-    drawRings(ctx, state, state.width * 0.5, state.height * 0.38, Math.min(state.width, state.height) * 0.6, inward);
+    const origin = state.origin ?? { x: state.width * 0.5, y: state.height * 0.38 };
+    drawRings(ctx, state, origin.x, origin.y, Math.min(state.width, state.height) * 0.6, inward);
   } else {
     drawDots(ctx, state);
   }
@@ -267,6 +300,9 @@ export function createFieldState(width: number, height: number, alpha: number, r
     alpha,
     rings: [],
     lastBeat: Number.NaN,
+    origin: null,
+    energy: 0.7,
+    warmth: 0,
     dots: createDots(Math.max(18, Math.round((width * height) / 24000)), width, height, random),
     particles: createParticles(particleCount(1), RIBBON_COUNT, random),
   };

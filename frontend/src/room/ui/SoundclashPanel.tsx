@@ -1,8 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { listTracks } from "../../api/endpoints";
 import type { Track } from "../../api/types";
 import { buttonPrimary, buttonSecondary } from "../../components/Field";
+import { useChanged } from "../../motion/hooks";
+import { useMotionLevel } from "../../motion/level";
+import { Confetti } from "./Confetti";
+import { CountdownRing } from "./CountdownRing";
+import { TugBar } from "./TugBar";
 import { useRoom } from "../store";
 import { useNow } from "../useNow";
 import { useRoomActions } from "../useRoomClient";
@@ -10,14 +15,32 @@ import { describeError } from "./errors";
 
 const TIEBREAK_LABEL = { host: "the host", ai: "the AI DJ" } as const;
 
-function Countdown({ endsAt, label }: { endsAt: number; label: string }) {
+function Countdown({ endsAt, label, total }: { endsAt: number; label: string; total?: number }) {
   const offset = useRoom((s) => s.clockOffsetMs);
+  const level = useMotionLevel();
   const now = useNow(500);
   const seconds = Math.max(0, Math.ceil((endsAt - (now + offset)) / 1000));
+  const first = useRef(seconds);
+  const span = total ?? Math.max(first.current, 1);
+  const urgent = seconds > 0 && seconds <= 5;
   return (
-    <p className="font-mono text-sm" role="timer" aria-label={`${label}: ${seconds} seconds`}>
-      {seconds} s
-    </p>
+    <div className="flex items-center gap-2">
+      {level !== "off" && <CountdownRing remaining={seconds} total={span} urgent={urgent && level === "full"} />}
+      <p className={`font-mono text-sm ${urgent && level === "full" ? "text-amber" : ""}`} role="timer" aria-label={`${label}: ${seconds} seconds`}>
+        {seconds} s
+      </p>
+    </div>
+  );
+}
+
+function TallyBar({ votes, share }: { votes: number; share: number }) {
+  const bumped = useChanged(votes, 700);
+  const level = useMotionLevel();
+  return (
+    <div className="relative h-2 grow rounded-full bg-bg" aria-hidden="true">
+      <div className="h-full rounded-full bg-violet transition-[width] duration-300" style={{ width: `${share}%` }} />
+      {bumped && level === "full" && votes > 0 && <span key={votes} className="spark" style={{ "--to": `${Math.max(share, 4)}%` } as React.CSSProperties} />}
+    </div>
   );
 }
 
@@ -73,6 +96,7 @@ export function SoundclashPanel({ canManage, isHost }: { canManage: boolean; isH
   const actions = useRoomActions();
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const level = useMotionLevel();
 
   const offline = connection !== "live" || !actions;
   const paused = hostState === "host_disconnected" || hostState === "frozen";
@@ -107,7 +131,8 @@ export function SoundclashPanel({ canManage, isHost }: { canManage: boolean; isH
       <h2 id="clash-heading" className="text-sm font-medium text-muted">Soundclash</h2>
 
       {result && !open && (
-        <div role="status" className="space-y-1 rounded-(--radius-control) border border-cyan p-3" data-testid="battle-result">
+        <div role="status" className={`relative space-y-1 overflow-hidden rounded-(--radius-control) border border-cyan p-3 ${level === "full" ? "pop-in" : ""}`} data-testid="battle-result">
+          <Confetti />
           <p className="font-medium">
             <span aria-hidden="true">★ </span>
             {title(result.winnerTrackId)} won the battle
@@ -120,11 +145,14 @@ export function SoundclashPanel({ canManage, isHost }: { canManage: boolean; isH
       )}
 
       {clash?.status === "open" && clash.battleId && clash.closesAt !== undefined && (
-        <div className="space-y-3">
+        <div className={`space-y-3 ${level === "full" ? "rise-in" : ""}`}>
           <div className="flex items-center justify-between">
             <p className="text-sm">Vote for what plays next</p>
-            <Countdown endsAt={clash.closesAt} label="Voting closes in" />
+            <Countdown endsAt={clash.closesAt} label="Voting closes in" total={clash.durationSeconds} />
           </div>
+          {(clash.candidateTrackIds ?? []).length === 2 && (
+            <TugBar left={clash.tallies?.[clash.candidateTrackIds![0]!] ?? 0} right={clash.tallies?.[clash.candidateTrackIds![1]!] ?? 0} />
+          )}
           <ul className="space-y-2">
             {(clash.candidateTrackIds ?? []).map((id) => {
               const votes = clash.tallies?.[id] ?? 0;
@@ -154,9 +182,7 @@ export function SoundclashPanel({ canManage, isHost }: { canManage: boolean; isH
                     </button>
                   </div>
                   <div className="flex items-center gap-2 text-xs">
-                    <div className="h-2 grow rounded-full bg-bg" aria-hidden="true">
-                      <div className="h-full rounded-full bg-violet" style={{ width: `${share}%` }} />
-                    </div>
+                    <TallyBar votes={votes} share={share} />
                     <span className="w-24 text-right font-mono" data-testid={`tally-${id}`}>
                       {votes} {votes === 1 ? "vote" : "votes"} · {share}%
                     </span>
@@ -179,7 +205,7 @@ export function SoundclashPanel({ canManage, isHost }: { canManage: boolean; isH
       )}
 
       {clash?.status === "tie" && clash.battleId && (
-        <div className="space-y-2 rounded-(--radius-control) border border-amber p-3" data-testid="clash-tie">
+        <div className={`space-y-2 rounded-(--radius-control) border border-amber p-3 ${level === "full" ? "tie-link" : ""}`} data-testid="clash-tie">
           <p className="font-medium text-amber">It&apos;s a tie</p>
           {clash.decideBy !== undefined && <Countdown endsAt={clash.decideBy} label="Host decides in" />}
           {isHost ? (

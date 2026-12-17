@@ -1,6 +1,12 @@
-import { useState } from "react";
+import { m } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 
+import type { LoungeRole } from "../../api/types";
 import { buttonSecondary } from "../../components/Field";
+import { useChanged, useNewKeys } from "../../motion/hooks";
+import { useMotionLevel } from "../../motion/level";
+import { Presence } from "../../motion/Presence";
+import { Roll } from "../../motion/Roll";
 import { useAuth } from "../../state/auth";
 import { atLeast, roleLabel } from "../roles";
 import { useRoom } from "../store";
@@ -9,6 +15,36 @@ import { describeError } from "./errors";
 
 const QUALITY: Record<string, string> = { good: "Good connection", fair: "Fair connection", poor: "Poor connection", lost: "Connection lost" };
 const SHAPE: Record<string, string> = { good: "●", fair: "◐", poor: "○", lost: "✕" };
+
+const SPEAKING_MS = 2500;
+
+function useSpeaking(): ReadonlySet<string> {
+  const chat = useRoom((s) => s.chat);
+  const loaded = useRoom((s) => s.loaded);
+  const seen = useRef(chat.length);
+  const armed = useRef(false);
+  const [speaking, setSpeaking] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    if (!armed.current) {
+      seen.current = chat.length;
+      armed.current = loaded;
+      return;
+    }
+    const added = chat.slice(seen.current);
+    seen.current = chat.length;
+    const voices = added.filter((message) => message.type === "chat" && message.userId).map((message) => message.userId as string);
+    if (voices.length === 0) return;
+    setSpeaking((before) => new Set([...before, ...voices]));
+    const timer = window.setTimeout(() => setSpeaking((before) => new Set([...before].filter((id) => !voices.includes(id)))), SPEAKING_MS);
+    return () => window.clearTimeout(timer);
+  }, [chat, loaded]);
+  return speaking;
+}
+
+function RoleBadge({ role }: { role: LoungeRole }) {
+  const changed = useChanged(role, 1800);
+  return <span className={`rounded border border-control px-1.5 text-xs text-muted ${changed ? "shimmer-badge text-bg" : ""}`}>{roleLabel(role)}</span>;
+}
 
 export function PeoplePanel() {
   const people = useRoom((s) => s.participants);
@@ -21,6 +57,10 @@ export function PeoplePanel() {
   const [confirm, setConfirm] = useState<{ userId: string; kind: "remove" | "transfer" } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const offline = connection !== "live" || !actions;
+  const level = useMotionLevel();
+  const loaded = useRoom((s) => s.loaded);
+  const fresh = useNewKeys(people.map((p) => p.userId), 1100, loaded);
+  const speaking = useSpeaking();
 
   async function run(work: () => Promise<unknown>) {
     setProblem(null);
@@ -37,7 +77,10 @@ export function PeoplePanel() {
     <section aria-labelledby="people-heading" className="space-y-3 rounded-(--radius-panel) bg-surface p-5">
       <div className="flex items-center justify-between gap-2">
         <h2 id="people-heading" className="text-sm font-medium text-muted">
-          People <span className="font-mono">({people.length})</span>
+          People{" "}
+          <span className="font-mono">
+            (<Roll value={people.length} />)
+          </span>
         </h2>
         {isHost && (
           <button
@@ -53,19 +96,25 @@ export function PeoplePanel() {
       </div>
       {locked && <p className="text-xs text-amber">Locked: nobody new can join.</p>}
       <ul className="space-y-2">
+        <Presence>
         {people.map((p) => {
           const isMe = p.userId === me?.id;
           const target = confirm?.userId === p.userId ? confirm.kind : null;
           return (
-            <li key={p.userId} className="space-y-1">
+            <m.li key={p.userId} layout={level === "full" ? "position" : false} exit={level === "full" ? { opacity: 0, scale: 0.95 } : undefined} className="space-y-1">
               <div className="flex items-center gap-2 text-sm">
+                <span
+                  aria-hidden="true"
+                  data-testid={`avatar-${p.userId}`}
+                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-full bg-raised text-xs font-semibold ${fresh.has(p.userId) && level === "full" ? "pop-in" : ""} ${speaking.has(p.userId) && level !== "off" ? "speaking" : ""}`}
+                >
+                  {p.displayName.slice(0, 1).toUpperCase()}
+                </span>
                 <span aria-label={QUALITY[p.connectionQuality]} role="img" className="w-4 text-center text-cyan">
                   {SHAPE[p.connectionQuality]}
                 </span>
                 <span className="truncate">{p.displayName}</span>
-                {p.loungeRole !== "listener" && (
-                  <span className="rounded border border-control px-1.5 text-xs text-muted">{roleLabel(p.loungeRole)}</span>
-                )}
+                {p.loungeRole !== "listener" && <RoleBadge role={p.loungeRole} />}
                 {p.muted && <span className="rounded border border-amber px-1.5 text-xs text-amber">Muted</span>}
               </div>
               {isHost && !isMe && p.loungeRole !== "host" && (
@@ -109,7 +158,7 @@ export function PeoplePanel() {
                 </div>
               )}
               {target && (
-                <div role="alertdialog" aria-label="Confirm" className="ml-6 flex flex-wrap items-center gap-2 rounded-(--radius-control) border border-amber p-2 text-sm">
+                <div role="alertdialog" aria-label="Confirm" className={`ml-6 flex ${level === "full" ? "pop-in" : ""} flex-wrap items-center gap-2 rounded-(--radius-control) border border-amber p-2 text-sm`}>
                   <span>
                     {target === "remove"
                       ? `Remove ${p.displayName}? They can't rejoin.`
@@ -127,9 +176,10 @@ export function PeoplePanel() {
                   </button>
                 </div>
               )}
-            </li>
+            </m.li>
           );
         })}
+        </Presence>
       </ul>
       {problem && <p role="alert" className="text-sm text-coral">{problem}</p>}
     </section>

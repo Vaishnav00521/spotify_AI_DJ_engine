@@ -543,3 +543,406 @@ dialog[open]::backdrop {
     transform: translate(var(--dx), var(--dy));
   }
 }
+
+.blob-lean {
+  position: absolute;
+  inset: 0;
+  transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mood-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 2s ease;
+}
+
+.mood-layer[data-active="true"] {
+  opacity: 1;
+}
+
+.cover-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: record-spin 18s linear infinite;
+  animation-play-state: paused;
+}
+
+[data-playing="true"] .cover-spin {
+  animation-play-state: running;
+}
+
+.beat-glow {
+  box-shadow: 0 0 calc(3px + 12px * var(--beat, 0)) color-mix(in srgb, var(--color-cyan) calc(30% + 50% * var(--beat, 0)), transparent);
+}
+
+.attention-pulse {
+  animation: attention 2.4s ease-in-out infinite;
+}
+
+.pop-in {
+  animation: pop-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.fade-in {
+  animation: fade-in 0.35s ease-out backwards;
+}
+
+.drop-in {
+  animation: drop-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.msg-in-left {
+  animation: msg-left 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.msg-in-right {
+  animation: msg-right 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.roll-in {
+  display: inline-block;
+  animation: roll-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.row-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.row-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--color-violet) 28%, transparent) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: sweep 0.9s ease-out 0.15s forwards;
+  pointer-events: none;
+}
+
+.row-trail::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8%;
+  bottom: 8%;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--color-violet);
+  animation: trail 1s ease-out forwards;
+}
+
+.chip-pulse {
+  display: inline-block;
+  animation: chip-pulse 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.shimmer-badge {
+  background-image: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
+  background-size: 200% 100%;
+  background-color: var(--color-violet);
+  animation: shimmer 2.8s linear infinite;
+}
+
+.wipe-in {
+  --wipe: 110%;
+  mask-image: linear-gradient(90deg, #000 calc(var(--wipe) - 12%), transparent var(--wipe));
+  animation: wipe 1s linear backwards;
+}
+
+.ai-ring {
+  display: inline-block;
+  height: 0.7rem;
+  width: 0.7rem;
+  border-radius: 9999px;
+  border: 2px solid var(--color-violet);
+  animation: ring-breath 1.6s ease-in-out infinite;
+}
+
+.dots i {
+  display: inline-block;
+  height: 0.25rem;
+  width: 0.25rem;
+  margin-left: 0.2rem;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: dot-bounce 1s ease-in-out infinite;
+}
+
+.dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.float-bubble {
+  position: absolute;
+  bottom: 3.5rem;
+  animation: float-up 2.4s ease-out forwards;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.heart-burst {
+  position: absolute;
+  height: 0.35rem;
+  width: 0.35rem;
+  border-radius: 9999px;
+  background: var(--color-coral);
+  opacity: 0;
+  animation: heart-burst 0.7s ease-out forwards;
+  pointer-events: none;
+}
+
+.spark {
+  position: absolute;
+  top: -1px;
+  height: 0.25rem;
+  width: 0.25rem;
+  border-radius: 9999px;
+  background: var(--color-cyan);
+  opacity: 0;
+  animation: spark 0.6s ease-in forwards;
+}
+
+.timer-urgent {
+  animation: attention 0.5s ease-in-out infinite;
+}
+
+.speaking {
+  box-shadow: 0 0 0 2px var(--color-cyan);
+  animation: speaking 1.2s ease-out;
+}
+
+.recover-flash {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--color-cyan);
+  animation: recover 1.2s ease-out forwards;
+  pointer-events: none;
+  z-index: 40;
+}
+
+.edge-light {
+  box-shadow: 0 0 0 1px currentColor, 0 0 18px -4px currentColor;
+}
+
+details.unfold::details-content {
+  block-size: 0;
+  overflow: hidden;
+  transition: block-size 0.32s cubic-bezier(0.22, 1, 0.36, 1), content-visibility 0.32s allow-discrete;
+}
+
+details.unfold[open]::details-content {
+  block-size: auto;
+}
+
+details.unfold {
+  interpolate-size: allow-keywords;
+}
+
+details.unfold summary .chevron {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+
+details.unfold[open] summary .chevron {
+  transform: rotate(90deg);
+}
+
+.draw-in {
+  stroke-dasharray: 1;
+  animation: draw 0.6s ease-out backwards;
+}
+
+.arrow-nudge[aria-pressed="true"] .arrow {
+  display: inline-block;
+  animation: nudge 1.2s ease-in-out infinite;
+}
+
+.arrow-nudge[data-dir="down"][aria-pressed="true"] .arrow {
+  animation-name: nudge-down;
+}
+
+.tie-link {
+  animation: attention 1.8s ease-in-out infinite;
+}
+
+@property --wipe {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 110%;
+}
+
+@keyframes wipe {
+  from {
+    --wipe: 0%;
+  }
+}
+
+@keyframes attention {
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-violet) 40%, transparent);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes msg-left {
+  from {
+    opacity: 0;
+    transform: translate(-10px, 8px);
+  }
+}
+
+@keyframes msg-right {
+  from {
+    opacity: 0;
+    transform: translate(10px, 8px);
+  }
+}
+
+@keyframes roll-in {
+  from {
+    opacity: 0;
+    transform: translateY(60%);
+  }
+}
+
+@keyframes sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes trail {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes chip-pulse {
+  40% {
+    transform: scale(1.25);
+  }
+}
+
+@keyframes ring-breath {
+  50% {
+    transform: scale(1.35);
+    opacity: 0.5;
+  }
+}
+
+@keyframes dot-bounce {
+  50% {
+    transform: translateY(-3px);
+    opacity: 0.4;
+  }
+}
+
+@keyframes float-up {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(10px, -110px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-8px, -240px) scale(1.1);
+  }
+}
+
+@keyframes heart-burst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--bx), var(--by));
+  }
+}
+
+@keyframes spark {
+  0% {
+    left: 0;
+    opacity: 1;
+  }
+  100% {
+    left: var(--to, 100%);
+    opacity: 0;
+  }
+}
+
+@keyframes speaking {
+  from {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+
+@keyframes recover {
+  0% {
+    opacity: 1;
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  50% {
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes nudge {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes nudge-down {
+  50% {
+    transform: translateY(2px);
+  }
+}
+
+details.unfold > summary::-webkit-details-marker {
+  display: none;
+}

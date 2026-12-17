@@ -295,6 +295,7 @@ export function applyMessage(message: ServerMessage, clientNowMs: number): void 
           battleId: o.battleId,
           candidateTrackIds: o.candidates.map((c) => c.trackId),
           closesAt: o.closesAt,
+          durationSeconds: o.durationSeconds,
           tallies: o.tallies,
           myVote: null,
           challengers: o.candidates,

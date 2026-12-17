@@ -1,17 +1,24 @@
 import { useState } from "react";
 
+import { useMotionLevel } from "../../motion/level";
+import { SpringFill } from "../../motion/SpringFill";
 import { useRoom } from "../store";
 import { useRoomActions } from "../useRoomClient";
 import { describeError } from "./errors";
-import { roomMood, trendText } from "./mood";
+import { moodKey, roomMood, trendText } from "./mood";
 
 function Sparkline({ scores }: { scores: number[] }) {
+  const level = useMotionLevel();
   if (scores.length < 2) return null;
   const w = 160;
   const h = 36;
-  const points = scores
-    .map((s, i) => `${((i / (scores.length - 1)) * w).toFixed(1)},${(h - 2 - s * (h - 4)).toFixed(1)}`)
-    .join(" ");
+  const at = (s: number, i: number) => [(i / (scores.length - 1)) * w, h - 2 - s * (h - 4)] as const;
+  const coords = scores.map(at);
+  const points = coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const animateLast = level === "full" && scores.length > 2;
+  const head = coords.slice(0, -1).map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const [lx0, ly0] = coords.at(-2) ?? [0, 0];
+  const [lx1, ly1] = coords.at(-1) ?? [0, 0];
   const first = Math.round((scores[0] ?? 0.5) * 100);
   const last = Math.round((scores.at(-1) ?? 0.5) * 100);
   return (
@@ -22,7 +29,14 @@ function Sparkline({ scores }: { scores: number[] }) {
       className="h-9 w-40 text-violet"
     >
       <line x1="0" x2={w} y1={h / 2} y2={h / 2} stroke="currentColor" strokeOpacity="0.25" strokeDasharray="3 3" />
-      <polyline points={points} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+      {animateLast ? (
+        <>
+          <polyline points={head} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+          <line key={scores.length} x1={lx0} y1={ly0} x2={lx1} y2={ly1} stroke="currentColor" strokeWidth="2" strokeLinecap="round" pathLength={1} className="draw-in" />
+        </>
+      ) : (
+        <polyline points={points} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+      )}
     </svg>
   );
 }
@@ -35,6 +49,8 @@ export function MoodPanel() {
   const actions = useRoomActions();
   const [problem, setProblem] = useState<string | null>(null);
   const mood = roomMood(sentiment.rollingScore);
+  const level = useMotionLevel();
+  const halo = { hyped: "var(--color-cyan)", mellow: "var(--color-coral)", steady: "transparent" }[moodKey(sentiment.rollingScore)];
   const percent = Math.round(sentiment.rollingScore * 100);
   const offline = connection !== "live" || !actions;
 
@@ -49,10 +65,14 @@ export function MoodPanel() {
   }
 
   return (
-    <section aria-labelledby="mood-heading" className="space-y-3 rounded-(--radius-panel) bg-surface p-5">
+    <section
+      aria-labelledby="mood-heading"
+      className="space-y-3 rounded-(--radius-panel) bg-surface p-5 transition-shadow duration-[2000ms]"
+      style={level === "off" ? undefined : { boxShadow: `0 0 36px -14px ${halo}` }}
+    >
       <h2 id="mood-heading" className="text-sm font-medium text-muted">Room mood</h2>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className={`font-display text-xl font-semibold ${mood.tone}`}>
+        <p key={mood.label} className={`font-display text-xl font-semibold ${mood.tone} ${level === "full" ? "fade-in" : ""}`}>
           <span aria-hidden="true">{mood.shape} </span>
           {mood.label}
         </p>
@@ -67,9 +87,11 @@ export function MoodPanel() {
         aria-valuetext={`${mood.label}, ${percent} out of 100`}
         className="h-2 rounded-full bg-raised"
       >
-        <div className="h-full rounded-full bg-violet" style={{ width: `${percent}%` }} />
+        <SpringFill percent={percent} />
       </div>
-      <p className="text-sm">{trendText(sentiment.trend)}</p>
+      <p key={trendText(sentiment.trend)} className={`text-sm ${level === "full" ? "slide-in" : ""}`}>
+        {trendText(sentiment.trend)}
+      </p>
       <p className="text-xs text-muted">
         {sentiment.sampleSize === 0
           ? "Not enough chat yet to read the mood."
@@ -81,18 +103,20 @@ export function MoodPanel() {
           aria-pressed={mine === "up"}
           disabled={offline}
           onClick={() => void vote("up")}
-          className={`min-h-11 rounded-(--radius-control) border px-4 text-sm font-medium disabled:opacity-60 ${mine === "up" ? "border-violet bg-violet text-bg" : "border-control hover:bg-raised"}`}
+          data-dir="up"
+          className={`arrow-nudge min-h-11 rounded-(--radius-control) border px-4 text-sm font-medium transition-transform active:scale-95 disabled:opacity-60 ${mine === "up" ? "border-violet bg-violet text-bg" : "border-control hover:bg-raised"}`}
         >
-          <span aria-hidden="true">▲ </span>More energy
+          <span aria-hidden="true" className="arrow">▲ </span>More energy
         </button>
         <button
           type="button"
           aria-pressed={mine === "down"}
           disabled={offline}
           onClick={() => void vote("down")}
-          className={`min-h-11 rounded-(--radius-control) border px-4 text-sm font-medium disabled:opacity-60 ${mine === "down" ? "border-violet bg-violet text-bg" : "border-control hover:bg-raised"}`}
+          data-dir="down"
+          className={`arrow-nudge min-h-11 rounded-(--radius-control) border px-4 text-sm font-medium transition-transform active:scale-95 disabled:opacity-60 ${mine === "down" ? "border-violet bg-violet text-bg" : "border-control hover:bg-raised"}`}
         >
-          <span aria-hidden="true">▼ </span>Less energy
+          <span aria-hidden="true" className="arrow">▼ </span>Less energy
         </button>
       </div>
       {problem && <p role="alert" className="text-sm text-coral">{problem}</p>}

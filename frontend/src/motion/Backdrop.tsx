@@ -3,11 +3,11 @@ import { useEffect, useRef } from "react";
 
 import { freeBeat, type BeatSource } from "./beat";
 import { subscribeFrame } from "./clock";
-import { burstRings, createFieldState, drawField, type FieldState } from "./fields";
+import { breathBeat, burstRings, contractRings, createFieldState, drawField, roomOrigin, type FieldState } from "./fields";
 import { useMotionLevel, useQuality } from "./level";
 import { onSignal, scene } from "./signals";
 import { dur } from "./tokens";
-import { variants, type Blob, type VariantName } from "./variants";
+import { moodBlobs, variants, type Blob, type Mood, type VariantName } from "./variants";
 
 const DEFAULT_TEMPO: Partial<Record<VariantName, number>> = { stage: 124, entry: 72 };
 const COMPACT_WIDTH = 640;
@@ -66,6 +66,10 @@ function FieldCanvas({ variant, beat }: { variant: VariantName; beat: BeatSource
     const source = beat ?? (tempo ? freeBeat(tempo) : null);
     let tintTarget = 0;
 
+    function place() {
+      state.origin = variant === "room" ? roomOrigin(state.width, state.height) : null;
+    }
+
     function resize() {
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       const width = canvas?.clientWidth ?? 1;
@@ -76,6 +80,7 @@ function FieldCanvas({ variant, beat }: { variant: VariantName; beat: BeatSource
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       state.width = width;
       state.height = height;
+      place();
     }
     resize();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
@@ -102,6 +107,8 @@ function FieldCanvas({ variant, beat }: { variant: VariantName; beat: BeatSource
         state.tint = 1;
       } else if (signal === "success") {
         burstRings(state, 4);
+      } else if (signal === "end") {
+        contractRings(state, 6);
       }
     });
 
@@ -111,6 +118,11 @@ function FieldCanvas({ variant, beat }: { variant: VariantName; beat: BeatSource
         const frame = source.frame(Date.now());
         if (Number.isNaN(state.lastBeat)) state.lastBeat = frame.index;
         state.beat = frame;
+        state.energy = source.energy;
+        state.warmth = (source.valence - 0.5) * 2;
+      } else if (variant === "room") {
+        state.beat = breathBeat(time);
+        state.lastBeat = 0;
       }
       state.calm += ((scene.calm ? 1 : 0) - state.calm) * Math.min(delta / 400, 1);
       tintTarget = Math.max(0, tintTarget - delta / 600);
@@ -130,7 +142,7 @@ function FieldCanvas({ variant, beat }: { variant: VariantName; beat: BeatSource
   return <canvas ref={ref} aria-hidden="true" className="absolute inset-0 h-full w-full" />;
 }
 
-function Scene({ variant, beat }: { variant: VariantName; beat: BeatSource | null | undefined }) {
+function Scene({ variant, beat, mood, lean }: { variant: VariantName; beat: BeatSource | null | undefined; mood: Mood | undefined; lean: number }) {
   const level = useMotionLevel();
   const quality = useQuality();
   const config = variants[variant];
@@ -138,9 +150,19 @@ function Scene({ variant, beat }: { variant: VariantName; beat: BeatSource | nul
     level === "full" && quality > 0 && (config.field === "signal" || config.field === "dots" || config.field === "rings");
   return (
     <>
-      {config.blobs.map((blob, index) => (
-        <BlobLayer key={index} blob={blob} />
-      ))}
+      <div className="blob-lean" style={{ transform: lean === 0 ? undefined : `translateX(${(lean * 5).toFixed(2)}vw)` }}>
+        {config.blobs.map((blob, index) => (
+          <BlobLayer key={index} blob={blob} />
+        ))}
+      </div>
+      {variant === "room" &&
+        (Object.keys(moodBlobs) as Mood[]).map((key) => (
+          <div key={key} className="mood-layer" data-mood={key} data-active={mood === key ? "true" : "false"}>
+            {moodBlobs[key].map((blob, index) => (
+              <BlobLayer key={index} blob={blob} />
+            ))}
+          </div>
+        ))}
       {config.field === "grid" && <div aria-hidden="true" className="report-grid" />}
       {runCanvas && <FieldCanvas variant={variant} beat={beat} />}
       {config.grain && <div aria-hidden="true" className="grain" />}
@@ -150,17 +172,27 @@ function Scene({ variant, beat }: { variant: VariantName; beat: BeatSource | nul
   );
 }
 
-export function Backdrop({ variant, beat }: { variant: VariantName; beat?: BeatSource | null }) {
+export function Backdrop({
+  variant,
+  beat,
+  mood,
+  lean = 0,
+}: {
+  variant: VariantName;
+  beat?: BeatSource | null;
+  mood?: Mood;
+  lean?: number;
+}) {
   const level = useMotionLevel();
   if (level === "off") {
     return (
-      <div aria-hidden="true" data-testid="backdrop" data-variant={variant} className="backdrop">
-        <Scene variant={variant} beat={beat} />
+      <div aria-hidden="true" data-testid="backdrop" data-variant={variant} data-mood={mood} data-lean={lean} className="backdrop">
+        <Scene variant={variant} beat={beat} mood={mood} lean={lean} />
       </div>
     );
   }
   return (
-    <div aria-hidden="true" data-testid="backdrop" data-variant={variant} className="backdrop">
+    <div aria-hidden="true" data-testid="backdrop" data-variant={variant} data-mood={mood} data-lean={lean} className="backdrop">
       <AnimatePresence initial={false}>
         <m.div
           key={variant}
@@ -170,7 +202,7 @@ export function Backdrop({ variant, beat }: { variant: VariantName; beat?: BeatS
           exit={{ opacity: 0 }}
           transition={{ duration: dur.scene }}
         >
-          <Scene variant={variant} beat={beat} />
+          <Scene variant={variant} beat={beat} mood={mood} lean={lean} />
         </m.div>
       </AnimatePresence>
     </div>

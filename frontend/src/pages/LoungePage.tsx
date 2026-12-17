@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { endLounge, fetchLounge, startLounge } from "../api/endpoints";
@@ -17,7 +17,11 @@ import { PeoplePanel } from "../room/ui/PeoplePanel";
 import { QueuePanel } from "../room/ui/QueuePanel";
 import { RoomBanner } from "../room/ui/RoomBanner";
 import { useAuth } from "../state/auth";
+import { useMotionLevel } from "../motion/level";
+import { emit } from "../motion/signals";
 import { Skeleton } from "../motion/Skeleton";
+import { SplitText } from "../motion/SplitText";
+import { showToast } from "../motion/toast";
 
 type State =
   | { kind: "loading" }
@@ -115,6 +119,21 @@ function Console({ lounge }: { lounge: Lounge }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const inviteLink = `${window.location.origin}/join/${lounge.inviteCode}`;
+  const level = useMotionLevel();
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const ended = status === "ended" || closed === "ended";
+  const loaded = useRoom((s) => s.loaded);
+  const wasEnded = useRef(ended);
+  const armed = useRef(false);
+  useEffect(() => {
+    if (!armed.current) {
+      wasEnded.current = ended;
+      armed.current = loaded;
+      return;
+    }
+    if (ended && !wasEnded.current) emit("end");
+    wasEnded.current = ended;
+  }, [ended, loaded]);
 
   async function run(kind: "start" | "end") {
     setBusy(kind);
@@ -133,6 +152,7 @@ function Console({ lounge }: { lounge: Lounge }) {
     try {
       await navigator.clipboard.writeText(inviteLink);
       setCopied(true);
+      showToast("Invite link copied", "success");
     } catch {
       setCopied(false);
     }
@@ -150,13 +170,13 @@ function Console({ lounge }: { lounge: Lounge }) {
               See the session summary
             </Link>
           )}
-          <h1 className="font-display text-3xl font-semibold tracking-tight">{lounge.vibeProfile}</h1>
+          <h1 className={`font-display text-3xl font-semibold tracking-tight ${level === "full" ? "rise-in" : ""}`}>{lounge.vibeProfile}</h1>
           <p className="text-muted">
             {roleLabel(myRole)} · BPM tolerance {lounge.bpmTolerancePct}% · AI DJ {lounge.aiVerbosity}
           </p>
         </div>
         {isHost && status !== "ended" && !closed && (
-          <div className="flex items-center gap-2">
+          <div key={confirmEnd ? "confirm" : "idle"} className={`flex items-center gap-2 ${level === "full" ? "fade-in" : ""}`}>
             {confirmEnd ? (
               <>
                 <span className="text-sm">End the lounge for everyone?</span>
@@ -194,12 +214,22 @@ function Console({ lounge }: { lounge: Lounge }) {
           <AiPanel canApprove={canManage} />
           <MoodPanel />
           <PeoplePanel />
-          <details className="rounded-(--radius-panel) bg-surface p-5">
-            <summary className="cursor-pointer text-sm font-medium text-muted">Invite people</summary>
+          <details className="unfold rounded-(--radius-panel) bg-surface p-5" onToggle={(event) => setInviteOpen(event.currentTarget.open)}>
+            <summary className="cursor-pointer list-none text-sm font-medium text-muted">
+              <span aria-hidden="true" className="chevron mr-2">▸</span>
+              Invite people
+            </summary>
             <div className="mt-3 space-y-2">
-              <p className="font-mono text-2xl tracking-wider">{lounge.inviteCode}</p>
+              <p className="font-mono text-2xl tracking-wider">
+                <SplitText key={inviteOpen ? "open" : "closed"} text={lounge.inviteCode} by="char" baseDelay={0.05} step={0.06} />
+              </p>
               <p className="break-all text-sm text-muted">{inviteLink}</p>
               <button type="button" className={buttonSecondary} onClick={() => void copy()}>
+                {copied && level === "full" && (
+                  <svg aria-hidden="true" viewBox="0 0 16 16" className="mr-1 inline h-4 w-4 text-cyan" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 8.5l3.2 3.2L13 4.8" pathLength={1} className="draw-in" />
+                  </svg>
+                )}
                 {copied ? "Link copied" : "Copy invite link"}
               </button>
               <span role="status" className="sr-only">

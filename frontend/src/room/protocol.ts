@@ -114,6 +114,7 @@ export interface Soundclash {
   battleId?: string;
   candidateTrackIds?: string[];
   closesAt?: number;
+  durationSeconds?: number;
   tallies?: Record<string, number>;
   myVote?: string | null;
   tiedTrackIds?: string[];
