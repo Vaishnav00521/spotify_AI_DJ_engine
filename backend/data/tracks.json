@@ -1,0 +1,2226 @@
+{
+  "version": 1,
+  "seed": 2026,
+  "tracks": [
+    {
+      "id": "t_2001",
+      "title": "Night Drive",
+      "artist": "Nova Circuit",
+      "durationSeconds": 214,
+      "bpm": 124,
+      "camelotKey": "8A",
+      "energy": 0.78,
+      "valence": 0.65,
+      "artistBio": "A fictional electronic duo invented for this project. Known, in this world, for late-night synth arpeggios and tight four-on-the-floor drums.",
+      "genre": "hero",
+      "timeline": [
+        {
+          "id": "evt_5541",
+          "ts": 12,
+          "type": "sample_credit",
+          "text": "Vocal chop sampled from a 1981 soul record."
+        },
+        {
+          "id": "evt_5542",
+          "ts": 45,
+          "type": "trivia",
+          "text": "The main arpeggio was written on a train between two fictional cities."
+        },
+        {
+          "id": "evt_5543",
+          "ts": 88,
+          "type": "glossary",
+          "text": "A riser is a rising sweep of sound that builds tension before a drop."
+        },
+        {
+          "id": "evt_5544",
+          "ts": 131,
+          "type": "trivia",
+          "text": "The bassline reuses the same four notes as the intro, one octave lower."
+        },
+        {
+          "id": "evt_5545",
+          "ts": 176,
+          "type": "artist_bio",
+          "text": "Nova Circuit formed after two friends swapped synthesisers at a market."
+        },
+        {
+          "id": "evt_5546",
+          "ts": 198,
+          "type": "glossary",
+          "text": "An outro is the closing section of a track, built for mixing into the next."
+        }
+      ]
+    },
+    {
+      "id": "t_2002",
+      "title": "Paper Lanterns",
+      "artist": "Saffron Yard",
+      "durationSeconds": 118,
+      "bpm": 126,
+      "camelotKey": "3B",
+      "energy": 0.7,
+      "valence": 0.72,
+      "artistBio": "A fictional quartet blending bright pop hooks with dance percussion.",
+      "genre": "hero",
+      "timeline": [
+        {
+          "id": "evt_5551",
+          "ts": 10,
+          "type": "trivia",
+          "text": "The hook was first hummed into a phone during a bus ride."
+        },
+        {
+          "id": "evt_5552",
+          "ts": 52,
+          "type": "sample_credit",
+          "text": "Handclaps recorded in a stairwell for the natural echo."
+        },
+        {
+          "id": "evt_5553",
+          "ts": 96,
+          "type": "glossary",
+          "text": "A key change moves the whole song up or down to a new tonal centre."
+        }
+      ]
+    },
+    {
+      "id": "t_2003",
+      "title": "Afterglow Run",
+      "artist": "Nova Circuit",
+      "durationSeconds": 128,
+      "bpm": 128,
+      "camelotKey": "9A",
+      "energy": 0.72,
+      "valence": 0.6,
+      "artistBio": "A fictional electronic duo invented for this project. Known, in this world, for late-night synth arpeggios and tight four-on-the-floor drums.",
+      "genre": "hero",
+      "timeline": [
+        {
+          "id": "evt_5561",
+          "ts": 8,
+          "type": "trivia",
+          "text": "Written as the closing piece for a fictional night-time radio show."
+        },
+        {
+          "id": "evt_5562",
+          "ts": 34,
+          "type": "sample_credit",
+          "text": "The shaker loop is a slowed-down recording of rice in a tin."
+        },
+        {
+          "id": "evt_5563",
+          "ts": 71,
+          "type": "glossary",
+          "text": "Four on the floor means a kick drum on every beat of the bar."
+        },
+        {
+          "id": "evt_5564",
+          "ts": 104,
+          "type": "artist_bio",
+          "text": "This was the first Nova Circuit single mixed entirely on headphones."
+        }
+      ]
+    },
+    {
+      "id": "t_2004",
+      "title": "Redline",
+      "artist": "Velvet Static",
+      "durationSeconds": 110,
+      "bpm": 140,
+      "camelotKey": "8A",
+      "energy": 0.9,
+      "valence": 0.55,
+      "artistBio": "A fictional producer who layers distorted textures over club rhythms.",
+      "genre": "hero",
+      "timeline": [
+        {
+          "id": "evt_5571",
+          "ts": 6,
+          "type": "trivia",
+          "text": "The distorted lead is an overdriven recording of a bicycle bell."
+        },
+        {
+          "id": "evt_5572",
+          "ts": 40,
+          "type": "glossary",
+          "text": "BPM, beats per minute, measures a track's tempo."
+        },
+        {
+          "id": "evt_5573",
+          "ts": 78,
+          "type": "sample_credit",
+          "text": "Crowd shout sampled from a fictional stadium recording."
+        }
+      ]
+    },
+    {
+      "id": "t_2005",
+      "title": "Static Bloom",
+      "artist": "Velvet Static",
+      "durationSeconds": 124,
+      "bpm": 126,
+      "camelotKey": "9B",
+      "energy": 0.68,
+      "valence": 0.7,
+      "artistBio": "A fictional producer who layers distorted textures over club rhythms.",
+      "genre": "hero",
+      "timeline": [
+        {
+          "id": "evt_5581",
+          "ts": 14,
+          "type": "trivia",
+          "text": "Started life as a rejected soundtrack cue for a fictional garden film."
+        },
+        {
+          "id": "evt_5582",
+          "ts": 49,
+          "type": "glossary",
+          "text": "A pad is a sustained, soft synth sound that fills out the background."
+        },
+        {
+          "id": "evt_5583",
+          "ts": 90,
+          "type": "sample_credit",
+          "text": "Choir swell built from a single sung vowel, pitched in layers."
+        },
+        {
+          "id": "evt_5584",
+          "ts": 112,
+          "type": "artist_bio",
+          "text": "Velvet Static records most tracks in one long overnight session."
+        }
+      ]
+    },
+    {
+      "id": "t_2006",
+      "title": "Copper Skyline",
+      "artist": "Kite Season",
+      "durationSeconds": 132,
+      "bpm": 125,
+      "camelotKey": "10B",
+      "energy": 0.66,
+      "valence": 0.74,
+      "artistBio": "A fictional solo project making warm, melodic house with a sunny feel.",
+      "genre": "hero",
+      "timeline": [
+        {
+          "id": "evt_5591",
+          "ts": 9,
+          "type": "trivia",
+          "text": "The marimba line was played on a borrowed, slightly out-of-tune instrument."
+        },
+        {
+          "id": "evt_5592",
+          "ts": 58,
+          "type": "sample_credit",
+          "text": "Rain-on-a-tin-roof texture recorded during a storm."
+        },
+        {
+          "id": "evt_5593",
+          "ts": 101,
+          "type": "glossary",
+          "text": "Syncopation places accents on the off-beats, giving rhythm a skip."
+        }
+      ]
+    },
+    {
+      "id": "t_2007",
+      "title": "Midnight Relay",
+      "artist": "Nova Circuit",
+      "durationSeconds": 126,
+      "bpm": 122,
+      "camelotKey": "10A",
+      "energy": 0.62,
+      "valence": 0.52,
+      "artistBio": "A fictional electronic duo invented for this project. Known, in this world, for late-night synth arpeggios and tight four-on-the-floor drums.",
+      "genre": "hero",
+      "timeline": [
+        {
+          "id": "evt_5601",
+          "ts": 11,
+          "type": "trivia",
+          "text": "The title refers to handing a track from one DJ to the next."
+        },
+        {
+          "id": "evt_5602",
+          "ts": 47,
+          "type": "glossary",
+          "text": "Harmonic mixing blends tracks whose keys sit close on the Camelot wheel."
+        },
+        {
+          "id": "evt_5603",
+          "ts": 83,
+          "type": "sample_credit",
+          "text": "Vinyl crackle layered from three different fictional pressings."
+        },
+        {
+          "id": "evt_5604",
+          "ts": 115,
+          "type": "artist_bio",
+          "text": "Nova Circuit often finishes a set with a slower, quieter piece."
+        }
+      ]
+    },
+    {
+      "id": "t_2008",
+      "title": "Slow Orbit",
+      "artist": "Quiet Orchard",
+      "durationSeconds": 140,
+      "bpm": 84,
+      "camelotKey": "12A",
+      "energy": 0.35,
+      "valence": 0.4,
+      "artistBio": "A fictional ambient act recording slow, spacious pieces for late evenings.",
+      "genre": "hero",
+      "timeline": [
+        {
+          "id": "evt_5611",
+          "ts": 15,
+          "type": "trivia",
+          "text": "Recorded at dawn with the studio windows open."
+        },
+        {
+          "id": "evt_5612",
+          "ts": 63,
+          "type": "glossary",
+          "text": "Ambient music favours atmosphere and texture over a strong beat."
+        },
+        {
+          "id": "evt_5613",
+          "ts": 118,
+          "type": "sample_credit",
+          "text": "Field recording of a distant train used as the low drone."
+        }
+      ]
+    },
+    {
+      "id": "t_2009",
+      "title": "Cedar Rain",
+      "artist": "Quiet Orchard",
+      "durationSeconds": 138,
+      "bpm": 86,
+      "camelotKey": "1A",
+      "energy": 0.33,
+      "valence": 0.45,
+      "artistBio": "A fictional ambient act recording slow, spacious pieces for late evenings.",
+      "genre": "hero",
+      "timeline": [
+        {
+          "id": "evt_5621",
+          "ts": 12,
+          "type": "trivia",
+          "text": "The piano part was recorded with a blanket draped over the strings."
+        },
+        {
+          "id": "evt_5622",
+          "ts": 70,
+          "type": "glossary",
+          "text": "Reverb is the lingering echo of a sound in a space."
+        },
+        {
+          "id": "evt_5623",
+          "ts": 121,
+          "type": "artist_bio",
+          "text": "Quiet Orchard releases music only in the autumn, by tradition."
+        }
+      ]
+    },
+    {
+      "id": "t_2010",
+      "title": "Porch Light",
+      "artist": "Marrow & Pine",
+      "durationSeconds": 144,
+      "bpm": 82,
+      "camelotKey": "1B",
+      "energy": 0.3,
+      "valence": 0.62,
+      "artistBio": "A fictional duo making hushed, sample-based beats for rainy afternoons.",
+      "genre": "hero",
+      "timeline": [
+        {
+          "id": "evt_5631",
+          "ts": 13,
+          "type": "trivia",
+          "text": "Built around a guitar loop played once and never re-recorded."
+        },
+        {
+          "id": "evt_5632",
+          "ts": 66,
+          "type": "sample_credit",
+          "text": "Soft tape hiss kept deliberately for warmth."
+        },
+        {
+          "id": "evt_5633",
+          "ts": 125,
+          "type": "glossary",
+          "text": "Lo-fi describes music with intentional roughness, such as hiss or wobble."
+        }
+      ]
+    },
+    {
+      "id": "t_2011",
+      "title": "Honey Hours",
+      "artist": "Marrow & Pine",
+      "durationSeconds": 130,
+      "bpm": 80,
+      "camelotKey": "12B",
+      "energy": 0.28,
+      "valence": 0.7,
+      "artistBio": "A fictional duo making hushed, sample-based beats for rainy afternoons.",
+      "genre": "hero",
+      "timeline": [
+        {
+          "id": "evt_5641",
+          "ts": 10,
+          "type": "trivia",
+          "text": "The title comes from a fictional cafe that closed at four every afternoon."
+        },
+        {
+          "id": "evt_5642",
+          "ts": 57,
+          "type": "sample_credit",
+          "text": "Spoken-word fragment recorded from a kitchen radio."
+        },
+        {
+          "id": "evt_5643",
+          "ts": 104,
+          "type": "artist_bio",
+          "text": "Marrow & Pine write most of their songs in a single sitting."
+        }
+      ]
+    },
+    {
+      "id": "t_2012",
+      "title": "Breakpoint",
+      "artist": "Ember Lines",
+      "durationSeconds": 112,
+      "bpm": 140,
+      "camelotKey": "5A",
+      "energy": 0.88,
+      "valence": 0.48,
+      "artistBio": "A fictional breakbeat trio that favours fast, syncopated drum programming.",
+      "genre": "hero",
+      "timeline": [
+        {
+          "id": "evt_5651",
+          "ts": 7,
+          "type": "trivia",
+          "text": "The drum break is chopped from a fictional rehearsal recording."
+        },
+        {
+          "id": "evt_5652",
+          "ts": 38,
+          "type": "glossary",
+          "text": "A breakbeat is a looped drum pattern pulled from a short drum solo."
+        },
+        {
+          "id": "evt_5653",
+          "ts": 76,
+          "type": "sample_credit",
+          "text": "Bass stab recorded from a detuned practice amplifier."
+        },
+        {
+          "id": "evt_5654",
+          "ts": 96,
+          "type": "artist_bio",
+          "text": "Ember Lines tour with a single suitcase of equipment."
+        }
+      ]
+    },
+    {
+      "id": "t_2013",
+      "title": "Breakpoint (Half-Time Mix)",
+      "artist": "Ember Lines",
+      "durationSeconds": 120,
+      "bpm": 70,
+      "camelotKey": "5A",
+      "energy": 0.55,
+      "valence": 0.45,
+      "artistBio": "A fictional breakbeat trio that favours fast, syncopated drum programming.",
+      "genre": "hero",
+      "timeline": [
+        {
+          "id": "evt_5661",
+          "ts": 12,
+          "type": "trivia",
+          "text": "The same drum break as the original, played at half the speed."
+        },
+        {
+          "id": "evt_5662",
+          "ts": 60,
+          "type": "glossary",
+          "text": "Half-time feel keeps the tempo but spreads the beat over twice the space."
+        },
+        {
+          "id": "evt_5663",
+          "ts": 99,
+          "type": "sample_credit",
+          "text": "Added strings recorded in a single take."
+        }
+      ]
+    },
+    {
+      "id": "t_2014",
+      "title": "Low Tide",
+      "artist": "Marrow & Pine",
+      "durationSeconds": 136,
+      "bpm": 72,
+      "camelotKey": "6A",
+      "energy": 0.4,
+      "valence": 0.5,
+      "artistBio": "A fictional duo making hushed, sample-based beats for rainy afternoons.",
+      "genre": "hero",
+      "timeline": [
+        {
+          "id": "evt_5671",
+          "ts": 14,
+          "type": "trivia",
+          "text": "Written while waiting for a fictional ferry that never arrived."
+        },
+        {
+          "id": "evt_5672",
+          "ts": 65,
+          "type": "glossary",
+          "text": "A sub-bass is a very low note felt as much as heard."
+        },
+        {
+          "id": "evt_5673",
+          "ts": 108,
+          "type": "sample_credit",
+          "text": "Waves recorded on a quiet winter beach."
+        }
+      ]
+    },
+    {
+      "id": "t_2015",
+      "title": "Tidal Rush",
+      "artist": "Ember Lines",
+      "durationSeconds": 104,
+      "bpm": 144,
+      "camelotKey": "6B",
+      "energy": 0.86,
+      "valence": 0.6,
+      "artistBio": "A fictional breakbeat trio that favours fast, syncopated drum programming.",
+      "genre": "hero",
+      "timeline": [
+        {
+          "id": "evt_5681",
+          "ts": 6,
+          "type": "trivia",
+          "text": "The fastest Ember Lines track, built around a double-time hi-hat."
+        },
+        {
+          "id": "evt_5682",
+          "ts": 33,
+          "type": "glossary",
+          "text": "Double-time doubles the felt pace without changing the underlying tempo."
+        },
+        {
+          "id": "evt_5683",
+          "ts": 71,
+          "type": "sample_credit",
+          "text": "Cymbal crash reversed and pitched up for the build."
+        }
+      ]
+    },
+    {
+      "id": "t_2016",
+      "title": "Copper Avenue",
+      "artist": "Lumen Park",
+      "durationSeconds": 110,
+      "bpm": 124,
+      "camelotKey": "8A",
+      "energy": 0.92,
+      "valence": 0.77,
+      "artistBio": "A fictional DJ who builds long, euphoric club sets from short loops.",
+      "genre": "club_edm",
+      "timeline": [
+        {
+          "id": "evt_5691",
+          "ts": 58,
+          "type": "sample_credit",
+          "text": "Background texture recorded from a busy street at night."
+        },
+        {
+          "id": "evt_5692",
+          "ts": 75,
+          "type": "glossary",
+          "text": "A breakdown strips a track back to a few elements before it builds again."
+        },
+        {
+          "id": "evt_5693",
+          "ts": 76,
+          "type": "trivia",
+          "text": "Recorded in a single evening, then left untouched for a week before mixing."
+        },
+        {
+          "id": "evt_5694",
+          "ts": 78,
+          "type": "trivia",
+          "text": "Mixed on a pair of borrowed speakers in a spare room."
+        },
+        {
+          "id": "evt_5695",
+          "ts": 98,
+          "type": "artist_bio",
+          "text": "Lumen Park is a fictional act created for this project."
+        }
+      ]
+    },
+    {
+      "id": "t_2017",
+      "title": "Bright Atlas",
+      "artist": "Nova Circuit",
+      "durationSeconds": 141,
+      "bpm": 124,
+      "camelotKey": "9A",
+      "energy": 0.89,
+      "valence": 0.53,
+      "artistBio": "A fictional electronic duo invented for this project. Known, in this world, for late-night synth arpeggios and tight four-on-the-floor drums.",
+      "genre": "club_edm",
+      "timeline": [
+        {
+          "id": "evt_5701",
+          "ts": 41,
+          "type": "trivia",
+          "text": "The drums were built from sounds of kitchen objects."
+        },
+        {
+          "id": "evt_5702",
+          "ts": 78,
+          "type": "artist_bio",
+          "text": "Nova Circuit is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5703",
+          "ts": 79,
+          "type": "sample_credit",
+          "text": "Background texture recorded from a busy street at night."
+        },
+        {
+          "id": "evt_5704",
+          "ts": 84,
+          "type": "glossary",
+          "text": "A breakdown strips a track back to a few elements before it builds again."
+        },
+        {
+          "id": "evt_5705",
+          "ts": 122,
+          "type": "trivia",
+          "text": "The drums were built from sounds of kitchen objects."
+        }
+      ]
+    },
+    {
+      "id": "t_2018",
+      "title": "Lunar Avenue",
+      "artist": "Nova Circuit",
+      "durationSeconds": 126,
+      "bpm": 123,
+      "camelotKey": "10A",
+      "energy": 0.85,
+      "valence": 0.73,
+      "artistBio": "A fictional electronic duo invented for this project. Known, in this world, for late-night synth arpeggios and tight four-on-the-floor drums.",
+      "genre": "club_edm",
+      "timeline": [
+        {
+          "id": "evt_5711",
+          "ts": 71,
+          "type": "glossary",
+          "text": "A drop is the moment a track returns to full energy after a quiet build."
+        },
+        {
+          "id": "evt_5712",
+          "ts": 95,
+          "type": "trivia",
+          "text": "Mixed on a pair of borrowed speakers in a spare room."
+        },
+        {
+          "id": "evt_5713",
+          "ts": 118,
+          "type": "sample_credit",
+          "text": "Ambient wash made from a slowed-down piano note."
+        }
+      ]
+    },
+    {
+      "id": "t_2019",
+      "title": "Glass Relay",
+      "artist": "Kite Season",
+      "durationSeconds": 106,
+      "bpm": 127,
+      "camelotKey": "9B",
+      "energy": 0.85,
+      "valence": 0.69,
+      "artistBio": "A fictional solo project making warm, melodic house with a sunny feel.",
+      "genre": "club_edm",
+      "timeline": [
+        {
+          "id": "evt_5721",
+          "ts": 30,
+          "type": "sample_credit",
+          "text": "A short horn stab recorded in a school hall."
+        },
+        {
+          "id": "evt_5722",
+          "ts": 42,
+          "type": "trivia",
+          "text": "The bass part was played in one take and never edited."
+        },
+        {
+          "id": "evt_5723",
+          "ts": 56,
+          "type": "artist_bio",
+          "text": "Kite Season is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5724",
+          "ts": 60,
+          "type": "trivia",
+          "text": "Mixed on a pair of borrowed speakers in a spare room."
+        },
+        {
+          "id": "evt_5725",
+          "ts": 66,
+          "type": "glossary",
+          "text": "A breakdown strips a track back to a few elements before it builds again."
+        }
+      ]
+    },
+    {
+      "id": "t_2020",
+      "title": "Midnight Parade",
+      "artist": "Kite Season",
+      "durationSeconds": 132,
+      "bpm": 128,
+      "camelotKey": "10B",
+      "energy": 0.83,
+      "valence": 0.74,
+      "artistBio": "A fictional solo project making warm, melodic house with a sunny feel.",
+      "genre": "club_edm",
+      "timeline": [
+        {
+          "id": "evt_5731",
+          "ts": 70,
+          "type": "trivia",
+          "text": "The bass part was played in one take and never edited."
+        },
+        {
+          "id": "evt_5732",
+          "ts": 93,
+          "type": "sample_credit",
+          "text": "Tape-saturated drum loop from a fictional rehearsal room."
+        },
+        {
+          "id": "evt_5733",
+          "ts": 96,
+          "type": "trivia",
+          "text": "The drums were built from sounds of kitchen objects."
+        },
+        {
+          "id": "evt_5734",
+          "ts": 105,
+          "type": "artist_bio",
+          "text": "Kite Season is a fictional act created for this project."
+        }
+      ]
+    },
+    {
+      "id": "t_2021",
+      "title": "Velvet Garden",
+      "artist": "Lumen Park",
+      "durationSeconds": 118,
+      "bpm": 123,
+      "camelotKey": "8A",
+      "energy": 0.82,
+      "valence": 0.66,
+      "artistBio": "A fictional DJ who builds long, euphoric club sets from short loops.",
+      "genre": "club_edm",
+      "timeline": [
+        {
+          "id": "evt_5741",
+          "ts": 30,
+          "type": "trivia",
+          "text": "The bass part was played in one take and never edited."
+        },
+        {
+          "id": "evt_5742",
+          "ts": 83,
+          "type": "artist_bio",
+          "text": "Lumen Park is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5743",
+          "ts": 106,
+          "type": "glossary",
+          "text": "A transition is how one track blends into the next."
+        }
+      ]
+    },
+    {
+      "id": "t_2022",
+      "title": "Salt Frequency",
+      "artist": "Kite Season",
+      "durationSeconds": 127,
+      "bpm": 125,
+      "camelotKey": "9A",
+      "energy": 0.85,
+      "valence": 0.64,
+      "artistBio": "A fictional solo project making warm, melodic house with a sunny feel.",
+      "genre": "club_edm",
+      "timeline": [
+        {
+          "id": "evt_5751",
+          "ts": 81,
+          "type": "artist_bio",
+          "text": "Kite Season is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5752",
+          "ts": 93,
+          "type": "sample_credit",
+          "text": "A short horn stab recorded in a school hall."
+        },
+        {
+          "id": "evt_5753",
+          "ts": 117,
+          "type": "trivia",
+          "text": "The title came from a street sign the artist passed daily."
+        }
+      ]
+    },
+    {
+      "id": "t_2023",
+      "title": "Amber Relay",
+      "artist": "Lumen Park",
+      "durationSeconds": 123,
+      "bpm": 123,
+      "camelotKey": "10B",
+      "energy": 0.94,
+      "valence": 0.62,
+      "artistBio": "A fictional DJ who builds long, euphoric club sets from short loops.",
+      "genre": "club_edm",
+      "timeline": [
+        {
+          "id": "evt_5761",
+          "ts": 11,
+          "type": "trivia",
+          "text": "Started as a voice memo hummed on a walk home."
+        },
+        {
+          "id": "evt_5762",
+          "ts": 49,
+          "type": "sample_credit",
+          "text": "Vocal fragment taken from a fictional 1970s radio jingle."
+        },
+        {
+          "id": "evt_5763",
+          "ts": 111,
+          "type": "artist_bio",
+          "text": "Lumen Park is a fictional act created for this project."
+        }
+      ]
+    },
+    {
+      "id": "t_2024",
+      "title": "Silver Echo",
+      "artist": "Kite Season",
+      "durationSeconds": 141,
+      "bpm": 126,
+      "camelotKey": "9B",
+      "energy": 0.82,
+      "valence": 0.6,
+      "artistBio": "A fictional solo project making warm, melodic house with a sunny feel.",
+      "genre": "club_edm",
+      "timeline": [
+        {
+          "id": "evt_5771",
+          "ts": 13,
+          "type": "trivia",
+          "text": "The drums were built from sounds of kitchen objects."
+        },
+        {
+          "id": "evt_5772",
+          "ts": 22,
+          "type": "artist_bio",
+          "text": "Kite Season is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5773",
+          "ts": 55,
+          "type": "glossary",
+          "text": "A bar is a group of beats; most dance music counts in bars of four."
+        },
+        {
+          "id": "evt_5774",
+          "ts": 64,
+          "type": "trivia",
+          "text": "The title came from a street sign the artist passed daily."
+        },
+        {
+          "id": "evt_5775",
+          "ts": 107,
+          "type": "sample_credit",
+          "text": "Percussion layer sampled from a fictional folk recording."
+        }
+      ]
+    },
+    {
+      "id": "t_2025",
+      "title": "Quiet Drift",
+      "artist": "Dust Choir",
+      "durationSeconds": 114,
+      "bpm": 81,
+      "camelotKey": "12A",
+      "energy": 0.3,
+      "valence": 0.42,
+      "artistBio": "A fictional vocal group that stacks whispered harmonies over dusty drums.",
+      "genre": "chill_lofi",
+      "timeline": [
+        {
+          "id": "evt_5781",
+          "ts": 27,
+          "type": "trivia",
+          "text": "The drums were built from sounds of kitchen objects."
+        },
+        {
+          "id": "evt_5782",
+          "ts": 28,
+          "type": "glossary",
+          "text": "A breakdown strips a track back to a few elements before it builds again."
+        },
+        {
+          "id": "evt_5783",
+          "ts": 38,
+          "type": "sample_credit",
+          "text": "A short horn stab recorded in a school hall."
+        },
+        {
+          "id": "evt_5784",
+          "ts": 49,
+          "type": "trivia",
+          "text": "The bass part was played in one take and never edited."
+        }
+      ]
+    },
+    {
+      "id": "t_2026",
+      "title": "Wild Window",
+      "artist": "Dust Choir",
+      "durationSeconds": 104,
+      "bpm": 79,
+      "camelotKey": "1A",
+      "energy": 0.3,
+      "valence": 0.63,
+      "artistBio": "A fictional vocal group that stacks whispered harmonies over dusty drums.",
+      "genre": "chill_lofi",
+      "timeline": [
+        {
+          "id": "evt_5791",
+          "ts": 8,
+          "type": "glossary",
+          "text": "A bar is a group of beats; most dance music counts in bars of four."
+        },
+        {
+          "id": "evt_5792",
+          "ts": 25,
+          "type": "artist_bio",
+          "text": "Dust Choir is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5793",
+          "ts": 28,
+          "type": "trivia",
+          "text": "The title came from a street sign the artist passed daily."
+        },
+        {
+          "id": "evt_5794",
+          "ts": 50,
+          "type": "sample_credit",
+          "text": "Percussion layer sampled from a fictional folk recording."
+        },
+        {
+          "id": "evt_5795",
+          "ts": 76,
+          "type": "trivia",
+          "text": "The bass part was played in one take and never edited."
+        }
+      ]
+    },
+    {
+      "id": "t_2027",
+      "title": "Neon Current",
+      "artist": "Quiet Orchard",
+      "durationSeconds": 100,
+      "bpm": 77,
+      "camelotKey": "2A",
+      "energy": 0.39,
+      "valence": 0.62,
+      "artistBio": "A fictional ambient act recording slow, spacious pieces for late evenings.",
+      "genre": "chill_lofi",
+      "timeline": [
+        {
+          "id": "evt_5801",
+          "ts": 18,
+          "type": "artist_bio",
+          "text": "Quiet Orchard is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5802",
+          "ts": 85,
+          "type": "trivia",
+          "text": "Started as a voice memo hummed on a walk home."
+        },
+        {
+          "id": "evt_5803",
+          "ts": 87,
+          "type": "sample_credit",
+          "text": "Ambient wash made from a slowed-down piano note."
+        }
+      ]
+    },
+    {
+      "id": "t_2028",
+      "title": "Midnight Skyline",
+      "artist": "Quiet Orchard",
+      "durationSeconds": 90,
+      "bpm": 78,
+      "camelotKey": "12B",
+      "energy": 0.21,
+      "valence": 0.44,
+      "artistBio": "A fictional ambient act recording slow, spacious pieces for late evenings.",
+      "genre": "chill_lofi",
+      "timeline": [
+        {
+          "id": "evt_5811",
+          "ts": 45,
+          "type": "artist_bio",
+          "text": "Quiet Orchard is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5812",
+          "ts": 49,
+          "type": "glossary",
+          "text": "A bar is a group of beats; most dance music counts in bars of four."
+        },
+        {
+          "id": "evt_5813",
+          "ts": 63,
+          "type": "sample_credit",
+          "text": "Tape-saturated drum loop from a fictional rehearsal room."
+        },
+        {
+          "id": "evt_5814",
+          "ts": 76,
+          "type": "trivia",
+          "text": "The bass part was played in one take and never edited."
+        },
+        {
+          "id": "evt_5815",
+          "ts": 78,
+          "type": "trivia",
+          "text": "Started as a voice memo hummed on a walk home."
+        }
+      ]
+    },
+    {
+      "id": "t_2029",
+      "title": "Open Season",
+      "artist": "Quiet Orchard",
+      "durationSeconds": 93,
+      "bpm": 80,
+      "camelotKey": "1B",
+      "energy": 0.42,
+      "valence": 0.48,
+      "artistBio": "A fictional ambient act recording slow, spacious pieces for late evenings.",
+      "genre": "chill_lofi",
+      "timeline": [
+        {
+          "id": "evt_5821",
+          "ts": 20,
+          "type": "artist_bio",
+          "text": "Quiet Orchard is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5822",
+          "ts": 42,
+          "type": "sample_credit",
+          "text": "Background texture recorded from a busy street at night."
+        },
+        {
+          "id": "evt_5823",
+          "ts": 43,
+          "type": "trivia",
+          "text": "The title came from a street sign the artist passed daily."
+        },
+        {
+          "id": "evt_5824",
+          "ts": 58,
+          "type": "trivia",
+          "text": "Recorded in a single evening, then left untouched for a week before mixing."
+        }
+      ]
+    },
+    {
+      "id": "t_2030",
+      "title": "Marble Window",
+      "artist": "Quiet Orchard",
+      "durationSeconds": 128,
+      "bpm": 79,
+      "camelotKey": "12A",
+      "energy": 0.21,
+      "valence": 0.57,
+      "artistBio": "A fictional ambient act recording slow, spacious pieces for late evenings.",
+      "genre": "chill_lofi",
+      "timeline": [
+        {
+          "id": "evt_5831",
+          "ts": 35,
+          "type": "trivia",
+          "text": "The title came from a street sign the artist passed daily."
+        },
+        {
+          "id": "evt_5832",
+          "ts": 53,
+          "type": "glossary",
+          "text": "A bar is a group of beats; most dance music counts in bars of four."
+        },
+        {
+          "id": "evt_5833",
+          "ts": 54,
+          "type": "trivia",
+          "text": "The title came from a street sign the artist passed daily."
+        },
+        {
+          "id": "evt_5834",
+          "ts": 58,
+          "type": "sample_credit",
+          "text": "Percussion layer sampled from a fictional folk recording."
+        }
+      ]
+    },
+    {
+      "id": "t_2031",
+      "title": "Quiet Weather",
+      "artist": "Dust Choir",
+      "durationSeconds": 91,
+      "bpm": 80,
+      "camelotKey": "1A",
+      "energy": 0.3,
+      "valence": 0.69,
+      "artistBio": "A fictional vocal group that stacks whispered harmonies over dusty drums.",
+      "genre": "chill_lofi",
+      "timeline": [
+        {
+          "id": "evt_5841",
+          "ts": 16,
+          "type": "artist_bio",
+          "text": "Dust Choir is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5842",
+          "ts": 80,
+          "type": "trivia",
+          "text": "The bass part was played in one take and never edited."
+        },
+        {
+          "id": "evt_5843",
+          "ts": 85,
+          "type": "glossary",
+          "text": "A drop is the moment a track returns to full energy after a quiet build."
+        }
+      ]
+    },
+    {
+      "id": "t_2032",
+      "title": "Lunar Signal",
+      "artist": "Marrow & Pine",
+      "durationSeconds": 105,
+      "bpm": 78,
+      "camelotKey": "1B",
+      "energy": 0.37,
+      "valence": 0.66,
+      "artistBio": "A fictional duo making hushed, sample-based beats for rainy afternoons.",
+      "genre": "chill_lofi",
+      "timeline": [
+        {
+          "id": "evt_5851",
+          "ts": 34,
+          "type": "artist_bio",
+          "text": "Marrow & Pine is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5852",
+          "ts": 51,
+          "type": "sample_credit",
+          "text": "A short horn stab recorded in a school hall."
+        },
+        {
+          "id": "evt_5853",
+          "ts": 56,
+          "type": "trivia",
+          "text": "The bass part was played in one take and never edited."
+        },
+        {
+          "id": "evt_5854",
+          "ts": 76,
+          "type": "trivia",
+          "text": "Started as a voice memo hummed on a walk home."
+        },
+        {
+          "id": "evt_5855",
+          "ts": 95,
+          "type": "glossary",
+          "text": "A loop is a short passage of sound that repeats."
+        }
+      ]
+    },
+    {
+      "id": "t_2033",
+      "title": "Velvet Bloom",
+      "artist": "Quiet Orchard",
+      "durationSeconds": 147,
+      "bpm": 83,
+      "camelotKey": "2A",
+      "energy": 0.44,
+      "valence": 0.56,
+      "artistBio": "A fictional ambient act recording slow, spacious pieces for late evenings.",
+      "genre": "chill_lofi",
+      "timeline": [
+        {
+          "id": "evt_5861",
+          "ts": 14,
+          "type": "sample_credit",
+          "text": "A short horn stab recorded in a school hall."
+        },
+        {
+          "id": "evt_5862",
+          "ts": 26,
+          "type": "artist_bio",
+          "text": "Quiet Orchard is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5863",
+          "ts": 49,
+          "type": "trivia",
+          "text": "Started as a voice memo hummed on a walk home."
+        },
+        {
+          "id": "evt_5864",
+          "ts": 81,
+          "type": "trivia",
+          "text": "The drums were built from sounds of kitchen objects."
+        }
+      ]
+    },
+    {
+      "id": "t_2034",
+      "title": "Marble Current",
+      "artist": "Velvet Static",
+      "durationSeconds": 141,
+      "bpm": 98,
+      "camelotKey": "4A",
+      "energy": 0.64,
+      "valence": 0.18,
+      "artistBio": "A fictional producer who layers distorted textures over club rhythms.",
+      "genre": "moody_minor",
+      "timeline": [
+        {
+          "id": "evt_5871",
+          "ts": 71,
+          "type": "sample_credit",
+          "text": "Vocal fragment taken from a fictional 1970s radio jingle."
+        },
+        {
+          "id": "evt_5872",
+          "ts": 90,
+          "type": "artist_bio",
+          "text": "Velvet Static is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5873",
+          "ts": 104,
+          "type": "trivia",
+          "text": "The main riff was first played on a toy keyboard."
+        }
+      ]
+    },
+    {
+      "id": "t_2035",
+      "title": "Velvet Circuit",
+      "artist": "Velvet Static",
+      "durationSeconds": 130,
+      "bpm": 103,
+      "camelotKey": "5A",
+      "energy": 0.63,
+      "valence": 0.24,
+      "artistBio": "A fictional producer who layers distorted textures over club rhythms.",
+      "genre": "moody_minor",
+      "timeline": [
+        {
+          "id": "evt_5881",
+          "ts": 8,
+          "type": "artist_bio",
+          "text": "Velvet Static is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5882",
+          "ts": 26,
+          "type": "trivia",
+          "text": "Mixed on a pair of borrowed speakers in a spare room."
+        },
+        {
+          "id": "evt_5883",
+          "ts": 27,
+          "type": "trivia",
+          "text": "The bass part was played in one take and never edited."
+        },
+        {
+          "id": "evt_5884",
+          "ts": 71,
+          "type": "sample_credit",
+          "text": "Vocal fragment taken from a fictional 1970s radio jingle."
+        },
+        {
+          "id": "evt_5885",
+          "ts": 97,
+          "type": "glossary",
+          "text": "A hook is the catchy part of a song that listeners remember."
+        }
+      ]
+    },
+    {
+      "id": "t_2036",
+      "title": "Hollow Skyline",
+      "artist": "Velvet Static",
+      "durationSeconds": 105,
+      "bpm": 101,
+      "camelotKey": "6A",
+      "energy": 0.52,
+      "valence": 0.37,
+      "artistBio": "A fictional producer who layers distorted textures over club rhythms.",
+      "genre": "moody_minor",
+      "timeline": [
+        {
+          "id": "evt_5891",
+          "ts": 14,
+          "type": "trivia",
+          "text": "Recorded in a single evening, then left untouched for a week before mixing."
+        },
+        {
+          "id": "evt_5892",
+          "ts": 38,
+          "type": "artist_bio",
+          "text": "Velvet Static is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5893",
+          "ts": 43,
+          "type": "sample_credit",
+          "text": "Ambient wash made from a slowed-down piano note."
+        },
+        {
+          "id": "evt_5894",
+          "ts": 53,
+          "type": "glossary",
+          "text": "A drop is the moment a track returns to full energy after a quiet build."
+        },
+        {
+          "id": "evt_5895",
+          "ts": 83,
+          "type": "trivia",
+          "text": "The bass part was played in one take and never edited."
+        }
+      ]
+    },
+    {
+      "id": "t_2037",
+      "title": "Violet Lanterns",
+      "artist": "Pale Harbour",
+      "durationSeconds": 106,
+      "bpm": 98,
+      "camelotKey": "7A",
+      "energy": 0.48,
+      "valence": 0.28,
+      "artistBio": "A fictional songwriter working in slow, moody electronica.",
+      "genre": "moody_minor",
+      "timeline": [
+        {
+          "id": "evt_5901",
+          "ts": 46,
+          "type": "sample_credit",
+          "text": "Ambient wash made from a slowed-down piano note."
+        },
+        {
+          "id": "evt_5902",
+          "ts": 68,
+          "type": "trivia",
+          "text": "The bass part was played in one take and never edited."
+        },
+        {
+          "id": "evt_5903",
+          "ts": 89,
+          "type": "trivia",
+          "text": "The bass part was played in one take and never edited."
+        },
+        {
+          "id": "evt_5904",
+          "ts": 97,
+          "type": "glossary",
+          "text": "A breakdown strips a track back to a few elements before it builds again."
+        }
+      ]
+    },
+    {
+      "id": "t_2038",
+      "title": "Wild Atlas",
+      "artist": "Hollow Parade",
+      "durationSeconds": 99,
+      "bpm": 98,
+      "camelotKey": "4A",
+      "energy": 0.51,
+      "valence": 0.23,
+      "artistBio": "A fictional band writing brooding, minor-key songs with sparse arrangements.",
+      "genre": "moody_minor",
+      "timeline": [
+        {
+          "id": "evt_5911",
+          "ts": 39,
+          "type": "trivia",
+          "text": "The main riff was first played on a toy keyboard."
+        },
+        {
+          "id": "evt_5912",
+          "ts": 45,
+          "type": "artist_bio",
+          "text": "Hollow Parade is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5913",
+          "ts": 61,
+          "type": "trivia",
+          "text": "Started as a voice memo hummed on a walk home."
+        }
+      ]
+    },
+    {
+      "id": "t_2039",
+      "title": "Bright Harbour",
+      "artist": "Velvet Static",
+      "durationSeconds": 115,
+      "bpm": 104,
+      "camelotKey": "5A",
+      "energy": 0.58,
+      "valence": 0.32,
+      "artistBio": "A fictional producer who layers distorted textures over club rhythms.",
+      "genre": "moody_minor",
+      "timeline": [
+        {
+          "id": "evt_5921",
+          "ts": 17,
+          "type": "trivia",
+          "text": "Mixed on a pair of borrowed speakers in a spare room."
+        },
+        {
+          "id": "evt_5922",
+          "ts": 68,
+          "type": "glossary",
+          "text": "A loop is a short passage of sound that repeats."
+        },
+        {
+          "id": "evt_5923",
+          "ts": 91,
+          "type": "artist_bio",
+          "text": "Velvet Static is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5924",
+          "ts": 103,
+          "type": "sample_credit",
+          "text": "Vocal fragment taken from a fictional 1970s radio jingle."
+        }
+      ]
+    },
+    {
+      "id": "t_2040",
+      "title": "Marble Circuit",
+      "artist": "Pale Harbour",
+      "durationSeconds": 127,
+      "bpm": 102,
+      "camelotKey": "6A",
+      "energy": 0.61,
+      "valence": 0.35,
+      "artistBio": "A fictional songwriter working in slow, moody electronica.",
+      "genre": "moody_minor",
+      "timeline": [
+        {
+          "id": "evt_5931",
+          "ts": 6,
+          "type": "artist_bio",
+          "text": "Pale Harbour is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5932",
+          "ts": 9,
+          "type": "trivia",
+          "text": "The bass part was played in one take and never edited."
+        },
+        {
+          "id": "evt_5933",
+          "ts": 48,
+          "type": "glossary",
+          "text": "A bar is a group of beats; most dance music counts in bars of four."
+        },
+        {
+          "id": "evt_5934",
+          "ts": 101,
+          "type": "trivia",
+          "text": "Started as a voice memo hummed on a walk home."
+        }
+      ]
+    },
+    {
+      "id": "t_2041",
+      "title": "Glass Harbour",
+      "artist": "Velvet Static",
+      "durationSeconds": 102,
+      "bpm": 97,
+      "camelotKey": "5B",
+      "energy": 0.44,
+      "valence": 0.39,
+      "artistBio": "A fictional producer who layers distorted textures over club rhythms.",
+      "genre": "moody_minor",
+      "timeline": [
+        {
+          "id": "evt_5941",
+          "ts": 26,
+          "type": "artist_bio",
+          "text": "Velvet Static is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5942",
+          "ts": 31,
+          "type": "sample_credit",
+          "text": "A short horn stab recorded in a school hall."
+        },
+        {
+          "id": "evt_5943",
+          "ts": 82,
+          "type": "trivia",
+          "text": "Recorded in a single evening, then left untouched for a week before mixing."
+        },
+        {
+          "id": "evt_5944",
+          "ts": 91,
+          "type": "trivia",
+          "text": "The drums were built from sounds of kitchen objects."
+        }
+      ]
+    },
+    {
+      "id": "t_2042",
+      "title": "Copper Lanterns",
+      "artist": "Velvet Static",
+      "durationSeconds": 136,
+      "bpm": 103,
+      "camelotKey": "6B",
+      "energy": 0.56,
+      "valence": 0.24,
+      "artistBio": "A fictional producer who layers distorted textures over club rhythms.",
+      "genre": "moody_minor",
+      "timeline": [
+        {
+          "id": "evt_5951",
+          "ts": 37,
+          "type": "trivia",
+          "text": "Mixed on a pair of borrowed speakers in a spare room."
+        },
+        {
+          "id": "evt_5952",
+          "ts": 45,
+          "type": "trivia",
+          "text": "Recorded in a single evening, then left untouched for a week before mixing."
+        },
+        {
+          "id": "evt_5953",
+          "ts": 66,
+          "type": "sample_credit",
+          "text": "Ambient wash made from a slowed-down piano note."
+        },
+        {
+          "id": "evt_5954",
+          "ts": 82,
+          "type": "glossary",
+          "text": "A hook is the catchy part of a song that listeners remember."
+        }
+      ]
+    },
+    {
+      "id": "t_2043",
+      "title": "Electric Engine",
+      "artist": "Mirror Mile",
+      "durationSeconds": 115,
+      "bpm": 118,
+      "camelotKey": "2B",
+      "energy": 0.78,
+      "valence": 0.89,
+      "artistBio": "A fictional duo making glossy disco-funk with live-sounding horns.",
+      "genre": "disco_funk",
+      "timeline": [
+        {
+          "id": "evt_5961",
+          "ts": 70,
+          "type": "artist_bio",
+          "text": "Mirror Mile is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5962",
+          "ts": 87,
+          "type": "trivia",
+          "text": "The title came from a street sign the artist passed daily."
+        },
+        {
+          "id": "evt_5963",
+          "ts": 89,
+          "type": "sample_credit",
+          "text": "Tape-saturated drum loop from a fictional rehearsal room."
+        },
+        {
+          "id": "evt_5964",
+          "ts": 92,
+          "type": "glossary",
+          "text": "A drop is the moment a track returns to full energy after a quiet build."
+        },
+        {
+          "id": "evt_5965",
+          "ts": 97,
+          "type": "trivia",
+          "text": "The title came from a street sign the artist passed daily."
+        }
+      ]
+    },
+    {
+      "id": "t_2044",
+      "title": "Bright Window",
+      "artist": "Mirror Mile",
+      "durationSeconds": 123,
+      "bpm": 119,
+      "camelotKey": "3B",
+      "energy": 0.8,
+      "valence": 0.92,
+      "artistBio": "A fictional duo making glossy disco-funk with live-sounding horns.",
+      "genre": "disco_funk",
+      "timeline": [
+        {
+          "id": "evt_5971",
+          "ts": 31,
+          "type": "trivia",
+          "text": "The bass part was played in one take and never edited."
+        },
+        {
+          "id": "evt_5972",
+          "ts": 35,
+          "type": "trivia",
+          "text": "The drums were built from sounds of kitchen objects."
+        },
+        {
+          "id": "evt_5973",
+          "ts": 64,
+          "type": "glossary",
+          "text": "A transition is how one track blends into the next."
+        }
+      ]
+    },
+    {
+      "id": "t_2045",
+      "title": "Glass Circuit",
+      "artist": "Mirror Mile",
+      "durationSeconds": 115,
+      "bpm": 126,
+      "camelotKey": "4B",
+      "energy": 0.64,
+      "valence": 0.83,
+      "artistBio": "A fictional duo making glossy disco-funk with live-sounding horns.",
+      "genre": "disco_funk",
+      "timeline": [
+        {
+          "id": "evt_5981",
+          "ts": 21,
+          "type": "sample_credit",
+          "text": "Vocal fragment taken from a fictional 1970s radio jingle."
+        },
+        {
+          "id": "evt_5982",
+          "ts": 23,
+          "type": "artist_bio",
+          "text": "Mirror Mile is a fictional act created for this project."
+        },
+        {
+          "id": "evt_5983",
+          "ts": 24,
+          "type": "glossary",
+          "text": "A loop is a short passage of sound that repeats."
+        },
+        {
+          "id": "evt_5984",
+          "ts": 98,
+          "type": "trivia",
+          "text": "The drums were built from sounds of kitchen objects."
+        },
+        {
+          "id": "evt_5985",
+          "ts": 107,
+          "type": "trivia",
+          "text": "Mixed on a pair of borrowed speakers in a spare room."
+        }
+      ]
+    },
+    {
+      "id": "t_2046",
+      "title": "Fading Window",
+      "artist": "Mirror Mile",
+      "durationSeconds": 99,
+      "bpm": 125,
+      "camelotKey": "3A",
+      "energy": 0.8,
+      "valence": 0.91,
+      "artistBio": "A fictional duo making glossy disco-funk with live-sounding horns.",
+      "genre": "disco_funk",
+      "timeline": [
+        {
+          "id": "evt_5991",
+          "ts": 33,
+          "type": "trivia",
+          "text": "The main riff was first played on a toy keyboard."
+        },
+        {
+          "id": "evt_5992",
+          "ts": 51,
+          "type": "sample_credit",
+          "text": "A short horn stab recorded in a school hall."
+        },
+        {
+          "id": "evt_5993",
+          "ts": 70,
+          "type": "glossary",
+          "text": "A drop is the moment a track returns to full energy after a quiet build."
+        },
+        {
+          "id": "evt_5994",
+          "ts": 74,
+          "type": "artist_bio",
+          "text": "Mirror Mile is a fictional act created for this project."
+        }
+      ]
+    },
+    {
+      "id": "t_2047",
+      "title": "Quiet Static",
+      "artist": "Mirror Mile",
+      "durationSeconds": 134,
+      "bpm": 118,
+      "camelotKey": "4A",
+      "energy": 0.64,
+      "valence": 0.74,
+      "artistBio": "A fictional duo making glossy disco-funk with live-sounding horns.",
+      "genre": "disco_funk",
+      "timeline": [
+        {
+          "id": "evt_6001",
+          "ts": 59,
+          "type": "artist_bio",
+          "text": "Mirror Mile is a fictional act created for this project."
+        },
+        {
+          "id": "evt_6002",
+          "ts": 60,
+          "type": "glossary",
+          "text": "A hook is the catchy part of a song that listeners remember."
+        },
+        {
+          "id": "evt_6003",
+          "ts": 89,
+          "type": "trivia",
+          "text": "The bass part was played in one take and never edited."
+        }
+      ]
+    },
+    {
+      "id": "t_2048",
+      "title": "Slow Season",
+      "artist": "Rook & Ribbon",
+      "durationSeconds": 119,
+      "bpm": 121,
+      "camelotKey": "2A",
+      "energy": 0.81,
+      "valence": 0.84,
+      "artistBio": "A fictional pair of producers crossing disco strings with modern drums.",
+      "genre": "disco_funk",
+      "timeline": [
+        {
+          "id": "evt_6011",
+          "ts": 16,
+          "type": "artist_bio",
+          "text": "Rook & Ribbon is a fictional act created for this project."
+        },
+        {
+          "id": "evt_6012",
+          "ts": 66,
+          "type": "glossary",
+          "text": "A loop is a short passage of sound that repeats."
+        },
+        {
+          "id": "evt_6013",
+          "ts": 76,
+          "type": "trivia",
+          "text": "Recorded in a single evening, then left untouched for a week before mixing."
+        },
+        {
+          "id": "evt_6014",
+          "ts": 82,
+          "type": "trivia",
+          "text": "Mixed on a pair of borrowed speakers in a spare room."
+        }
+      ]
+    },
+    {
+      "id": "t_2049",
+      "title": "Glass Echo",
+      "artist": "Rook & Ribbon",
+      "durationSeconds": 91,
+      "bpm": 122,
+      "camelotKey": "3B",
+      "energy": 0.66,
+      "valence": 0.78,
+      "artistBio": "A fictional pair of producers crossing disco strings with modern drums.",
+      "genre": "disco_funk",
+      "timeline": [
+        {
+          "id": "evt_6021",
+          "ts": 63,
+          "type": "artist_bio",
+          "text": "Rook & Ribbon is a fictional act created for this project."
+        },
+        {
+          "id": "evt_6022",
+          "ts": 66,
+          "type": "trivia",
+          "text": "The main riff was first played on a toy keyboard."
+        },
+        {
+          "id": "evt_6023",
+          "ts": 71,
+          "type": "sample_credit",
+          "text": "A short horn stab recorded in a school hall."
+        }
+      ]
+    },
+    {
+      "id": "t_2050",
+      "title": "Northern Current",
+      "artist": "Mirror Mile",
+      "durationSeconds": 93,
+      "bpm": 126,
+      "camelotKey": "2B",
+      "energy": 0.67,
+      "valence": 0.76,
+      "artistBio": "A fictional duo making glossy disco-funk with live-sounding horns.",
+      "genre": "disco_funk",
+      "timeline": [
+        {
+          "id": "evt_6031",
+          "ts": 15,
+          "type": "artist_bio",
+          "text": "Mirror Mile is a fictional act created for this project."
+        },
+        {
+          "id": "evt_6032",
+          "ts": 49,
+          "type": "glossary",
+          "text": "A hook is the catchy part of a song that listeners remember."
+        },
+        {
+          "id": "evt_6033",
+          "ts": 64,
+          "type": "sample_credit",
+          "text": "A short horn stab recorded in a school hall."
+        },
+        {
+          "id": "evt_6034",
+          "ts": 72,
+          "type": "trivia",
+          "text": "The drums were built from sounds of kitchen objects."
+        },
+        {
+          "id": "evt_6035",
+          "ts": 74,
+          "type": "trivia",
+          "text": "The drums were built from sounds of kitchen objects."
+        }
+      ]
+    },
+    {
+      "id": "t_2051",
+      "title": "Hollow Static",
+      "artist": "Mirror Mile",
+      "durationSeconds": 91,
+      "bpm": 120,
+      "camelotKey": "4B",
+      "energy": 0.61,
+      "valence": 0.79,
+      "artistBio": "A fictional duo making glossy disco-funk with live-sounding horns.",
+      "genre": "disco_funk",
+      "timeline": [
+        {
+          "id": "evt_6041",
+          "ts": 7,
+          "type": "sample_credit",
+          "text": "Vocal fragment taken from a fictional 1970s radio jingle."
+        },
+        {
+          "id": "evt_6042",
+          "ts": 37,
+          "type": "artist_bio",
+          "text": "Mirror Mile is a fictional act created for this project."
+        },
+        {
+          "id": "evt_6043",
+          "ts": 73,
+          "type": "glossary",
+          "text": "A bar is a group of beats; most dance music counts in bars of four."
+        }
+      ]
+    },
+    {
+      "id": "t_2052",
+      "title": "Crimson Relay",
+      "artist": "Ember Lines",
+      "durationSeconds": 134,
+      "bpm": 139,
+      "camelotKey": "5A",
+      "energy": 0.89,
+      "valence": 0.56,
+      "artistBio": "A fictional breakbeat trio that favours fast, syncopated drum programming.",
+      "genre": "breaks",
+      "timeline": [
+        {
+          "id": "evt_6051",
+          "ts": 10,
+          "type": "trivia",
+          "text": "The title came from a street sign the artist passed daily."
+        },
+        {
+          "id": "evt_6052",
+          "ts": 36,
+          "type": "glossary",
+          "text": "A hook is the catchy part of a song that listeners remember."
+        },
+        {
+          "id": "evt_6053",
+          "ts": 67,
+          "type": "trivia",
+          "text": "Recorded in a single evening, then left untouched for a week before mixing."
+        },
+        {
+          "id": "evt_6054",
+          "ts": 81,
+          "type": "artist_bio",
+          "text": "Ember Lines is a fictional act created for this project."
+        }
+      ]
+    },
+    {
+      "id": "t_2053",
+      "title": "Hollow Parade",
+      "artist": "Velvet Static",
+      "durationSeconds": 119,
+      "bpm": 139,
+      "camelotKey": "6A",
+      "energy": 0.95,
+      "valence": 0.43,
+      "artistBio": "A fictional producer who layers distorted textures over club rhythms.",
+      "genre": "breaks",
+      "timeline": [
+        {
+          "id": "evt_6061",
+          "ts": 8,
+          "type": "artist_bio",
+          "text": "Velvet Static is a fictional act created for this project."
+        },
+        {
+          "id": "evt_6062",
+          "ts": 50,
+          "type": "trivia",
+          "text": "The title came from a street sign the artist passed daily."
+        },
+        {
+          "id": "evt_6063",
+          "ts": 79,
+          "type": "glossary",
+          "text": "A breakdown strips a track back to a few elements before it builds again."
+        },
+        {
+          "id": "evt_6064",
+          "ts": 99,
+          "type": "sample_credit",
+          "text": "Background texture recorded from a busy street at night."
+        }
+      ]
+    },
+    {
+      "id": "t_2054",
+      "title": "Velvet Lanterns",
+      "artist": "Ember Lines",
+      "durationSeconds": 115,
+      "bpm": 139,
+      "camelotKey": "7A",
+      "energy": 0.81,
+      "valence": 0.54,
+      "artistBio": "A fictional breakbeat trio that favours fast, syncopated drum programming.",
+      "genre": "breaks",
+      "timeline": [
+        {
+          "id": "evt_6071",
+          "ts": 39,
+          "type": "sample_credit",
+          "text": "Tape-saturated drum loop from a fictional rehearsal room."
+        },
+        {
+          "id": "evt_6072",
+          "ts": 52,
+          "type": "artist_bio",
+          "text": "Ember Lines is a fictional act created for this project."
+        },
+        {
+          "id": "evt_6073",
+          "ts": 72,
+          "type": "trivia",
+          "text": "Recorded in a single evening, then left untouched for a week before mixing."
+        }
+      ]
+    },
+    {
+      "id": "t_2055",
+      "title": "Wild Avenue",
+      "artist": "Velvet Static",
+      "durationSeconds": 92,
+      "bpm": 136,
+      "camelotKey": "8A",
+      "energy": 0.96,
+      "valence": 0.58,
+      "artistBio": "A fictional producer who layers distorted textures over club rhythms.",
+      "genre": "breaks",
+      "timeline": [
+        {
+          "id": "evt_6081",
+          "ts": 11,
+          "type": "artist_bio",
+          "text": "Velvet Static is a fictional act created for this project."
+        },
+        {
+          "id": "evt_6082",
+          "ts": 42,
+          "type": "trivia",
+          "text": "Started as a voice memo hummed on a walk home."
+        },
+        {
+          "id": "evt_6083",
+          "ts": 66,
+          "type": "glossary",
+          "text": "A transition is how one track blends into the next."
+        }
+      ]
+    },
+    {
+      "id": "t_2056",
+      "title": "Northern Atlas",
+      "artist": "Cobalt Avenue",
+      "durationSeconds": 146,
+      "bpm": 144,
+      "camelotKey": "9A",
+      "energy": 0.83,
+      "valence": 0.51,
+      "artistBio": "A fictional producer of rolling, bass-heavy drum and bass.",
+      "genre": "breaks",
+      "timeline": [
+        {
+          "id": "evt_6091",
+          "ts": 18,
+          "type": "glossary",
+          "text": "A drop is the moment a track returns to full energy after a quiet build."
+        },
+        {
+          "id": "evt_6092",
+          "ts": 63,
+          "type": "trivia",
+          "text": "The drums were built from sounds of kitchen objects."
+        },
+        {
+          "id": "evt_6093",
+          "ts": 65,
+          "type": "sample_credit",
+          "text": "Ambient wash made from a slowed-down piano note."
+        },
+        {
+          "id": "evt_6094",
+          "ts": 95,
+          "type": "artist_bio",
+          "text": "Cobalt Avenue is a fictional act created for this project."
+        },
+        {
+          "id": "evt_6095",
+          "ts": 131,
+          "type": "trivia",
+          "text": "The main riff was first played on a toy keyboard."
+        }
+      ]
+    },
+    {
+      "id": "t_2057",
+      "title": "Distant Relay",
+      "artist": "Cobalt Avenue",
+      "durationSeconds": 122,
+      "bpm": 140,
+      "camelotKey": "6B",
+      "energy": 0.97,
+      "valence": 0.51,
+      "artistBio": "A fictional producer of rolling, bass-heavy drum and bass.",
+      "genre": "breaks",
+      "timeline": [
+        {
+          "id": "evt_6101",
+          "ts": 7,
+          "type": "glossary",
+          "text": "A loop is a short passage of sound that repeats."
+        },
+        {
+          "id": "evt_6102",
+          "ts": 14,
+          "type": "trivia",
+          "text": "The drums were built from sounds of kitchen objects."
+        },
+        {
+          "id": "evt_6103",
+          "ts": 16,
+          "type": "artist_bio",
+          "text": "Cobalt Avenue is a fictional act created for this project."
+        },
+        {
+          "id": "evt_6104",
+          "ts": 49,
+          "type": "trivia",
+          "text": "Recorded in a single evening, then left untouched for a week before mixing."
+        }
+      ]
+    },
+    {
+      "id": "t_2058",
+      "title": "Violet Satellite",
+      "artist": "Velvet Static",
+      "durationSeconds": 116,
+      "bpm": 141,
+      "camelotKey": "5B",
+      "energy": 0.89,
+      "valence": 0.44,
+      "artistBio": "A fictional producer who layers distorted textures over club rhythms.",
+      "genre": "breaks",
+      "timeline": [
+        {
+          "id": "evt_6111",
+          "ts": 7,
+          "type": "glossary",
+          "text": "A bar is a group of beats; most dance music counts in bars of four."
+        },
+        {
+          "id": "evt_6112",
+          "ts": 37,
+          "type": "artist_bio",
+          "text": "Velvet Static is a fictional act created for this project."
+        },
+        {
+          "id": "evt_6113",
+          "ts": 80,
+          "type": "trivia",
+          "text": "The main riff was first played on a toy keyboard."
+        },
+        {
+          "id": "evt_6114",
+          "ts": 88,
+          "type": "trivia",
+          "text": "The title came from a street sign the artist passed daily."
+        },
+        {
+          "id": "evt_6115",
+          "ts": 92,
+          "type": "sample_credit",
+          "text": "Tape-saturated drum loop from a fictional rehearsal room."
+        }
+      ]
+    },
+    {
+      "id": "t_2059",
+      "title": "Salt Skyline",
+      "artist": "Velvet Static",
+      "durationSeconds": 119,
+      "bpm": 139,
+      "camelotKey": "7A",
+      "energy": 0.91,
+      "valence": 0.54,
+      "artistBio": "A fictional producer who layers distorted textures over club rhythms.",
+      "genre": "breaks",
+      "timeline": [
+        {
+          "id": "evt_6121",
+          "ts": 69,
+          "type": "sample_credit",
+          "text": "A short horn stab recorded in a school hall."
+        },
+        {
+          "id": "evt_6122",
+          "ts": 82,
+          "type": "glossary",
+          "text": "A breakdown strips a track back to a few elements before it builds again."
+        },
+        {
+          "id": "evt_6123",
+          "ts": 89,
+          "type": "trivia",
+          "text": "Started as a voice memo hummed on a walk home."
+        }
+      ]
+    },
+    {
+      "id": "t_2060",
+      "title": "Hollow Relay",
+      "artist": "Velvet Static",
+      "durationSeconds": 108,
+      "bpm": 136,
+      "camelotKey": "6A",
+      "energy": 0.88,
+      "valence": 0.38,
+      "artistBio": "A fictional producer who layers distorted textures over club rhythms.",
+      "genre": "breaks",
+      "timeline": [
+        {
+          "id": "evt_6131",
+          "ts": 13,
+          "type": "trivia",
+          "text": "Mixed on a pair of borrowed speakers in a spare room."
+        },
+        {
+          "id": "evt_6132",
+          "ts": 46,
+          "type": "trivia",
+          "text": "The drums were built from sounds of kitchen objects."
+        },
+        {
+          "id": "evt_6133",
+          "ts": 61,
+          "type": "sample_credit",
+          "text": "Ambient wash made from a slowed-down piano note."
+        }
+      ]
+    }
+  ]
+}
