@@ -1,0 +1,40 @@
+# RBAC matrix: docker compose exec -T backend python -m scripts.rbac_matrix
+# Date: 2026-12-17 16:55 · Commit: 24e9298 (+ uncommitted scripts/rbac_matrix.py) · Docker on Windows, localhost, seeded accounts
+# 'allow' = the server got past the permission check (any answer except FORBIDDEN or 401/403/404); payloads are harmless, so allowed roles stop later at validation.
+# The last column of each cell is the answer code seen. A '!' would mark a cell that disagrees with docs/SECURITY.md.
+
+action                         needs          listener         co_dj          host         admin
+chat                           listener  allow      ok allow      ok allow      ok allow      ok
+react                          listener  allow NOT_FOU allow NOT_FOU allow NOT_FOU allow NOT_FOU
+energy vote                    listener  allow      ok allow      ok allow      ok allow      ok
+queue vote                     listener  allow NOT_FOU allow NOT_FOU allow NOT_FOU allow NOT_FOU
+like                           listener  allow   STALE allow   STALE allow   STALE allow   STALE
+ask the AI                     listener  allow      ok allow      ok allow      ok allow      ok
+soundclash submit              listener  allow INVALID allow INVALID allow INVALID allow INVALID
+soundclash vote                listener  allow BATTLE_ allow BATTLE_ allow BATTLE_ allow BATTLE_
+queue add                      co_dj      deny FORBIDD allow INVALID allow INVALID allow INVALID
+queue promote                  co_dj      deny FORBIDD allow NOT_FOU allow NOT_FOU allow NOT_FOU
+queue remove                   co_dj      deny FORBIDD allow NOT_FOU allow NOT_FOU allow NOT_FOU
+segue approve                  co_dj      deny FORBIDD allow   STALE allow   STALE allow   STALE
+segue reject                   co_dj      deny FORBIDD allow   STALE allow   STALE allow   STALE
+battle open                    co_dj      deny FORBIDD allow   STALE allow   STALE allow   STALE
+battle force-resolve           co_dj      deny FORBIDD allow BATTLE_ allow BATTLE_ allow BATTLE_
+battle tie-break               host       deny FORBIDD  deny FORBIDD allow BATTLE_ allow BATTLE_
+mute                           host       deny FORBIDD  deny FORBIDD allow NOT_FOU allow NOT_FOU
+remove person                  host       deny FORBIDD  deny FORBIDD allow NOT_FOU allow NOT_FOU
+lock                           host       deny FORBIDD  deny FORBIDD allow      ok allow      ok
+transfer host                  host       deny FORBIDD  deny FORBIDD allow NOT_FOU allow NOT_FOU
+set Co-DJ                      host       deny FORBIDD  deny FORBIDD allow NOT_FOU allow NOT_FOU
+POST /ai/segue                 co_dj      deny     403 allow     422 allow     422 allow     422
+POST /ai/ask                   listener  allow     422 allow     422 allow     422 allow     422
+PATCH /settings                host       deny     403  deny     403 allow     200 allow     200
+POST /start                    host       deny     403  deny     403 allow     200 allow     409
+POST /end                      host       deny     403  deny     403 allow     200 allow     409
+POST /admin/tracks             admin      deny     403  deny     403  deny     403 allow     422
+PUT acoustic-profile           admin      deny     403  deny     403  deny     403 allow     422
+POST timeline                  admin      deny     403  deny     403  deny     403 allow     422
+POST retrain                   admin      deny     403  deny     403  deny     403 allow     202
+another lounge's analytics     admin      deny     403  deny     403  deny     403 allow     200
+
+role x action cells: 124/124 match the matrix in SECURITY.md
+signed-out requests to the same 10 REST routes: all 401
