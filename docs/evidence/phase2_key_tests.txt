@@ -1,0 +1,46 @@
+# Phase 2 headline tests, verbose: docker compose exec -T backend python -m pytest -v <selected tests>
+# Date: 2026-12-17 13:03 · Commit: 9e2dab2 · Machine: Windows 11, Docker Desktop, Python 3.12 container
+
+tests/unit/test_matcher.py::TestGoldenExample::test_selects_the_adjacent_key_and_reports_the_prd_figures PASSED
+tests/unit/test_matcher.py::TestGoldenExample::test_the_target_energy_is_0_912_and_the_exact_score_is_0_8174 PASSED
+tests/unit/test_matcher.py::TestGoldenExample::test_the_other_two_are_rejected_for_the_documented_reasons PASSED
+tests/unit/test_matcher.py::test_compliance_over_1200_random_cases PASSED
+tests/integration/test_batch_writer.py::test_a_thousand_votes_cost_a_bounded_number_of_writes PASSED
+tests/integration/test_batch_writer.py::test_votes_become_a_few_row_writes_not_one_per_vote PASSED
+tests/integration/test_batch_writer.py::test_a_track_removed_and_queued_again_in_one_flush_does_not_collide PASSED
+tests/integration/test_batch_writer.py::test_a_failed_flush_loses_nothing_and_a_retry_does_not_duplicate PASSED
+tests/integration/test_batch_writer.py::test_the_background_loop_flushes_on_its_own_and_stop_flushes_the_rest PASSED
+tests/integration/test_ai_segue_api.py::test_the_prd_example_picks_the_afterglow_run_and_explains_the_rejections PASSED
+tests/integration/test_ai_segue_api.py::test_it_is_read_only_the_queue_and_the_room_are_untouched PASSED
+tests/integration/test_ai_segue_api.py::test_when_no_candidate_fits_the_search_widens_but_never_relaxes_the_rules PASSED
+tests/integration/test_ai_segue_api.py::test_it_is_rate_limited_per_user PASSED
+====================== 13 passed, 50 deselected in 4.63s =======================
+tests/integration/test_gateway_connection.py::test_a_valid_token_in_the_subprotocol_gets_a_snapshot_first PASSED
+tests/integration/test_gateway_connection.py::test_bad_messages_get_an_error_and_do_not_close_the_socket[not json-INVALID_PAYLOAD] PASSED
+tests/integration/test_gateway_connection.py::test_bad_messages_get_an_error_and_do_not_close_the_socket[[1, 2]-INVALID_PAYLOAD] PASSED
+tests/integration/test_gateway_connection.py::test_bad_messages_get_an_error_and_do_not_close_the_socket[{"payload": {}}-INVALID_PAYLOAD] PASSED
+tests/integration/test_gateway_connection.py::test_bad_messages_get_an_error_and_do_not_close_the_socket[{"event": "lounge.queue.vote", "payload": {}, "clientMsgId": "x2"}-INVALID_PAYLOAD] PASSED
+tests/integration/test_gateway_connection.py::test_bad_messages_get_an_error_and_do_not_close_the_socket[{"event": "lounge.queue.vote", "payload": {"entryId": 5}, "clientMsgId": "x3"}-INVALID_PAYLOAD] PASSED
+tests/integration/test_gateway_connection.py::test_bad_messages_get_an_error_and_do_not_close_the_socket[{"event":"lounge.queue.vote","payload":{"entryId":"a","z":1},"clientMsgId":"4"}-INVALID_PAYLOAD] PASSED
+tests/integration/test_gateway_connection.py::test_bad_messages_get_an_error_and_do_not_close_the_socket[{"event": "lounge.queue.add", "payload": {"trackId": "DROP TABLE"}}-INVALID_PAYLOAD] PASSED
+tests/integration/test_gateway_connection.py::test_bad_messages_get_an_error_and_do_not_close_the_socket[{"event": "lounge.sync.ping", "payload": {}, "extra": 1}-INVALID_PAYLOAD] PASSED
+tests/integration/test_gateway_connection.py::test_a_co_dj_can_add_and_so_can_the_host PASSED
+tests/integration/test_gateway_connection.py::test_multiple_rooms_are_isolated PASSED
+tests/integration/test_gateway_connection.py::test_a_slow_client_is_closed_with_1013_and_nobody_else_waits PASSED
+tests/integration/test_gateway_connection.py::test_a_room_is_rebuilt_from_the_database_after_a_restart PASSED
+tests/integration/test_gateway_playback.py::test_the_host_starts_the_lounge_and_everyone_sees_the_seed_track PASSED
+tests/integration/test_gateway_playback.py::test_only_the_host_starts_or_ends_and_only_once PASSED
+tests/integration/test_gateway_playback.py::test_a_long_run_of_ai_segues_never_breaks_the_tempo_or_key_rules PASSED
+tests/integration/test_gateway_playback.py::test_a_pin_that_breaks_the_rules_still_plays_but_is_marked_a_host_override PASSED
+tests/integration/test_gateway_playback.py::test_a_valid_pin_is_a_host_pin PASSED
+tests/integration/test_gateway_playback.py::test_with_no_valid_track_the_room_waits_for_a_person_and_never_relaxes_the_rules PASSED
+tests/integration/test_gateway_playback.py::test_approval_mode_shows_the_choice_as_pending_and_approval_announces_it PASSED
+tests/integration/test_gateway_playback.py::test_unanswered_approval_is_granted_at_the_end_of_the_track PASSED
+tests/integration/test_gateway_playback.py::test_a_broken_or_slow_model_never_stops_the_room PASSED
+tests/integration/test_gateway_playback.py::test_nothing_slow_runs_while_a_room_lock_is_held PASSED
+tests/integration/test_gateway_playback.py::test_when_the_host_drops_queue_changes_pause_and_votes_wait_for_the_host PASSED
+tests/integration/test_gateway_playback.py::test_after_30_seconds_the_longest_connected_co_dj_becomes_host_and_it_is_saved PASSED
+tests/integration/test_gateway_playback.py::test_with_no_co_dj_the_room_freezes_until_the_host_returns PASSED
+tests/integration/test_gateway_playback.py::test_the_original_host_comes_back_as_co_dj_after_a_promotion PASSED
+tests/integration/test_gateway_playback.py::test_playback_the_ai_and_the_line_continue_while_the_host_is_away PASSED
+====================== 28 passed, 56 deselected in 19.58s ======================

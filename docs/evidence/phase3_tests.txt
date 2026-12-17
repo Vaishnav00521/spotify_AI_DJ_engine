@@ -1,0 +1,16 @@
+# Phase 3 test runs
+# Date: 2026-12-17 16:33 · Commit: 1811aac (frontend and backend as committed) · Windows 11; backend in Docker (Python 3.12), frontend on host Node
+
+$ docker compose exec -T backend python -m pytest -q
+........................................................................ [ 88%]
+........................................................................ [ 96%]
+...............................                                          [100%]
+895 passed in 118.35s (0:01:58)
+
+$ cd frontend && npx tsc --noEmit
+typecheck ok
+
+$ cd frontend && npx vitest run
+ Test Files  14 passed (14)
+      Tests  260 passed (260)
+   Duration  69.75s (environment 89%, setup 5%, tests 4%, import 2%)
