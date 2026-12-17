@@ -28,6 +28,9 @@ A second throwaway script launched two separate Chrome profiles (a host and a li
 | `14_mood_mellow_host.png` | After a burst of low-energy chat the room mood reads Mellow, "Crowd energy falling, favouring calmer tracks", with its sparkline. An earlier burst showed Hyped at 38 s |
 | `15_admin_field_errors.png` | Admin profile form with BPM 0, key 13B and energy 1.5: each field shows the server's own reason (after the fix; before it the page showed only "Some fields are invalid.") |
 | `16_reconnect_banner.png` | `docker compose restart backend` while a listener was in the lounge: "Reconnecting... controls are paused until you're back." |
+| `17_admin_new_track_errors.png` | The new "New track" form (D-68) with BPM 0 and key 13B: each field shows the server's own reason |
+| `18_admin_fake_audio_refused.png` | A text file renamed `.ogg` is refused: "Use a WAV, OGG or MP3 file." |
+| `19_admin_audio_uploaded.png` | A real OGG accepted: "Audio saved." and a player for the stored file. Chrome decoded it as 128.0 s and the server answered `200 audio/ogg` |
 
 Measured with the same script (Chrome's own audio clock read over the DevTools Protocol, so each figure includes some measurement skew):
 
@@ -50,7 +53,7 @@ Also seen earlier in the same session but not kept as files: the desktop dashboa
 3. **Sentiment tag**: "that bassline is incredible" is tagged Neutral. This is one of the known dev-split misses (D-53), now visible to a user.
 4. **Fixed: connected clients did not learn about new tracks** (screens 08 and 09, D-67). All tests had passed because every test client connected after its tracks existed.
 5. **Fixed: admin form errors** (screen 15). The server already named the bad field; the page did not show it.
-6. **Open: the admin page cannot create a track or upload audio** (the REST endpoints exist and are tested). Not a PRD must-have; recorded in D-67.
+6. **Fixed afterwards: the admin page can now create a track and upload its audio** (screens 17 to 19, D-68). The audio endpoint had not existed; it was written only in the docs. The two tracks the browser run created were deleted from the dev database afterwards.
 7. **Open, cosmetic:** the mood panel can say "Hyped" with the line "Crowd energy steady" beneath it while the trend is flat.
 8. The one-reading mood chart is just a dot; with a real session it draws a line. Not tested with a long session.
 

@@ -1,5 +1,5 @@
 # RBAC matrix: docker compose exec -T backend python -m scripts.rbac_matrix
-# Date: 2026-12-17 16:55 · Commit: 24e9298 (+ uncommitted scripts/rbac_matrix.py) · Docker on Windows, localhost, seeded accounts
+# Date: 2026-12-17 21:25 · Commit: f7413a1 (+ uncommitted admin audio route and scripts/rbac_matrix.py) · Docker on Windows, localhost, seeded accounts
 # 'allow' = the server got past the permission check (any answer except FORBIDDEN or 401/403/404); payloads are harmless, so allowed roles stop later at validation.
 # The last column of each cell is the answer code seen. A '!' would mark a cell that disagrees with docs/SECURITY.md.
 
@@ -33,8 +33,9 @@ POST /end                      host       deny     403  deny     403 allow     2
 POST /admin/tracks             admin      deny     403  deny     403  deny     403 allow     422
 PUT acoustic-profile           admin      deny     403  deny     403  deny     403 allow     422
 POST timeline                  admin      deny     403  deny     403  deny     403 allow     422
+POST audio                     admin      deny     403  deny     403  deny     403 allow     422
 POST retrain                   admin      deny     403  deny     403  deny     403 allow     202
 another lounge's analytics     admin      deny     403  deny     403  deny     403 allow     200
 
-role x action cells: 124/124 match the matrix in SECURITY.md
-signed-out requests to the same 10 REST routes: all 401
+role x action cells: 128/128 match the matrix in SECURITY.md
+signed-out requests to the same 11 REST routes: all 401

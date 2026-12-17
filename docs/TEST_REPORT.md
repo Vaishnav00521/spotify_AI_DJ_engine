@@ -10,12 +10,12 @@ What was run, what it showed, and what was **not** shown. Raw output for every l
 
 | Area | Result | Target | Verdict |
 |---|---|---|---|
-| Backend tests | 901 passed | all pass | Pass |
-| Frontend tests | 263 passed (14 files) | all pass | Pass |
+| Backend tests | 936 passed | all pass | Pass |
+| Frontend tests | 275 passed (14 files) | all pass | Pass |
 | Type check and lint | `tsc --noEmit` clean; `ruff check` and `ruff format --check` clean (142 files) | clean | Pass |
 | Coverage, `ai_dj` + `gateway` | 95% (lowest module `gateway/handlers.py` 86%), re-measured after D-66 | ≥ 80% | Pass |
 | Harmonic validity (KPI-5) | Boundary tests and 1,200 randomised cases: every chosen segue satisfies the BPM and Camelot rules | 100% | Pass |
-| RBAC matrix | 124 of 124 cells match SECURITY.md; signed-out requests to 10 routes all 401 | 100% | Pass |
+| RBAC matrix | 128 of 128 cells match SECURITY.md; signed-out requests to 11 routes all 401 | 100% | Pass |
 | Live room check, Phase 2 | 18 of 18 | all | Pass |
 | Live social check, Phase 3 | 24 of 24 (re-run after D-66) | all | Pass |
 | Load test | 10 of 10 checks | all | Pass (one machine) |
@@ -38,8 +38,8 @@ What was run, what it showed, and what was **not** shown. Raw output for every l
 
 | Command | Output file | Result |
 |---|---|---|
-| `docker compose exec -T backend python -m pytest -q -p no:cacheprovider` | `phase4_track_facts_tests.txt` (after D-67; earlier runs: `phase4_qa_rescore_tests.txt` 899 passed, `phase4_tests.txt` 896 passed) | 901 passed in 122 s |
-| `cd frontend; npx vitest run` | `phase4_track_facts_tests.txt` | 14 files, 263 passed |
+| `docker compose exec -T backend python -m pytest -q -p no:cacheprovider` | `admin_upload_tests.txt` (after D-68; earlier runs: `phase4_track_facts_tests.txt` 901 passed, `phase4_qa_rescore_tests.txt` 899, `phase4_tests.txt` 896) | 936 passed in 139 s |
+| `cd frontend; npx vitest run` | `admin_upload_tests.txt` (earlier: `phase4_track_facts_tests.txt`, 263) | 14 files, 275 passed |
 | `npx tsc --noEmit` | `phase4_tests.txt` | no errors |
 | `ruff check .` and `ruff format --check .` | `phase4_tests.txt` | clean |
 | `pytest --cov=app.ai_dj --cov=app.gateway` | `coverage.txt` | 95% of 2,802 statements; `qa.py` 97% |
@@ -64,7 +64,7 @@ These drive the running server with real WebSocket clients.
 |---|---|---|
 | `live_room_check` | 18 of 18 | Three clients; snapshot first and under 2 s; concurrent votes converge to identical order and counts; a listener cannot promote; ending the lounge closes every socket with 4410 |
 | `live_social_check` | 24 of 24 | Chat, typing, reactions, sentiment, moderation, Soundclash open → vote → resolve, grounded Q&A, analytics permissions |
-| `rbac_matrix` | 124 of 124 | Every restricted action as listener, co-DJ, host and admin |
+| `rbac_matrix` | 128 of 128 | Every restricted action as listener, co-DJ, host and admin |
 | `load_test` | 10 of 10 | See PERFORMANCE.md |
 | `demo_chat_burst` | gauge 0.93 before; below 0.5 within 8.4 s and below 0.4 within 14.4 s of the first complaint | AC-2.3 (the room mood moves within the PRD's window) |
 | `live_llm_check` | `fallback=billing`, 6 calls, 0 Claude, 6 template | The fallback works; the live call is unverified |

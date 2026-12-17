@@ -216,12 +216,12 @@ With `t_2001` (energy 0.78), sentiment 0.72 and `t_2003` (energy 0.72), the engi
 | 4.10 | Clean-clone test: follow only the README on a fresh checkout | System runs and the demo works |
 | 4.11 | Record the walkthrough (owner) | EV-1 to EV-4 |
 
-**Delivered (2026-12-17).** Backend 901 tests and frontend 263 pass (896 before the Q&A re-scoring, D-66; two more and three more after the track-facts fix, D-67). Evidence in `docs/evidence/`.
+**Delivered (2026-12-17).** Backend 936 tests and frontend 275 pass (901 and 263 before the admin track and audio upload forms, D-68; 896 before the Q&A re-scoring, D-66). Evidence in `docs/evidence/`.
 
 | Task | What exists |
 |---|---|
 | 4.1 | `coverage.txt`: 95% on `ai_dj` + `gateway`, lowest module 86% |
-| 4.2 | `scripts/rbac_matrix.py`: 124/124 cells, signed-out 401s (`rbac_matrix.txt`) |
+| 4.2 | `scripts/rbac_matrix.py`: 128/128 cells, signed-out 401s (`rbac_matrix.txt`) |
 | 4.3 | `scripts/load_test.py`: 10/10 checks; 50 clients drift P95 2.7 ms, fan-out P95 4.0 ms (`load_test.txt`; one machine, best case, D-61) |
 | 4.4 | `scripts/api_latency.py`: worst P95 12.9 ms over 11 endpoints; AI endpoint 20 samples only (`api_latency.txt`) |
 | 4.5 | **Not done as written** (needs credit). `scripts/transition_latency.py` measured the template path: 8 lounges, P95 1.7 ms, 0 by Claude (`transition_latency.txt`, D-62) |
