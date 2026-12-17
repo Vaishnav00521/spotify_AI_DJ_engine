@@ -1,0 +1,94 @@
+# Motion upgrade, phase M5 (the lounge): checks and browser measurements
+# Date: 2026-12-17 · Commit: ae6bf99 (+ uncommitted M5 work) · Windows 11, Docker dev stack, headless Chrome with software rendering (no GPU), two separate Chrome profiles (a host and a listener) on one machine
+# Frame rates and sync figures come from one machine with a loopback network and one shared clock. They are best case. A GPU, a real network and two machines have not been measured.
+# The sync figure is the difference between the two browsers' audio playheads, each read from its own <audio> element and moved to a common instant. It is the first browser-to-browser audio figure in this project; earlier evidence measured queue-update drift only.
+# Samples were taken about 0.9 s apart after both browsers pressed Join audio. The spread between runs (below) comes mostly from where each browser started after a reload, not from the animation.
+
+$ npx tsc --noEmit
+(no output means no errors)
+
+$ npx vitest run            (motion level Off, as before)
+ Test Files  31 passed (31)
+      Tests  594 passed (594)
+
+$ MOTION_TEST_LEVEL=reduced npx vitest run      (the whole suite with the setup file in Reduced; added in M5)
+     × opens to show who is signed in and the motion choices, with the current one selected 264ms
+     × saves the chosen motion level 141ms
+     × stays out of the way entirely when motion is off 35ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/components/AccountMenu.test.tsx > AccountMenu > opens to show who is signed in and the motion choices, with the current one selected
+ FAIL  src/components/AccountMenu.test.tsx > AccountMenu > saves the chosen motion level
+ FAIL  src/motion/progress.test.tsx > TopProgress > stays out of the way entirely when motion is off
+ Test Files  2 failed | 29 passed (31)
+      Tests  3 failed | 591 passed (594)
+(The 3 failures assert the Off default itself: the account menu showing Off as selected, saving a choice from that default, and a test named for Off. They are not Reduced bugs.)
+
+$ npm run build
+dist/assets/index-Bd_Pbcpg.css                                     56.06 kB │ gzip:  15.34 kB
+dist/assets/index-BvJFqIPk.js                                     440.23 kB │ gzip: 142.44 kB
+[32m✓ built in 745ms[39m
+
+$ node scenRoom.mjs   (run 1, 90-second seed track t_2028; Full and Off both measured)
+(Run 1 was made before two later changes: the room's ring strength went from 0.30 to 0.45 and the Now Playing panel became 85% opaque. Run 2 and everything below use the final code.)
+lounge lg_78a77c47 created: 201 | listener join: 200
+host -> / | listener -> /
+host Start: true
+RA Join audio: true
+RB Join audio: true
+variant: room | mood: steady | beat bar: true | cover: true | canvas: true
+room fps (host, full, audio on): avg 60.0 fps, median 16.7 ms, p95 16.7 ms, frames 180
+canvas still mounted after measuring: true
+audio playhead difference A vs B, FULL motion (backdrop, beat rings, beat bar on): n=18 median 7.2 ms, p95 10.4 ms, max 10.4 ms
+canvas in off: false
+audio playhead difference A vs B, OFF (no canvas, no beat bar): n=18 median 7.8 ms, p95 16.0 ms, max 16.0 ms
+problems A: [] B: []
+
+$ node scenRoom.mjs   (run 1b, same 90-second seed, repeated on the final build; its Off half failed because the track had ended, so only the Full figure is usable. Copied from the console output of that run.)
+audio playhead difference A vs B, FULL motion (backdrop, beat rings, beat bar on): n=18 median 1.8 ms, p95 21.8 ms, max 21.8 ms
+
+$ node scenRoom.mjs   (run 2, 214-second seed track t_2001; the seed was changed because the 90 s track ended before the Off half)
+lounge lg_9382dc5e created: 201 | listener join: 200
+host -> / | listener -> /
+host Start: true
+RA Join audio: true
+RB Join audio: true
+variant: room | mood: steady | beat bar: true | cover: true | canvas: true
+room fps (host, full, audio on): avg 60.0 fps, median 16.7 ms, p95 16.8 ms, frames 179
+canvas still mounted after measuring: true
+audio playhead difference A vs B, FULL motion (backdrop, beat rings, beat bar on): n=24 median 15.2 ms, p95 18.4 ms, max 18.7 ms
+canvas in off: false
+audio playhead difference A vs B, OFF (no canvas, no beat bar): n=24 median 45.5 ms, p95 65.4 ms, max 65.6 ms
+LID lg_9382dc5e
+problems A: [] B: []
+
+$ node scenRoom2.mjs   (queue, chat, reactions, mood, AI, battle, three motion levels, phone, invite, end)
+host adds track: t_2016 true
+host adds 2nd: t_2021 true
+floating bubbles at that moment: 2
+mood label: "Hyped, 93 out of 100" | backdrop mood: hyped
+host Ask: true true
+challenge host: t_2003 true
+challenge listener: t_2017 true
+variant during battle: clash | tug bar: none | ring: true
+battle fps (host, full): avg 60.0 fps, median 16.7 ms, p95 16.7 ms | lean: -1
+close voting: true
+confetti canvas present: true
+variant after battle: room
+reduced -> canvas: false | beat bar: false | infinite animations: 0 | entrance classes: 0
+off -> canvas: false | beat bar: false | infinite animations: 0 | entrance classes: 0
+phone overflow x: false | fps: avg 60.0 fps, median 16.7 ms, p95 16.8 ms
+invite open: true
+ended text: true
+problems A: [] B: []
+("tug bar: none" was read in the first instant of the battle; the bar is present a moment later, see the next scenario. "lean: -1" is the backdrop leaning fully toward the first contender after it took every vote.)
+
+$ node scenClash.mjs   (battle panel scrolled into view)
+challenge host: t_2003 true
+challenge listener: t_2017 true
+variant: clash | candidates listed: 2 | tug: 50
+tug: 50 | lean: 0
+problems A: [] B: []
+
+$ node scenPhone.mjs   (clean first load at 375 px)
+banner on a clean 375 load: []
+overflow x: false
