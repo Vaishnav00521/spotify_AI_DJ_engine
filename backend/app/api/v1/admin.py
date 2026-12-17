@@ -1,10 +1,12 @@
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, UploadFile
 
 from app.auth.deps import SessionDep, require_admin
+from app.errors import AppError
 from app.schemas.recommendations import RetrainStarted
 from app.schemas.tracks import (
     AcousticIn,
     AcousticOut,
+    AudioOut,
     TimelineCreate,
     TimelineItem,
     TrackCreate,
@@ -42,6 +44,20 @@ async def add_timeline_entry(
     item = await track_service.add_timeline_event(db, track_id, body)
     await _refresh(request, track_id)
     return item
+
+
+@router.post("/tracks/{track_id}/audio", response_model=AudioOut)
+async def upload_audio(
+    track_id: str, file: UploadFile, request: Request, db: SessionDep
+) -> AudioOut:
+    data = await file.read(track_service.MAX_AUDIO_BYTES + 1)
+    if len(data) > track_service.MAX_AUDIO_BYTES:
+        raise AppError(413, "FILE_TOO_LARGE", "Audio files can be up to 25 MB.")
+    stored = await track_service.store_audio(
+        db, request.app.state.settings.media_dir, track_id, data
+    )
+    await _refresh(request, track_id)
+    return stored
 
 
 @router.post("/recommender/retrain", status_code=202, response_model=RetrainStarted)

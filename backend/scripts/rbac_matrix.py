@@ -116,6 +116,14 @@ REST_ACTIONS = [
         path="/admin/tracks/t_2001/timeline",
         json={},
     ),
+    Action(
+        "POST audio",
+        "admin",
+        "rest",
+        method="POST",
+        path="/admin/tracks/t_2001/audio",
+        json={},
+    ),
     Action("POST retrain", "admin", "rest", method="POST", path="/admin/recommender/retrain"),
     Action(
         "another lounge's analytics",
