@@ -1,0 +1,37 @@
+# Load test: docker compose exec -T backend python -m scripts.load_test
+# Date: 2026-12-17 16:57 · Commit: 24e9298 (+ uncommitted scripts/load_test.py) · Docker Desktop on Windows 11 (WSL2), localhost
+# Client and server share one machine and the client is one asyncio loop, so network time is ~0 and client scheduling is part of every figure.
+# These show the server's own fan-out cost with 50 sockets, not internet latency. Targets: drift < 100 ms, fan-out at 50 < 500 ms, snapshot < 2 s (TESTING.md).
+
+machine: Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.41 · python 3.12.16 · one Uvicorn worker
+created or reused 50 throwaway users
+
+== one lounge, 10 clients ==
+INFO  connect -> first snapshot while joining: n=10 median=19.9 p95=36.4 max=36.4 ms
+INFO  vote -> last client has the update: n=30 median=1.4 p95=2.0 max=2.2 ms
+INFO  first -> last client (drift): n=30 median=0.3 p95=0.5 max=1.3 ms
+PASS  10 clients: drift p95 under 100 ms - p95 0.5 ms
+PASS  10 clients voting at once all end on the same queue - 11 ms; expected=[2, 2, 3, 3, 3, 3] server=[2, 2, 3, 3, 3, 3]
+PASS  a client joining 9 others gets its snapshot in under 2000 ms - 12.3 ms
+INFO  gateway: {'status': 'ok', 'activeRooms': 10, 'sockets': 10, 'lastTickAgeMs': 6, 'eventBufferDepth': 87, 'slowClosed': 0}
+
+== one lounge, 50 clients ==
+INFO  connect -> first snapshot while joining: n=50 median=25.7 p95=35.1 max=35.4 ms
+INFO  vote -> last client has the update: n=30 median=2.8 p95=4.0 max=4.7 ms
+INFO  first -> last client (drift): n=30 median=1.7 p95=2.7 max=3.2 ms
+PASS  50 clients: drift p95 under 100 ms - p95 2.7 ms
+PASS  50 clients: fan-out p95 under 500 ms - p95 4.0 ms
+PASS  50 clients voting at once all end on the same queue - 94 ms; expected=[13, 13, 13, 13, 14, 14] server=[13, 13, 13, 13, 14, 14]
+PASS  a client joining 49 others gets its snapshot in under 2000 ms - 8.9 ms
+INFO  gateway: {'status': 'ok', 'activeRooms': 11, 'sockets': 50, 'lastTickAgeMs': 107, 'eventBufferDepth': 283, 'slowClosed': 0}
+
+== five lounges of 10 at once ==
+PASS  no client received an event from another lounge - 0 foreign events across 50 clients
+PASS  every client in every lounge saw its own lounge's votes - 0 clients saw nothing
+PASS  each lounge's clients end on one identical queue
+INFO  50 votes across 5 lounges, all delivered within the fixed 1 s wait (measured from send: 1003 ms incl. wait)
+INFO  gateway: {'status': 'ok', 'activeRooms': 16, 'sockets': 50, 'lastTickAgeMs': 20, 'eventBufferDepth': 489, 'slowClosed': 0}
+
+removed 50 throwaway users and their lounges
+
+10/10 checks passed
