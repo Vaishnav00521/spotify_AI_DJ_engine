@@ -11,7 +11,7 @@ What was run, what it showed, and what was **not** shown. Raw output for every l
 | Area | Result | Target | Verdict |
 |---|---|---|---|
 | Backend tests | 936 passed | all pass | Pass |
-| Frontend tests | 460 passed (28 files) | all pass | Pass |
+| Frontend tests | 489 passed (29 files) | all pass | Pass |
 | Type check and lint | `tsc --noEmit` clean; `ruff check` and `ruff format --check` clean (142 files) | clean | Pass |
 | Coverage, `ai_dj` + `gateway` | 95% (lowest module `gateway/handlers.py` 86%), re-measured after D-66 | ≥ 80% | Pass |
 | Harmonic validity (KPI-5) | Boundary tests and 1,200 randomised cases: every chosen segue satisfies the BPM and Camelot rules | 100% | Pass |
@@ -39,7 +39,7 @@ What was run, what it showed, and what was **not** shown. Raw output for every l
 | Command | Output file | Result |
 |---|---|---|
 | `docker compose exec -T backend python -m pytest -q -p no:cacheprovider` | `admin_upload_tests.txt` (after D-68; earlier runs: `phase4_track_facts_tests.txt` 901 passed, `phase4_qa_rescore_tests.txt` 899, `phase4_tests.txt` 896) | 936 passed in 139 s |
-| `cd frontend; npx vitest run` | `motion_m1_m3.txt` (earlier: `admin_upload_tests.txt` 275, `phase4_track_facts_tests.txt` 263) | 28 files, 460 passed |
+| `cd frontend; npx vitest run` | `motion_m4.txt` (earlier: `motion_m1_m3.txt` 460, `admin_upload_tests.txt` 275, `phase4_track_facts_tests.txt` 263) | 29 files, 489 passed |
 | `npx tsc --noEmit` | `phase4_tests.txt` | no errors |
 | `ruff check .` and `ruff format --check .` | `phase4_tests.txt` | clean |
 | `pytest --cov=app.ai_dj --cov=app.gateway` | `coverage.txt` | 95% of 2,802 statements; `qa.py` 97% |

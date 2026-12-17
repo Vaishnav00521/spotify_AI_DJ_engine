@@ -1,0 +1,33 @@
+# Motion upgrade, phase M4 (Dashboard and Join page): checks and browser measurements
+# Date: 2026-12-17 · Commit: f18ee6b (+ uncommitted M4 work) · Windows 11, Docker dev stack, headless Chrome with software rendering (no GPU)
+# Frame rates come from a software-rendered headless Chrome. A machine with a GPU is expected to do at least as well, but that has not been measured.
+# Signed in as the seeded listener account. The join page was driven with a code that does not exist (SP-ZZZZ), so the 404 console lines below are expected.
+# Not captured in the browser: the Joining state (the local API answers in under 250 ms); it is covered by a component test instead.
+
+$ npx tsc --noEmit
+(no output means no errors)
+
+$ npx vitest run
+ Test Files  29 passed (29)
+      Tests  489 passed (489)
+
+$ npm run build
+dist/assets/index-B_oSmdX6.css                                     48.32 kB │ gzip:  13.74 kB
+dist/assets/index-9_elSjS9.js                                     442.83 kB │ gzip: 142.91 kB
+[32m✓ built in 601ms[39m
+
+$ node scenM4.mjs   (headless Chrome, listener account; throwaway script, not part of the repo)
+signed in -> /
+dashboard full: avg 60.0 fps, median 16.7 ms, p95 16.8 ms, frames 150
+greeting + h1: ["Hi, Demo Listener\nHi, Demo Listener","Late night listening"]
+live lounge cards: 2 | suggestion cards: 6
+overflow x: false
+reduced -> data-motion reduced | infinite animations running: 0 | rise/slide classes: 0 | h1: Hi, Demo Listener
+off -> data-motion off | infinite animations running: 0 | rise/slide classes: 0 | h1: Hi, Demo Listener
+dialog open: true | dialog fps: avg 60.0 fps, median 16.7 ms, p95 16.7 ms, frames 108
+phone dashboard overflow x: false | avg 60.0 fps, median 16.7 ms, p95 16.7 ms, frames 119
+join failed: ["Couldn't join","No lounge matches that code. Check it with whoever invited you.","failed"] | focus: H1
+join fps: avg 60.0 fps, median 16.7 ms, p95 16.8 ms, frames 120
+reduced join: infinite animations running: 0 | shards: 8
+phone join overflow x: false
+problems: ["LOG Failed to load resource: the server responded with a status of 404 (Not Found) http://localhost:8000/api/v1/lounges/join","LOG Failed to load resource: the server responded with a status of 404 (Not Found) http://localhost:8000/api/v1/lounges/join","LOG Failed to load resource: the server responded with a status of 404 (Not Found) http://localhost:8000/api/v1/lounges/join"]
