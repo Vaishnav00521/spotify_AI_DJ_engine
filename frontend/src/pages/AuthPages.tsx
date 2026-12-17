@@ -1,40 +1,163 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router";
+import { AnimatePresence, m, useAnimationControls } from "motion/react";
+import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
+import { Link, Navigate, useLocation, useNavigate, useOutlet } from "react-router";
 
 import { ApiError } from "../api/http";
-import { buttonPrimary, Field } from "../components/Field";
-import { PageSkeleton, safeDestination } from "../components/RequireAuth";
+import { Field } from "../components/Field";
+import { safeDestination } from "../components/RequireAuth";
+import { LogoMark } from "../motion/LogoMark";
+import { useMotionLevel } from "../motion/level";
+import { Pressable } from "../motion/Pressable";
+import { Skeleton } from "../motion/Skeleton";
+import { emit, onSignal, setCalm } from "../motion/signals";
+import { dur, ease, spring } from "../motion/tokens";
 import { useAuth } from "../state/auth";
-
-const MIN_PASSWORD = 10;
-const MAX_PASSWORD_BYTES = 72;
+import { CooldownRing, useCooldown } from "./auth/CooldownRing";
+import { markEntered, shouldPlayEntrance } from "./auth/entrance";
+import { LivePreview } from "./auth/LivePreview";
+import { MAX_PASSWORD_BYTES, MIN_PASSWORD } from "./auth/strength";
+import { StrengthBar } from "./auth/StrengthBar";
 
 type Errors = Record<string, string>;
 
-function describe(error: unknown): { fields: Errors; general: string | null } {
-  if (error instanceof ApiError) {
-    if (Object.keys(error.fields).length > 0) return { fields: error.fields, general: null };
-    if (error.code === "RATE_LIMITED") {
-      const wait = error.retryAfter ? ` Try again in ${error.retryAfter} seconds.` : "";
-      return { fields: {}, general: `Too many attempts.${wait}` };
-    }
-    if (error.code === "EMAIL_TAKEN") {
-      return { fields: { email: "An account with that email already exists." }, general: null };
-    }
-    return { fields: {}, general: error.message };
-  }
-  return { fields: {}, general: "Something went wrong. Try again." };
+interface Described {
+  fields: Errors;
+  general: string | null;
+  retryAfter: number;
 }
 
-function AuthShell(props: { title: string; children: React.ReactNode; footer: React.ReactNode }) {
+function describe(error: unknown): Described {
+  if (error instanceof ApiError) {
+    if (Object.keys(error.fields).length > 0) return { fields: error.fields, general: null, retryAfter: 0 };
+    if (error.code === "RATE_LIMITED") {
+      const wait = error.retryAfter ? ` Try again in ${error.retryAfter} seconds.` : "";
+      return { fields: {}, general: `Too many attempts.${wait}`, retryAfter: error.retryAfter ?? 0 };
+    }
+    if (error.code === "EMAIL_TAKEN") {
+      return { fields: { email: "An account with that email already exists." }, general: null, retryAfter: 0 };
+    }
+    return { fields: {}, general: error.message, retryAfter: 0 };
+  }
+  return { fields: {}, general: "Something went wrong. Try again.", retryAfter: 0 };
+}
+
+const EntranceContext = createContext(false);
+
+function Rise({ index, children }: { index: number; children: ReactNode }) {
+  const entrance = useContext(EntranceContext);
+  if (!entrance) return <div>{children}</div>;
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-5 py-12">
-      <header>
-        <p className="font-display text-sm text-violet">AI DJ Studio</p>
-        <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight">{props.title}</h1>
-      </header>
-      {props.children}
-      <p className="text-sm text-muted">{props.footer}</p>
+    <div className="rise-in" style={{ animationDelay: `${0.35 + index * 0.04}s` }}>
+      {children}
+    </div>
+  );
+}
+
+function AuthHeading({ title, eyebrow }: { title: string; eyebrow: string }) {
+  const entrance = useContext(EntranceContext);
+  return (
+    <header className="space-y-1">
+      <p className="text-sm text-muted">{eyebrow}</p>
+      <h1 aria-label={title} className="font-display text-3xl font-semibold tracking-tight">
+        {entrance
+          ? Array.from(title).map((char, i) => (
+              <span
+                key={i}
+                aria-hidden="true"
+                className="rise-in inline-block whitespace-pre"
+                style={{ animationDelay: `${0.2 + i * 0.018}s` }}
+              >
+                {char}
+              </span>
+            ))
+          : title}
+      </h1>
+    </header>
+  );
+}
+
+function AuthSkeleton() {
+  return (
+    <div role="status" aria-label="Loading" className="space-y-4">
+      <Skeleton className="h-9 w-40 rounded" />
+      <Skeleton className="h-14 rounded-(--radius-control)" />
+      <Skeleton className="h-14 rounded-(--radius-control)" />
+      <Skeleton className="h-11 rounded-(--radius-control)" />
+    </div>
+  );
+}
+
+export function AuthLayout() {
+  const outlet = useOutlet();
+  const { pathname } = useLocation();
+  const level = useMotionLevel();
+  const [entrance] = useState(() => level === "full" && shouldPlayEntrance());
+  const [bounce, setBounce] = useState(0);
+  const [flash, setFlash] = useState(false);
+  const controls = useAnimationControls();
+  const lastBounce = useRef(0);
+
+  useEffect(() => {
+    markEntered();
+    return () => setCalm(false);
+  }, []);
+
+  useEffect(
+    () =>
+      onSignal((signal) => {
+        const now = Date.now();
+        if (signal === "keystroke" || signal === "success") {
+          if (signal === "success" || now - lastBounce.current > 180) {
+            lastBounce.current = now;
+            setBounce((n) => n + 1);
+          }
+        } else if (signal === "error") {
+          if (level === "full") void controls.start({ x: [0, -8, 8, -6, 6, -3, 0], transition: { duration: 0.32 } });
+          setFlash(true);
+          setTimeout(() => setFlash(false), 600);
+        }
+      }),
+    [controls, level],
+  );
+
+  const content = <EntranceContext.Provider value={entrance}>{outlet}</EntranceContext.Provider>;
+
+  return (
+    <main className="relative mx-auto grid min-h-screen max-w-7xl items-center gap-8 px-5 py-6 lg:grid-cols-[1.35fr_1fr] lg:gap-14 lg:px-10">
+      <section aria-label="About AI DJ Studio" className="space-y-5 lg:space-y-4">
+        <div className="flex items-center gap-3">
+          <LogoMark size={44} entrance={entrance} bounceKey={bounce} />
+          <span className="font-display text-lg text-violet">AI DJ Studio</span>
+        </div>
+        <p className="max-w-xl font-display text-2xl leading-tight sm:text-3xl lg:text-4xl xl:text-[2.6rem]">
+          Vote the queue. Feel the room.{" "}
+          <span className="bg-gradient-to-r from-violet to-cyan bg-clip-text text-transparent">Let the AI DJ keep it in key.</span>
+        </p>
+        <p className="max-w-md text-muted [@media(max-height:760px)]:hidden">
+          A shared listening room where everyone steers the music and an AI DJ explains every pick.
+        </p>
+        <LivePreview className="hidden max-w-xl lg:block [@media(max-height:740px)]:!hidden" />
+      </section>
+      <m.div animate={controls} className="w-full max-w-md justify-self-center lg:justify-self-end">
+        <div className={`glass-card rounded-(--radius-panel) p-6 transition-colors duration-200 sm:p-8 ${flash ? "!border-coral" : ""}`}>
+          {level === "off" ? (
+            <div key={pathname}>{content}</div>
+          ) : (
+            <m.div layout transition={spring.soft}>
+              <AnimatePresence mode="wait" initial={false}>
+                <m.div
+                  key={pathname}
+                  initial={{ opacity: 0, y: level === "full" ? 8 : 0 }}
+                  animate={{ opacity: 1, y: 0, transition: { duration: dur.panel, ease: ease.out } }}
+                  exit={{ opacity: 0, transition: { duration: dur.control } }}
+                >
+                  {content}
+                </m.div>
+              </AnimatePresence>
+            </m.div>
+          )}
+        </div>
+      </m.div>
     </main>
   );
 }
@@ -50,6 +173,58 @@ function useRedirectWhenSignedIn() {
   return { status, from };
 }
 
+function EyeIcon({ shown }: { shown: boolean }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+      {!shown && <path d="M4 4l16 16" />}
+    </svg>
+  );
+}
+
+function PasswordField(props: Omit<ComponentProps<typeof Field>, "type" | "label" | "floating" | "trailing">) {
+  const [shown, setShown] = useState(false);
+  return (
+    <Field
+      {...props}
+      label="Password"
+      floating
+      type={shown ? "text" : "password"}
+      onFocus={(event) => {
+        setCalm(true);
+        props.onFocus?.(event);
+      }}
+      onBlur={(event) => {
+        setCalm(false);
+        props.onBlur?.(event);
+      }}
+      trailing={
+        <button
+          type="button"
+          aria-pressed={shown}
+          aria-label={shown ? "Hide password" : "Show password"}
+          onClick={() => setShown((v) => !v)}
+          className="grid h-11 w-11 place-items-center rounded text-muted transition-colors hover:text-text"
+        >
+          <EyeIcon shown={shown} />
+        </button>
+      }
+    />
+  );
+}
+
+function SubmitButton({ busy, busyText, label, cooldown }: { busy: boolean; busyText: string; label: string; cooldown: { seconds: number; total: number } }) {
+  return (
+    <Pressable type="submit" loading={busy} loadingText={busyText} disabled={cooldown.seconds > 0} className="w-full">
+      <span className="inline-flex items-center justify-center gap-3">
+        {label}
+        {cooldown.seconds > 0 && <CooldownRing seconds={cooldown.seconds} total={cooldown.total} />}
+      </span>
+    </Pressable>
+  );
+}
+
 export function LoginPage() {
   const { status, from } = useRedirectWhenSignedIn();
   const signIn = useAuth((s) => s.signIn);
@@ -59,8 +234,9 @@ export function LoginPage() {
   const [errors, setErrors] = useState<Errors>({});
   const [general, setGeneral] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const cooldown = useCooldown();
 
-  if (status === "unknown") return <PageSkeleton />;
+  if (status === "unknown") return <AuthSkeleton />;
   if (status === "authenticated") return <Navigate to={from} replace />;
 
   async function onSubmit(event: FormEvent) {
@@ -70,60 +246,74 @@ export function LoginPage() {
     if (!password) next.password = "Enter your password.";
     setErrors(next);
     setGeneral(null);
-    if (Object.keys(next).length > 0) return;
+    if (Object.keys(next).length > 0) {
+      emit("error");
+      return;
+    }
 
     setBusy(true);
     try {
       await signIn(email.trim(), password);
+      emit("success");
       navigate(from, { replace: true });
     } catch (error) {
-      const { fields, general: message } = describe(error);
+      const { fields, general: message, retryAfter } = describe(error);
       setErrors(fields);
       setGeneral(message);
+      if (retryAfter > 0) cooldown.start(retryAfter);
+      emit("error");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <AuthShell
-      title="Sign in"
-      footer={
-        <>
-          New here?{" "}
-          <Link to="/register" state={{ from }} className="text-violet underline">
-            Create an account
-          </Link>
-        </>
-      }
-    >
+    <div className="space-y-6">
+      <AuthHeading title="Sign in" eyebrow="Welcome back" />
       <form onSubmit={onSubmit} noValidate className="space-y-4">
-        <Field
-          label="Email"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          error={errors.email}
-        />
-        <Field
-          label="Password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          error={errors.password}
-        />
+        <Rise index={0}>
+          <Field
+            label="Email"
+            floating
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              emit("keystroke");
+            }}
+            error={errors.email}
+          />
+        </Rise>
+        <Rise index={1}>
+          <PasswordField
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              emit("keystroke");
+            }}
+            error={errors.password}
+          />
+        </Rise>
         {general && (
           <p role="alert" className="text-sm text-coral">
             {general}
           </p>
         )}
-        <button type="submit" disabled={busy} className={`${buttonPrimary} w-full`}>
-          {busy ? "Signing in…" : "Sign in"}
-        </button>
+        <Rise index={2}>
+          <SubmitButton busy={busy} busyText="Signing in" label="Sign in" cooldown={cooldown} />
+        </Rise>
       </form>
-    </AuthShell>
+      <Rise index={3}>
+        <p className="text-sm text-muted">
+          New here?{" "}
+          <Link to="/register" state={{ from }} className="text-violet underline">
+            Create an account
+          </Link>
+        </p>
+      </Rise>
+    </div>
   );
 }
 
@@ -137,8 +327,9 @@ export function RegisterPage() {
   const [errors, setErrors] = useState<Errors>({});
   const [general, setGeneral] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const cooldown = useCooldown();
 
-  if (status === "unknown") return <PageSkeleton />;
+  if (status === "unknown") return <AuthSkeleton />;
   if (status === "authenticated") return <Navigate to={from} replace />;
 
   function validate(): Errors {
@@ -159,68 +350,91 @@ export function RegisterPage() {
     const next = validate();
     setErrors(next);
     setGeneral(null);
-    if (Object.keys(next).length > 0) return;
+    if (Object.keys(next).length > 0) {
+      emit("error");
+      return;
+    }
 
     setBusy(true);
     try {
       await signUp(email.trim(), password, displayName.trim());
+      emit("success");
       navigate(from, { replace: true });
     } catch (error) {
-      const { fields, general: message } = describe(error);
+      const { fields, general: message, retryAfter } = describe(error);
       setErrors(fields);
       setGeneral(message);
+      if (retryAfter > 0) cooldown.start(retryAfter);
+      emit("error");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <AuthShell
-      title="Create your account"
-      footer={
-        <>
-          Already have one?{" "}
-          <Link to="/login" state={{ from }} className="text-violet underline">
-            Sign in
-          </Link>
-        </>
-      }
-    >
+    <div className="space-y-6">
+      <AuthHeading title="Create your account" eyebrow="Join the room" />
       <form onSubmit={onSubmit} noValidate className="space-y-4">
-        <Field
-          label="Display name"
-          autoComplete="nickname"
-          maxLength={80}
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-          error={errors.displayName}
-        />
-        <Field
-          label="Email"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          error={errors.email}
-        />
-        <Field
-          label="Password"
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          error={errors.password}
-          hint={`At least ${MIN_PASSWORD} characters.`}
-        />
+        <Rise index={0}>
+          <Field
+            label="Display name"
+            floating
+            autoComplete="nickname"
+            maxLength={80}
+            value={displayName}
+            onChange={(e) => {
+              setDisplayName(e.target.value);
+              emit("keystroke");
+            }}
+            error={errors.displayName}
+          />
+        </Rise>
+        <Rise index={1}>
+          <Field
+            label="Email"
+            floating
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              emit("keystroke");
+            }}
+            error={errors.email}
+          />
+        </Rise>
+        <Rise index={2}>
+          <PasswordField
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              emit("keystroke");
+            }}
+            error={errors.password}
+            hint={`At least ${MIN_PASSWORD} characters.`}
+          />
+          <div className="mt-2">
+            <StrengthBar password={password} />
+          </div>
+        </Rise>
         {general && (
           <p role="alert" className="text-sm text-coral">
             {general}
           </p>
         )}
-        <button type="submit" disabled={busy} className={`${buttonPrimary} w-full`}>
-          {busy ? "Creating account…" : "Create account"}
-        </button>
+        <Rise index={3}>
+          <SubmitButton busy={busy} busyText="Creating account" label="Create account" cooldown={cooldown} />
+        </Rise>
       </form>
-    </AuthShell>
+      <Rise index={4}>
+        <p className="text-sm text-muted">
+          Already have one?{" "}
+          <Link to="/login" state={{ from }} className="text-violet underline">
+            Sign in
+          </Link>
+        </p>
+      </Rise>
+    </div>
   );
 }
