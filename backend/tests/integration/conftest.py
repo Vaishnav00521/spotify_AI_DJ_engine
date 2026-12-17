@@ -1,3 +1,4 @@
+import asyncio
 import os
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -154,6 +155,38 @@ async def set_lounge_role(harness: Harness, lounge: Lounge, who: Account, role: 
         await s.commit()
 
 
+@pytest.fixture
+def clock():
+    from tests.gateway_harness import real_clock
+
+    return real_clock()
+
+
+@pytest.fixture
+async def gw(harness: Harness, clock):
+    from app.gateway.catalogue import TrackCatalogue
+    from app.gateway.connection_manager import ConnectionManager
+    from app.gateway.room_state import RoomRegistry
+    from app.gateway.service import GatewayService
+    from app.persistence.batch_writer import BatchWriter
+
+    sm = harness.app.state.sessionmaker  # type: ignore[attr-defined]
+    service = GatewayService(
+        settings=harness.settings,
+        sessionmaker=sm,
+        registry=RoomRegistry(sm),
+        manager=ConnectionManager(harness.settings.ws_queue_limit),
+        catalogue=TrackCatalogue(sm),
+        writer=BatchWriter(sm),
+        llm=None,
+        clock=clock,
+        autotick=False,
+    )
+    harness.app.state.gateway = service  # type: ignore[attr-defined]
+    yield service
+    await service.shutdown()
+
+
 @dataclass
 class Team:
     lounge: Lounge
@@ -175,6 +208,32 @@ def team(harness: Harness, make_lounge: MakeLounge, make_user: MakeUser):
         return Team(lounge, lounge.host, codj, listeners)
 
     return _build
+
+
+@pytest.fixture
+async def connect(gw):
+    from tests.gateway_harness import open_socket
+
+    opened = []
+
+    async def _connect(lounge, who, **kw):
+        kw.setdefault("session_id", uuid.uuid4().hex)
+        lounge_id = lounge.id if hasattr(lounge, "id") else lounge
+        client = await open_socket(gw, lounge_id, who.token, user_id=who.id, **kw)
+        opened.append(client)
+        return client
+
+    yield _connect
+    for client in opened:
+        client.socket.disconnect()
+        await asyncio.wait_for(asyncio.gather(client.task, return_exceptions=True), timeout=3)
+    crashed = [
+        (m["payload"]["code"], m["payload"]["message"])
+        for client in opened
+        for m in client.events("lounge.error")
+        if m["payload"]["code"] == "INTERNAL"
+    ]
+    assert not crashed, f"a handler crashed: {crashed}"
 
 
 @pytest.fixture
