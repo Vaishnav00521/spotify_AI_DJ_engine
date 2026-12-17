@@ -9,6 +9,8 @@ import { atLeast, roleLabel } from "../room/roles";
 import { useRoom } from "../room/store";
 import { RoomClientProvider } from "../room/useRoomClient";
 import { AiPanel } from "../room/ui/AiPanel";
+import { ChatPanel } from "../room/ui/ChatPanel";
+import { MoodPanel } from "../room/ui/MoodPanel";
 import { NowPlayingPanel } from "../room/ui/NowPlayingPanel";
 import { PeoplePanel } from "../room/ui/PeoplePanel";
 import { QueuePanel } from "../room/ui/QueuePanel";
@@ -183,9 +185,11 @@ function Console({ lounge }: { lounge: Lounge }) {
         <div className="space-y-5">
           <NowPlayingPanel canStart={isHost} onStart={() => void run("start")} starting={busy === "start"} />
           <QueuePanel canManage={canManage} />
+          <ChatPanel loungeId={lounge.loungeId} />
         </div>
         <div className="space-y-5">
           <AiPanel canApprove={canManage} />
+          <MoodPanel />
           <PeoplePanel />
           <details className="rounded-(--radius-panel) bg-surface p-5">
             <summary className="cursor-pointer text-sm font-medium text-muted">Invite people</summary>
