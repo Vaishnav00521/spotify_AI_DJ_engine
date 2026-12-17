@@ -1,0 +1,37 @@
+#!/bin/sh
+
+fail=0
+
+for f in $(git diff --cached --name-only --diff-filter=ACM); do
+  case "$f" in
+    .env|*/.env|*.pem|*.key)
+      echo "BLOCKED: $f must not be committed." >&2
+      fail=1
+      ;;
+  esac
+done
+
+added=$(git diff --cached -U0 --diff-filter=ACM -- . ':!.githooks' | grep -E '^\+[^+]' || true)
+
+check() {
+  pattern=$1
+  label=$2
+  hits=$(printf '%s\n' "$added" | grep -E -e "$pattern" | grep -viE 'change-me|placeholder|example|fake|your[-_]|<[a-z -]+>|\$\{|nopass' || true)
+  if [ -n "$hits" ]; then
+    echo "BLOCKED: possible $label in staged changes:" >&2
+    printf '%s\n' "$hits" | cut -c1-40 | sed 's/^/    /' >&2
+    fail=1
+  fi
+}
+
+check 'sk-ant-[A-Za-z0-9_-]{20,}' 'Anthropic API key'
+check 'JWT_SECRET[[:space:]]*=[[:space:]]*[A-Za-z0-9_-]{16,}' 'JWT secret'
+check '(POSTGRES_PASSWORD|SEED_[A-Z]+_PASSWORD|ANTHROPIC_API_KEY)[[:space:]]*=[[:space:]]*[A-Za-z0-9_-]{8,}' 'credential assignment'
+check '-----BEGIN [A-Z ]*PRIVATE KEY-----' 'private key'
+check 'postgres(ql)?(\+asyncpg)?://[^:/@ ]+:[^@ ]{6,}@' 'database URL with a password'
+
+if [ "$fail" -ne 0 ]; then
+  echo "Commit refused. Remove the secret, and if it was ever pushed, revoke it." >&2
+  exit 1
+fi
+exit 0
