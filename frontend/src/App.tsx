@@ -4,6 +4,7 @@ import RequireAuth from "./components/RequireAuth";
 import { LoginPage, RegisterPage } from "./pages/AuthPages";
 import DashboardPage from "./pages/DashboardPage";
 import JoinPage from "./pages/JoinPage";
+import LoungePage from "./pages/LoungePage";
 
 function NotFound() {
   return (
@@ -24,6 +25,7 @@ export default function App() {
       <Route element={<RequireAuth />}>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/join/:code" element={<JoinPage />} />
+        <Route path="/lounge/:id" element={<LoungePage />} />
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>
