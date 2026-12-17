@@ -2,6 +2,7 @@ import { Link, Route, Routes } from "react-router";
 
 import RequireAuth from "./components/RequireAuth";
 import { LoginPage, RegisterPage } from "./pages/AuthPages";
+import AnalyticsPage from "./pages/AnalyticsPage";
 import DashboardPage from "./pages/DashboardPage";
 import JoinPage from "./pages/JoinPage";
 import LoungePage from "./pages/LoungePage";
@@ -26,6 +27,7 @@ export default function App() {
         <Route path="/" element={<DashboardPage />} />
         <Route path="/join/:code" element={<JoinPage />} />
         <Route path="/lounge/:id" element={<LoungePage />} />
+        <Route path="/lounges/:id/analytics" element={<AnalyticsPage />} />
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>
