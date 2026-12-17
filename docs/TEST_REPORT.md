@@ -1,0 +1,116 @@
+# Test report
+
+What was run, what it showed, and what was **not** shown. Raw output for every line is in `docs/evidence/`; each file starts with its command, date, commit and machine.
+
+**Self-review caveat.** One developer and one AI assistant wrote the code, the tests, the datasets and this report. The datasets (sentiment, Q&A questions, interactions, track notes) are synthetic and were drafted by the assistant, and the developer has not reviewed them. Accuracy figures are therefore optimistic by an unknown amount. The security review is a self-review, not an independent one.
+
+---
+
+## 1. Summary
+
+| Area | Result | Target | Verdict |
+|---|---|---|---|
+| Backend tests | 901 passed | all pass | Pass |
+| Frontend tests | 263 passed (14 files) | all pass | Pass |
+| Type check and lint | `tsc --noEmit` clean; `ruff check` and `ruff format --check` clean (142 files) | clean | Pass |
+| Coverage, `ai_dj` + `gateway` | 95% (lowest module `gateway/handlers.py` 86%), re-measured after D-66 | ≥ 80% | Pass |
+| Harmonic validity (KPI-5) | Boundary tests and 1,200 randomised cases: every chosen segue satisfies the BPM and Camelot rules | 100% | Pass |
+| RBAC matrix | 124 of 124 cells match SECURITY.md; signed-out requests to 10 routes all 401 | 100% | Pass |
+| Live room check, Phase 2 | 18 of 18 | all | Pass |
+| Live social check, Phase 3 | 24 of 24 (re-run after D-66) | all | Pass |
+| Load test | 10 of 10 checks | all | Pass (one machine) |
+| API latency | worst P95 12.9 ms | < 200 ms | Pass (one machine) |
+| Postman / Newman | 46 requests, 55 assertions, 0 failed | 0 failed | Pass |
+| Seed audio vs catalogue | tempo 59 of 60 within 3% (60 of 60 counting half/double); key 60 of 60 | ±3% | Pass |
+| Security review | 13 of 13 checklist items, 0 secrets in 39-commit history, `npm audit` 0, `pip-audit` none | all | Pass (self-review) |
+| **Sentiment accuracy (KPI-4)** | **76.7% (69 of 90) on the test split** | ≥ 85% | **Missed** |
+| **Recommender Precision@5 (KPI-6)** | **0.543** (95% interval 0.480–0.611) | ≥ 0.6 | **Missed** |
+| Q&A retrieval | held-back set (`test2`, 50 questions, read once): **45 of 50 = 90.0%**, 21 of 21 off-topic questions refused; old scoring 36 of 50 = 72.0% | none set in the PRD | Reported; known limits in 4.3 |
+| AI transition latency (KPI-2) | template path only, P95 1.7 ms | < 3 s | **Not evidenced for Claude** |
+| Live Claude call | Refused: the account has no credit | one verified call | **Not verified** |
+| Grounding review of ≥ 30 live outputs | Not done (needs live Claude) | 0 invented facts | **Not done** |
+| Pages viewed in a browser | Seven screens in headless Chrome at 1280 px and 375 px, then two real Chrome windows (host and listener) through the lobby, audio, vote, Q&A, Soundclash, mood, admin and a backend restart. One bug found and fixed (D-67). Audio between the two windows stayed within 11 ms. Not a person's walkthrough: nobody watched or listened (`visual_check.md`) | by eye and by script | Partly done |
+| Walkthrough recording | Not done | EV-1..EV-3 | **Not done** |
+
+---
+
+## 2. Automated tests
+
+| Command | Output file | Result |
+|---|---|---|
+| `docker compose exec -T backend python -m pytest -q -p no:cacheprovider` | `phase4_track_facts_tests.txt` (after D-67; earlier runs: `phase4_qa_rescore_tests.txt` 899 passed, `phase4_tests.txt` 896 passed) | 901 passed in 122 s |
+| `cd frontend; npx vitest run` | `phase4_track_facts_tests.txt` | 14 files, 263 passed |
+| `npx tsc --noEmit` | `phase4_tests.txt` | no errors |
+| `ruff check .` and `ruff format --check .` | `phase4_tests.txt` | clean |
+| `pytest --cov=app.ai_dj --cov=app.gateway` | `coverage.txt` | 95% of 2,802 statements; `qa.py` 97% |
+
+The backend suite has unit tests (pure rules: matcher, queue state machine, sentiment, retrieval, scoring) and integration tests against a real PostgreSQL database and the gateway through a harness. No ordinary test calls the Claude API; they use `FakeLLM`.
+
+**Coverage scope.** The 95% covers the AI and gateway packages, where the rules live. It was not measured over the REST routes or the frontend, so do not read it as whole-project coverage.
+
+**The tests that matter most for the invariants:**
+- the matcher never returns a track outside the BPM or Camelot rule: boundary cases plus a randomised compliance test over 1,200 cases checked against a second, exact-fraction implementation (`test_compliance_over_1200_random_cases`);
+- no database, network or model call happens under a room lock (the lock helper asserts it);
+- every client event has an entry in `EVENT_PERMISSIONS`;
+- the frontend source scan: only the client writes the room store, the queue is never sorted on the client, no `any`, no `dangerouslySetInnerHTML`, no token in the WebSocket URL, only `VITE_*` variables reach the frontend.
+
+---
+
+## 3. Live checks
+
+These drive the running server with real WebSocket clients.
+
+| Script | Result | What it proves |
+|---|---|---|
+| `live_room_check` | 18 of 18 | Three clients; snapshot first and under 2 s; concurrent votes converge to identical order and counts; a listener cannot promote; ending the lounge closes every socket with 4410 |
+| `live_social_check` | 24 of 24 | Chat, typing, reactions, sentiment, moderation, Soundclash open → vote → resolve, grounded Q&A, analytics permissions |
+| `rbac_matrix` | 124 of 124 | Every restricted action as listener, co-DJ, host and admin |
+| `load_test` | 10 of 10 | See PERFORMANCE.md |
+| `demo_chat_burst` | gauge 0.93 before; below 0.5 within 8.4 s and below 0.4 within 14.4 s of the first complaint | AC-2.3 (the room mood moves within the PRD's window) |
+| `live_llm_check` | `fallback=billing`, 6 calls, 0 Claude, 6 template | The fallback works; the live call is unverified |
+
+Bugs these found that unit tests had not: stray one-letter tokens diluting Q&A questions; a payload shape mismatch between the API document and the code (documents were corrected, D-54); rate-limit refusals when a script looped the whole catalogue; a form that wiped its own "Saved." message on re-render.
+
+---
+
+## 4. Missed targets, in detail
+
+### 4.1 Sentiment: 76.7% against 85% (D-53)
+
+210 development and 90 test messages. Per class on the test split: positive recall 76.7%, neutral 93.3%, negative 60.0%; precision 88.5% / 60.9% / 100%. Most errors are negative or positive messages labelled neutral (the lexicon lacks the phrase). With 90 messages the 95% uncertainty is roughly ±9 points, so the true accuracy could plausibly be anywhere from about 68% to 85%.
+
+How the number was reached (all in the file header, nothing hidden): plain VADER scored 78.1% on the dev split; the lexicon was extended while reading **dev** misses only (dev 95.2%); the test split was then looked at, scoring 75.6%; a bug in emoji handling was found by a unit test and fixed; the test split was looked at a second and last time (76.7%). No further tuning was done on it. The dev figure (95.2%) is **not** an honest estimate, because the lexicon was fitted to it.
+
+### 4.2 Recommender: Precision@5 0.543 against 0.6 (D-58)
+
+Hybrid 0.543 [0.480, 0.611]; collaborative-only 0.531 [0.469, 0.594]; content-only 0.251; popularity 0.120; random 0.104. The hybrid clearly beats the weak baselines and is statistically indistinguishable from collaborative-only. The interval touches 0.6, so the target is not excluded, but it is not shown either. The 688 interactions across 40 users are synthetic, with 25% deliberately off-taste, and the generator was written by the same assistant as the model, so the figure says little about real listeners.
+
+### 4.3 Q&A retrieval: 90.0% on a fresh set, up from 72.0% (D-57, D-66)
+
+There is no numeric Q&A target in the PRD. In Phase 4 the scoring was changed from cosine similarity to topic coverage (D-66) because cosine refused short questions, including the PRD's own example "Where's this sample from?". The change was judged on `test2`, 50 questions (29 answerable, 21 not) written before the new scoring existed and scored once: **old 36 of 50 (72.0%), new 45 of 50 (90.0%)**. The old scoring answered 9 of 21 off-topic questions; the new one answers none. Both miss 5 answerable questions, but not the same ones.
+
+Read these with care:
+- The first test split (26 questions) was read four times, so it is optimistic; it now scores 23 of 26 and is a regression check only. Dev (29 of 30) was tuned on.
+- All 79 questions were written by the same assistant that wrote the scorer and the notes. A human-written set would likely score lower.
+- Known limits: a question with several words that no note contains is diluted and refused (for example "Where does Honey Hours get its title?"); a question padded with chatter is refused; a definition question can pick the neighbouring note. I did not add stop words after seeing the misses, because `test2` is the held-back set.
+- Earlier history: a tokenizer fix lowered the first test split from 20 of 26 to 19 of 26 because one question had been refused only through a bug; the lower figure was reported then.
+
+---
+
+## 5. Not done, and why
+
+| Item | Reason | To close it |
+|---|---|---|
+| Live Claude call verified (D-44) | Account has no credit: HTTP 400 billing | Top up, run `live_llm_check`, then `transition_latency 30` (task 4.5) |
+| Grounding review of ≥ 30 live outputs | Needs live Claude | Read each output against its notes; save as `grounding_review.md` |
+| Visual check of every state in a browser | Done in headless Chrome for the main screens, the Soundclash battle, the Mellow mood and the admin form (`visual_check.md`). Not seen: other browsers, keyboard-only use, screen readers, real phones, listening by ear | Walk the five-minute demo in README |
+| Audio in step across two browsers | Reasoned and unit-tested (playback clock), never listened to | Open two browsers on one lounge |
+| Walkthrough recording (EV-1..EV-3) | Task 4.11 is the owner's | Record the demo |
+| Cross-platform setup | Only Windows + Docker was run (clean clone, 2026-12-17) | Run the quick start on macOS or Linux |
+| Load beyond 50 sockets, soak, real network | Out of scope | Re-run `load_test` on the target host |
+
+---
+
+## 6. Clean-clone result
+
+A fresh clone at commit `9e6a6c4` started with the documented steps (plus `DB_HOST_PORT=5435` because this machine already uses 5432): build 3 min 50 s, health ok, 60 audio files, seed ok, login 200, audio served, `live_social_check` 24 of 24, `rbac_matrix` 124 of 124, backend suite 896 passed. One documentation gap was found (the 5432 conflict) and fixed. Details: `clean_clone.txt`.
