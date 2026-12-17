@@ -1,0 +1,20 @@
+# Live Claude check (2026-12-17T07:14Z, commit 9e2dab2), model claude-haiku-5-5, scripts/live_llm_check.py
+# RESULT: NOT VERIFIED. The API accepted the key but refused every request: 'credit balance is too low'.
+# An earlier run of the same script (6 pairs) fell back to the template on a 2.5 s timeout every time;
+# that was before the billing refusal was diagnosed and I could not reproduce it (later calls fail in ~0.4 s).
+
+model=claude-haiku-5-5 timeout=2.5s pairs=2
+2026-12-17 07:14:19 [warning  ] transition_fallback            reason=billing
+t_2018->t_2023 generator=template latency=1062ms words=23/25 cited=0 grounded=True fallback=billing
+    Turning it up: a swing between relative major and minor and barely a nudge in tempo. Up next, Amber Relay by Lumen Park.
+2026-12-17 07:14:19 [warning  ] transition_fallback            reason=rate_limited_backoff
+t_2002->t_2044 generator=template latency=0ms words=18/25 cited=0 grounded=True fallback=rate_limited_backoff
+    Lifting the energy: same key and a gentle shift in tempo. Up next, Bright Window by Mirror Mile.
+---
+calls=2 claude=0 template=2
+all grounded=True all within word limit=True
+
+# Re-run 2026-12-17T11:10Z, commit 1811aac: docker compose exec -T backend python -m scripts.live_llm_check
+# Still NOT VERIFIED. First call fell back with reason=billing (the account still has no credit); the next five were
+# skipped by the 5-minute back-off (rate_limited_backoff) as designed. Result: calls=6 claude=0 template=6,
+# all grounded=True, all within the word limit. Every line was a template. Re-run after the account is topped up.
