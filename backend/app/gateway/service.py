@@ -29,7 +29,9 @@ from app.db.models import DjLounge, LoungeParticipant
 from app.errors import AppError
 from app.gateway import queue_state_machine as qsm
 from app.gateway import snapshots
+from app.gateway.ask import Ask
 from app.gateway.catalogue import TrackCatalogue
+from app.gateway.clash import Clash
 from app.gateway.clock import Clock
 from app.gateway.connection_manager import CLOSE_REPLACED, Connection, ConnectionManager
 from app.gateway.events import (
@@ -58,8 +60,10 @@ from app.gateway.room_state import (
     RoomState,
     SessionInfo,
 )
+from app.gateway.social import Social
 from app.observability.logging import get_logger
 from app.persistence.batch_writer import BatchWriter, LogEvent
+from app.services import analytics
 
 log = get_logger("gateway")
 
@@ -116,6 +120,9 @@ class GatewayService:
         )
         self._scripts: dict[tuple[str, str, str], TransitionResult] = {}
         self.last_tick_mono: float | None = None
+        self.social = Social(self)
+        self.clash = Clash(self)
+        self.ask = Ask(self)
         writer.attach(_WriterSource(registry))
 
     def _wall(self) -> int:
@@ -391,6 +398,8 @@ class GatewayService:
         room.decision = None
         room.no_valid_notified_for = None
         room.current_dirty = True
+        self.social.reset_track_counters(room)
+        self.clash.reset_for_track(room)
 
     def start_tick(self, room: RoomState) -> None:
         if self.autotick and (room.tick_task is None or room.tick_task.done()):
@@ -414,6 +423,9 @@ class GatewayService:
             self._step_connection_quality(room, now)
             self._step_host(room, now, effects)
             if room.status == "live" and room.now is not None:
+                self.social.step_listening(room, now)
+                self.social.step_sentiment(room, now)
+                self.clash.step(room, now, effects)
                 self._step_playback(room, now, effects)
         for effect in effects:
             await effect()
@@ -590,6 +602,7 @@ class GatewayService:
                 pass
         if room.battle_winner == choice.entry_id:
             room.battle_winner = None
+        self.social.capture_interactions(room)
         self._begin_track(room, choice.track.id, info.duration_seconds if info else 120)
         source = choice.source
         self._commit(
@@ -687,6 +700,39 @@ class GatewayService:
             return await self._remove(room, p, payload)
         if event in (Ev.SEGUE_APPROVE, Ev.SEGUE_REJECT):
             return await self._segue_decision(room, p, payload, approve=event == Ev.SEGUE_APPROVE)
+        social = self.social
+        if event == Ev.CHAT_SEND:
+            return await social.chat_send(room, p, payload)
+        if event == Ev.CHAT_TYPING:
+            return social.chat_typing(conn, room, p, payload)
+        if event == Ev.CHAT_REACT:
+            return await social.chat_react(room, p, payload)
+        if event == Ev.ENERGY_VOTE:
+            return await social.energy_vote(room, p, payload)
+        if event == Ev.TRACK_LIKE:
+            return await social.track_like(room, p, payload)
+        if event == Ev.AI_ASK:
+            return await self.ask.ws(room, p, payload)
+        if event == Ev.CLASH_SUBMIT:
+            return await self.clash.submit(room, p, payload)
+        if event == Ev.CLASH_OPEN:
+            return await self.clash.open(room, p, payload)
+        if event == Ev.CLASH_VOTE:
+            return await self.clash.vote(room, p, payload)
+        if event == Ev.CLASH_FORCE:
+            return await self.clash.force_resolve(room, p, payload)
+        if event == Ev.CLASH_TIEBREAK:
+            return await self.clash.tiebreak(room, p, payload)
+        if event == Ev.MOD_MUTE:
+            return await social.mod_mute(room, p, payload)
+        if event == Ev.MOD_REMOVE:
+            return await social.mod_remove(room, p, payload)
+        if event == Ev.MOD_LOCK:
+            return await social.mod_lock(room, p, payload)
+        if event == Ev.MOD_SET_CODJ:
+            return await social.mod_set_co_dj(room, p, payload)
+        if event == Ev.MOD_TRANSFER:
+            return await social.mod_transfer_host(room, p, payload)
         raise GatewayError("UNKNOWN_EVENT", "Unknown event")
 
     def _ping(
@@ -849,11 +895,22 @@ class GatewayService:
             return
         async with hold_lock(room.lock, room.lounge_id):
             room.status = "ended"
+            self.social.capture_interactions(room)
             self._log(room, "session", {"action": "end"}, None)
         await self._cancel_tasks(room)
         await self.writer.flush()
+        await self._store_summary(lounge_id)
         await self.manager.close_lounge(lounge_id, 4410, "Lounge has ended")
         self.registry.discard(lounge_id)
+
+    async def _store_summary(self, lounge_id: str) -> None:
+        assert_no_lock("database write")
+        try:
+            async with self.sessionmaker() as session, session.begin():
+                summary = await analytics.fresh_summary(session, lounge_id)
+                await analytics.store_summary(session, lounge_id, summary)
+        except Exception:
+            log.exception("summary_failed", lounge_id=lounge_id)
 
     async def _cancel_tasks(self, room: RoomState) -> None:
         tasks = [t for t in (room.tick_task, *room.tasks) if t is not None and not t.done()]
