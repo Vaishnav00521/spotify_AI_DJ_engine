@@ -9,12 +9,20 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from app.ai_dj.llm import build_client
+from app.api import ws as ws_api
 from app.api.v1 import ROUTERS
 from app.auth.ratelimit import Limiters
 from app.config import Settings, get_settings
 from app.db.session import create_engine, create_sessionmaker
 from app.errors import register_error_handlers
+from app.gateway.catalogue import TrackCatalogue
+from app.gateway.clock import SystemClock
+from app.gateway.connection_manager import ConnectionManager
+from app.gateway.room_state import RoomRegistry
+from app.gateway.service import GatewayService
 from app.observability.logging import configure_logging, get_logger
+from app.persistence.batch_writer import BatchWriter
 
 for _ext, _type in ((".ogg", "audio/ogg"), (".wav", "audio/wav"), (".mp3", "audio/mpeg")):
     mimetypes.add_type(_type, _ext)
@@ -36,7 +44,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         log.info("startup", llm_enabled=settings.llm_enabled, model=settings.anthropic_model)
         if not settings.llm_enabled:
             log.warning("llm_disabled", detail="ANTHROPIC_API_KEY not set; using template text")
+        app.state.gateway.writer.start()
+        try:
+            restored = await app.state.gateway.restore_live_rooms()
+            log.info("rooms_restored", count=restored)
+        except Exception:
+            log.exception("room_restore_failed")
         yield
+        await app.state.gateway.shutdown()
         await engine.dispose()
         log.info("shutdown")
 
@@ -45,6 +60,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.sessionmaker = create_sessionmaker(engine)
     app.state.limiters = Limiters(settings)
+    sessionmaker = app.state.sessionmaker
+    api_key = settings.anthropic_api_key.get_secret_value() if settings.anthropic_api_key else None
+    app.state.gateway = GatewayService(
+        settings=settings,
+        sessionmaker=sessionmaker,
+        registry=RoomRegistry(sessionmaker),
+        manager=ConnectionManager(settings.ws_queue_limit),
+        catalogue=TrackCatalogue(sessionmaker),
+        writer=BatchWriter(
+            sessionmaker,
+            flush_interval=settings.batch_flush_seconds,
+            max_batch=settings.batch_flush_events,
+        ),
+        llm=build_client(api_key),
+        clock=SystemClock(),
+        autotick=settings.gateway_autotick,
+    )
     register_error_handlers(app)
 
     app.add_middleware(
@@ -76,5 +108,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     for router in ROUTERS:
         app.include_router(router, prefix="/api/v1")
+    app.include_router(ws_api.router)
     app.mount("/media", MediaFiles(directory=settings.media_dir, check_dir=False), name="media")
     return app
