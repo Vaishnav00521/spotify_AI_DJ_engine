@@ -1,0 +1,30 @@
+# Clean-clone test (task 4.10): can a stranger run this from a fresh checkout?
+# Date: 2026-12-17 · Commit under test: 9e6a6c4 · Machine: Windows 11, Docker Desktop, one developer laptop
+# Method: git clone of the repository into an empty folder; my own stack was paused (docker compose stop, not down);
+#         .env copied from .env.example and filled in by hand as README/SETUP say (generated JWT secret, database password,
+#         four seed passwords). Secret values are not recorded here.
+# One change beyond the documented steps: DB_HOST_PORT=5435, because the machine already runs its own PostgreSQL on 5432.
+
+Steps and results
+  docker compose up --build -d            ~3 min 50 s (first build, images pulled)
+  GET /api/v1/health                      {"status":"ok","db":"ok"}
+  scripts.generate_audio                  60 files, 20.5 MB, ~40 s
+  scripts.seed                            60 tracks, 44 users, 230 timeline events, 688 interactions; demo lounge lg_demo01, code SP-DM42
+  GET http://localhost:5173               200
+  POST /auth/login (seeded host)          200
+  GET /media/tracks/t_2001.ogg            200, audio/ogg, 676,387 bytes
+  scripts.live_social_check               24/24 checks pass
+  scripts.rbac_matrix                     124/124 cells match
+  pytest (whole backend suite, in the clone's container)   896 passed
+
+Findings
+  1. .env.example sets DB_HOST_PORT=5432 and points TEST_DATABASE_URL at localhost:5432. On a machine that already has
+     PostgreSQL on 5432 the stack cannot start (or the tests would reach the wrong server). The README quick start did not
+     mention it; SETUP only had a comment. Fixed in README and SETUP in the commit that adds this file.
+  2. Nothing else needed changing: no step failed, and no file outside the repository was needed.
+
+Not checked here
+  - The pages were not opened in a browser by a person (only HTTP 200 on the frontend and the API checks above).
+  - Windows only. macOS/Linux (make) paths were not run.
+
+Cleanup: docker compose down in the clone, its volumes and images removed, folder deleted; my own stack restarted with docker compose start (health ok, data intact).

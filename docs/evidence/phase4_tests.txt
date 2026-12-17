@@ -1,0 +1,25 @@
+# Full test run for Phase 4: backend (in the container) and frontend (vitest), plus lint and type checks
+# Date: 2026-12-17 17:30 · Commit: 9e6a6c4 (+ uncommitted docs and scripts/transition_latency.py) · Windows 11, Docker Desktop
+
+$ docker compose exec -T backend python -m pytest -q -p no:cacheprovider
+........................................................................ [ 72%]
+........................................................................ [ 80%]
+........................................................................ [ 88%]
+........................................................................ [ 96%]
+................................                                         [100%]
+896 passed in 121.27s (0:02:01)
+
+$ docker compose exec -T backend ruff check .
+All checks passed!
+$ docker compose exec -T backend ruff format --check .
+142 files already formatted
+
+$ npx tsc --noEmit
+(exit 0)
+$ npx vitest run
+
+ Test Files  14 passed (14)
+      Tests  260 passed (260)
+   Start at  17:32:15
+   Duration  25.79s (environment 55%, import 21%, tests 14%, setup 9%, transform 1%, worker 1%)
+
