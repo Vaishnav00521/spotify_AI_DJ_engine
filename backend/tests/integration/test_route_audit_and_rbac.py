@@ -66,6 +66,7 @@ PROTECTED = [
     ("POST", "/admin/tracks"),
     ("PUT", "/admin/tracks/t_2001/acoustic-profile"),
     ("POST", "/admin/tracks/t_2001/timeline"),
+    ("POST", "/admin/tracks/t_2001/audio"),
     ("POST", "/lounges"),
     ("POST", "/lounges/join"),
     ("GET", "/lounges/lg_demo01"),
@@ -102,6 +103,7 @@ ADMIN_CALLS = [
     ("POST", "/admin/tracks"),
     ("PUT", "/admin/tracks/t_2001/acoustic-profile"),
     ("POST", "/admin/tracks/t_2001/timeline"),
+    ("POST", "/admin/tracks/t_2001/audio"),
     ("POST", "/admin/recommender/retrain"),
 ]
 

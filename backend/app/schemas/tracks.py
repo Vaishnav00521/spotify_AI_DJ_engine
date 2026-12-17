@@ -41,6 +41,10 @@ class TrackDetailOut(TrackOut):
     artist_bio: str
 
 
+class AudioOut(ApiModel):
+    audio_asset_url: str
+
+
 class TrackPage(ApiModel):
     items: list[TrackOut]
     next_cursor: str | None

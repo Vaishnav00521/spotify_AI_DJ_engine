@@ -1,7 +1,11 @@
+import asyncio
 import base64
 import binascii
+import os
 import re
+import uuid
 from decimal import Decimal
+from pathlib import Path
 
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +16,7 @@ from app.schemas.tracks import (
     AcousticIn,
     AcousticOut,
     AcousticProfileOut,
+    AudioOut,
     TimelineCreate,
     TimelineItem,
     TrackCreate,
@@ -23,6 +28,8 @@ from app.schemas.tracks import (
 )
 
 MAX_PAGE = 100
+MAX_AUDIO_BYTES = 25 * 1024 * 1024
+AUDIO_TYPES = ("ogg", "wav", "mp3")
 _TRACK_ID_LOCK = 71_001
 _EVENT_ID_LOCK = 71_002
 
@@ -153,6 +160,45 @@ def _apply_acoustic(track: Track, a: AcousticIn) -> None:
     track.camelot_key = a.camelot_key
     track.energy = to_decimal(a.energy, "0.01")
     track.valence = to_decimal(a.valence, "0.01")
+
+
+def sniff_audio(head: bytes) -> str | None:
+    if head[:4] == b"OggS":
+        return "ogg"
+    if head[:4] == b"RIFF" and head[8:12] == b"WAVE":
+        return "wav"
+    if head[:3] == b"ID3":
+        return "mp3"
+    if len(head) >= 2 and head[0] == 0xFF and head[1] & 0xE0 == 0xE0:
+        layer, version = (head[1] >> 1) & 0x03, (head[1] >> 3) & 0x03
+        if layer != 0 and version != 1:
+            return "mp3"
+    return None
+
+
+def _write_audio(folder: Path, track_id: str, ext: str, data: bytes) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    partial = folder / f".{track_id}.{uuid.uuid4().hex}.part"
+    partial.write_bytes(data)
+    os.replace(partial, folder / f"{track_id}.{ext}")
+    for other in AUDIO_TYPES:
+        if other != ext:
+            (folder / f"{track_id}.{other}").unlink(missing_ok=True)
+
+
+async def store_audio(db: AsyncSession, media_dir: str, track_id: str, data: bytes) -> AudioOut:
+    track = await get_track(db, track_id)
+    if not data:
+        raise validation_error({"file": "The file is empty."})
+    ext = sniff_audio(data[:16])
+    if ext is None:
+        raise validation_error(
+            {"file": "Use a WAV, OGG or MP3 file."}, "That isn't a supported audio file."
+        )
+    await asyncio.to_thread(_write_audio, Path(media_dir) / "tracks", track.id, ext, data)
+    track.audio_asset_url = f"/media/tracks/{track.id}.{ext}"
+    await db.commit()
+    return AudioOut(audio_asset_url=track.audio_asset_url)
 
 
 async def create_track(db: AsyncSession, body: TrackCreate) -> Track:
