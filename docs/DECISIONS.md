@@ -642,6 +642,21 @@ Where [IMPLEMENTATION.md](IMPLEMENTATION.md#3-decision-register) and this file d
 
 **Found and fixed in the same pass:** the admin acoustic-profile form showed only "Some fields are invalid." for a 422 that already named each field. It now shows each reason beside its field (new component test).
 
-**Known limit:** the admin page can edit a track's profile and notes, but has no way to create a track or upload audio; the REST endpoints `POST /admin/tracks` and `POST /admin/tracks/{id}/audio` exist and are covered by tests. This is not in the PRD's must-have list and was left out.
+**Known limit (corrected by D-68):** this paragraph first said the admin page had no way to create a track or upload audio, and that `POST /admin/tracks/{id}/audio` already existed and was covered by tests. Half of that was wrong: the create endpoint existed, but the audio endpoint was only written in API.md and SECURITY.md and had never been built. D-68 builds it and adds both forms.
 
 **Consequences:** payloads are slightly larger for events that name a new track (a few hundred bytes). Documented in API.md §10.3.
+
+### D-68 Admin form for new tracks, and audio upload (the endpoint was missing)
+**Date:** 2026-12-17 · **Status:** Accepted · **Type:** Feature completion, correction of an earlier claim
+
+**Context:** The admin page could edit a track's profile and notes but not create a track or attach audio. While starting the UI work it turned out that `POST /admin/tracks/{id}/audio`, listed in API.md and SECURITY.md and claimed as tested in D-67, did not exist in the code.
+
+**Decision:** build the endpoint and two forms. The "New track" form posts to the existing create route and shows each server field error beside its field (`acoustic.bpm` and the others). On success the track is added to the list and selected. A per-track "Audio" form uploads a file as `multipart/form-data` (field `file`) and shows a player for the current file.
+
+**Server rules:** admin only (`ADMIN_CALLS` and the RBAC matrix now include it). The audio type is read from the file's first bytes: Ogg, RIFF/WAVE, ID3 or an MP3 frame header. The name and the declared content type are ignored. The stored name is made by the server from the track id, so no client text reaches the file system. The file is written to a temporary name and renamed, so a half-written file is never served. The track's other-type file is removed, so each track has one. Files over 25 MB get 413 `FILE_TOO_LARGE`. The gateway catalogue is refreshed so rooms that are already open learn the new `audioUrl`.
+
+**Known limits:** Starlette reads and spools the whole multipart body before the handler can count it, so the 25 MB check runs after the upload has arrived, not while it arrives. On a single-admin tool this costs bandwidth and temporary disk only; a proxy limit would be the place to stop it earlier. The browser also checks the size and the type before sending, to give an early message. A MP3 with no ID3 tag must start with a valid frame header to be accepted.
+
+**Tests:** 15 sniffing cases, 15 upload integration tests (storage under a server-made name, serving, each type, replacement, name ignored, empty, 413, exactly 25 MB accepted, unknown track, traversal-style id, non-admin 403, catalogue refresh), 12 component tests (create, field errors, four client-side refusals, upload success with no hand-set content type, no file, over 25 MB, server 422, server 413, existing player). Two older admin tests were scoped to the profile form because the BPM and Valence labels now appear in two forms; their checks are unchanged. Full results in `docs/evidence/admin_upload_tests.txt`; browser run in `docs/evidence/visual_check.md`.
+
+**Consequences:** the RBAC matrix has 128 cells (was 124) and 11 signed-out routes (was 10). Evidence for the earlier runs is kept as it was.

@@ -1,0 +1,18 @@
+# Admin create-track form and audio upload: full checks
+# Date: 2026-12-17 21:25 · Commit: f7413a1 (+ uncommitted admin form and audio upload work) · Docker on Windows, localhost
+# Commands are shown above each result. Output is trimmed to the summary lines.
+
+$ docker compose exec -T backend python -m pytest -q -p no:cacheprovider
+........................................................................ [ 69%]
+........................................................................ [ 76%]
+........................................................................ [ 84%]
+........................................................................ [ 92%]
+........................................................................ [100%]
+936 passed in 138.54s (0:02:18)
+$ ruff check . ; ruff format --check .
+All checks passed!
+144 files already formatted
+$ cd frontend; npx tsc --noEmit; npx vitest run; npm run build
+ Test Files  14 passed (14)
+      Tests  275 passed (275)
+[32m✓ built in 508ms[39m

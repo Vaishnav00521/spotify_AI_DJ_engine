@@ -160,7 +160,7 @@ Target: **≥ 80% coverage** on `ai_dj/` and `gateway/`. Integration tests use P
 
 ## 8. Security tests
 
-`python -m scripts.rbac_matrix` runs 31 restricted REST and WebSocket actions as all four roles (124 cells) and compares with the [permission matrix](SECURITY.md#permission-matrix). It must match 100%. It also checks that signed-out requests to 10 REST routes get 401. Then complete the [pre-release checklist](SECURITY.md#9-pre-release-checklist); the result is in `docs/evidence/security_review.md`.
+`python -m scripts.rbac_matrix` runs 32 restricted REST and WebSocket actions as all four roles (128 cells) and compares with the [permission matrix](SECURITY.md#permission-matrix). It must match 100%. It also checks that signed-out requests to 11 REST routes get 401. Then complete the [pre-release checklist](SECURITY.md#9-pre-release-checklist); the result is in `docs/evidence/security_review.md`.
 
 Other checks: the Postman collection (`docs/postman/`, run with Newman, includes a folder of RBAC rejections), `npm audit`, and `pip-audit` against the pinned requirements.
 

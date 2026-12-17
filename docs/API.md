@@ -184,7 +184,7 @@ All failing fields are reported together in one 422.
 
 **Timeline entry:** `{ "ts": 45, "type": "trivia", "text": "The hi-hat pattern was recorded on a kitchen table." }` → returns the entry with its new `id`.
 
-**Audio:** WAV, OGG or MP3 up to 25 MB. The type is checked from the file's contents. Returns `{ "audioAssetUrl": "/media/tracks/t_2061.ogg" }`.
+**Audio:** multipart field `file`; WAV, OGG or MP3 up to 25 MB (exactly 25 MB is accepted). The type is read from the first bytes of the file, never from its name or the declared content type. The server picks the stored name (`{trackId}.{ogg|wav|mp3}`) and a new upload removes the track's earlier file of another type. Returns `{ "audioAssetUrl": "/media/tracks/t_2061.ogg" }`. Errors: 404 for an unknown track; 413 `FILE_TOO_LARGE`; 422 with `fields.file` for an empty file or one that is not WAV, OGG or MP3. Connected rooms learn the new URL on their next update (the catalogue is refreshed).
 
 **Retrain:** returns `202 { "status": "started" }`, or `202 { "status": "already_running" }` when a run is in progress (D-58).
 
