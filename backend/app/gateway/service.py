@@ -26,8 +26,10 @@ from app.gateway.events import (
     EVENT_PERMISSIONS,
     QUEUE_CHANGING,
     TOKEN_EXEMPT,
+    AddPayload,
     AuthRefreshPayload,
     BadMessage,
+    EntryPayload,
     Ev,
     PingPayload,
     encode,
@@ -345,6 +347,22 @@ class GatewayService:
         except Exception as exc:
             log.error("host_persist_failed", lounge_id=lounge_id, error=type(exc).__name__)
 
+    def _after_queue_change(
+        self, room: RoomState, effects: list[Effect], *, redecide: bool
+    ) -> None:
+        if room.now is None or room.status != "live":
+            return
+        if room.now.phase == "awaiting_selection":
+            decision = self._decide(room)
+            if decision.choice.found:
+                self._start_next(room, decision)
+            return
+        if room.now.phase == "outro" and (
+            redecide or room.decision is None or not room.decision.choice.found
+        ):
+            excluded = room.decision.excluded if room.decision else frozenset()
+            self._after_decision(room, self._decide(room, excluded), effects)
+
     def _send_error(self, conn: Connection, cid: str | None, code: str, message: str) -> None:
         payload = {"clientMsgId": cid, "code": code, "message": message}
         self.manager.send(conn, encode(Ev.ERROR, conn.lounge_id, payload, self._wall()))
@@ -394,6 +412,14 @@ class GatewayService:
             return self._ping(conn, room, p, payload)
         if event == Ev.AUTH_REFRESH:
             return self._refresh_token(conn, payload)
+        if event == Ev.QUEUE_VOTE:
+            return await self._vote(room, p, payload)
+        if event == Ev.QUEUE_ADD:
+            return await self._add(room, p, payload)
+        if event == Ev.QUEUE_PROMOTE:
+            return await self._promote(room, p, payload)
+        if event == Ev.QUEUE_REMOVE:
+            return await self._remove(room, p, payload)
         raise GatewayError("UNKNOWN_EVENT", "Unknown event")
 
     def _ping(
@@ -422,6 +448,90 @@ class GatewayService:
         if str(claims.user_id) != conn.user_id:
             raise GatewayError("FORBIDDEN", "That token belongs to someone else")
         conn.token_exp_ms = int(claims.expires_at.timestamp() * 1000)
+        return {}
+
+    async def _vote(self, room: RoomState, p: Participant, payload: EntryPayload) -> dict[str, Any]:
+        wait = self.vote_limiter.hit(p.user_id)
+        if wait:
+            raise GatewayError("RATE_LIMITED", f"Too many votes. Try again in {wait} seconds")
+        async with hold_lock(room.lock, room.lounge_id):
+            entry = qsm.find(room.entries, payload.entryId)
+            room.entries, on = qsm.toggle_vote(room.entries, payload.entryId, p.user_id)
+            room.touch(qsm.find(room.entries, payload.entryId))
+            self._commit(
+                room,
+                "vote",
+                p.user_id,
+                [("vote", {"entryId": entry.entry_id, "trackId": entry.track_id, "on": on})],
+            )
+        return {"voted": on}
+
+    async def _add(self, room: RoomState, p: Participant, payload: AddPayload) -> dict[str, Any]:
+        info = await self.catalogue.get(payload.trackId)
+        if info is None:
+            raise GatewayError("INVALID_PAYLOAD", "trackId: unknown track")
+        effects: list[Effect] = []
+        entry_id = self.new_id()
+        async with hold_lock(room.lock, room.lounge_id):
+            if room.frozen:
+                raise GatewayError("ROOM_FROZEN", "The host is away; queue changes are paused")
+            room.entries = qsm.add(
+                room.entries, entry_id=entry_id, track_id=payload.trackId, added_by=p.user_id
+            )
+            room.touch(qsm.find(room.entries, entry_id))
+            self._commit(
+                room,
+                "add",
+                p.user_id,
+                [("reorder", {"reason": "add", "trackId": payload.trackId, "entryId": entry_id})],
+            )
+            self._after_queue_change(room, effects, redecide=False)
+        for effect in effects:
+            await effect()
+        return {"entryId": entry_id}
+
+    async def _promote(
+        self, room: RoomState, p: Participant, payload: EntryPayload
+    ) -> dict[str, Any]:
+        effects: list[Effect] = []
+        async with hold_lock(room.lock, room.lounge_id):
+            entry = qsm.find(room.entries, payload.entryId)
+            previously_pinned = [e.entry_id for e in room.entries if e.pinned]
+            room.entries = qsm.promote(room.entries, payload.entryId)
+            for e in room.entries:
+                if e.entry_id == payload.entryId or e.entry_id in previously_pinned:
+                    room.touch(e)
+            self._commit(
+                room,
+                "promote",
+                p.user_id,
+                [("reorder", {"reason": "promote", "trackId": entry.track_id})],
+            )
+            self._after_queue_change(room, effects, redecide=True)
+        for effect in effects:
+            await effect()
+        return {}
+
+    async def _remove(
+        self, room: RoomState, p: Participant, payload: EntryPayload
+    ) -> dict[str, Any]:
+        effects: list[Effect] = []
+        async with hold_lock(room.lock, room.lounge_id):
+            entry = qsm.find(room.entries, payload.entryId)
+            room.entries = qsm.remove(room.entries, payload.entryId)
+            room.retire(entry, "removed")
+            if room.battle_winner == entry.entry_id:
+                room.battle_winner = None
+            self._commit(
+                room,
+                "remove",
+                p.user_id,
+                [("reorder", {"reason": "remove", "trackId": entry.track_id})],
+            )
+            chosen = room.decision.choice.entry_id if room.decision else None
+            self._after_queue_change(room, effects, redecide=chosen == entry.entry_id)
+        for effect in effects:
+            await effect()
         return {}
 
     async def queue_snapshot(self, lounge_id: str) -> dict[str, Any]:
