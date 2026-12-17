@@ -4,6 +4,7 @@ import { createLounge, listTracks } from "../api/endpoints";
 import { ApiError } from "../api/http";
 import type { AiVerbosity, CreateLoungeRequest, Track } from "../api/types";
 import { buttonPrimary, buttonSecondary, Field } from "./Field";
+import { Skeleton } from "../motion/Skeleton";
 
 interface Props {
   open: boolean;
@@ -122,7 +123,7 @@ export default function CreateLoungeDialog({ open, onClose, onCreated }: Props) 
             Seed track
           </label>
           {tracks.kind === "loading" && (
-            <div role="status" aria-label="Loading tracks" className="h-11 animate-pulse rounded bg-raised" />
+            <Skeleton className="h-11 rounded" role="status" aria-label="Loading tracks" />
           )}
           {tracks.kind === "error" && (
             <div role="alert" className="space-y-2 text-sm">

@@ -68,7 +68,7 @@ describe("the lounge console", () => {
     expect(screen.getByText("Night Drive")).toBeInTheDocument();
     expect(screen.getByText("Key 8A")).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: "Track progress" })).toBeInTheDocument();
-    expect(screen.getByText("Robin")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: /^People/ })).getByText("Robin")).toBeInTheDocument();
   });
 
   it("lists Next Up in the server's order, even when a lower row has more votes", async () => {

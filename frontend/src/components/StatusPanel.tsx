@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { fetchHealth, type Health } from "../api/client";
+import { Skeleton } from "../motion/Skeleton";
 
 type HealthState =
   | { kind: "loading" }
@@ -43,8 +44,8 @@ export default function StatusPanel() {
 
       {state.kind === "loading" && (
         <div role="status" aria-label="Checking the API" className="space-y-2">
-          <div className="h-5 w-48 animate-pulse rounded bg-raised" />
-          <div className="h-5 w-36 animate-pulse rounded bg-raised" />
+          <Skeleton className="h-5 w-48 rounded" />
+          <Skeleton className="h-5 w-36 rounded" />
         </div>
       )}
 

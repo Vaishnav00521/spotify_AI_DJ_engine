@@ -4,20 +4,7 @@ import { expectedPosition, formatClock, inOutro } from "../sync";
 import { useNow } from "../useNow";
 import { useSyncedAudio } from "../useSyncedAudio";
 import { buttonPrimary } from "../../components/Field";
-
-function Equaliser({ moving }: { moving: boolean }) {
-  return (
-    <span aria-hidden="true" className="flex h-5 items-end gap-0.5">
-      {[0, 1, 2, 3].map((i) => (
-        <span
-          key={i}
-          className={`w-1 rounded-sm bg-cyan ${moving ? "animate-pulse" : ""}`}
-          style={{ height: moving ? `${40 + ((i * 37) % 60)}%` : "25%", animationDelay: `${i * 120}ms` }}
-        />
-      ))}
-    </span>
-  );
-}
+import { Equaliser } from "../../motion/Equaliser";
 
 export function NowPlayingPanel({ canStart, onStart, starting }: { canStart: boolean; onStart: () => void; starting: boolean }) {
   const nowPlaying = useRoom((s) => s.nowPlaying);
@@ -56,7 +43,7 @@ export function NowPlayingPanel({ canStart, onStart, starting }: { canStart: boo
     <section aria-labelledby="np-heading" className="space-y-4 rounded-(--radius-panel) bg-surface p-5">
       <div className="flex items-center justify-between">
         <h2 id="np-heading" className="text-sm font-medium text-muted">Now playing</h2>
-        <Equaliser moving={audio.enabled && !audio.blocked && !waiting} />
+        <Equaliser moving={audio.enabled && !audio.blocked && !waiting} bpm={track.acoustic.bpm} />
       </div>
       <div>
         <p className="font-display text-2xl font-semibold leading-tight">{track.title}</p>

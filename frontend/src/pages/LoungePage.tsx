@@ -17,6 +17,7 @@ import { PeoplePanel } from "../room/ui/PeoplePanel";
 import { QueuePanel } from "../room/ui/QueuePanel";
 import { RoomBanner } from "../room/ui/RoomBanner";
 import { useAuth } from "../state/auth";
+import { Skeleton } from "../motion/Skeleton";
 
 type State =
   | { kind: "loading" }
@@ -64,8 +65,8 @@ export default function LoungePage() {
   if (state.kind === "loading") {
     return (
       <main role="status" aria-label="Loading the lounge" className="mx-auto max-w-2xl space-y-4 px-5 py-12">
-        <div className="h-9 w-64 animate-pulse rounded bg-raised" />
-        <div className="h-40 animate-pulse rounded-(--radius-panel) bg-surface" />
+        <Skeleton className="h-9 w-64 rounded" />
+        <Skeleton className="h-40 rounded-(--radius-panel)" />
       </main>
     );
   }

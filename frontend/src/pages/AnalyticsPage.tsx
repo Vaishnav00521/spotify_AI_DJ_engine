@@ -5,6 +5,7 @@ import { fetchAnalytics } from "../api/endpoints";
 import { ApiError } from "../api/http";
 import type { LoungeAnalytics } from "../api/types";
 import { buttonSecondary } from "../components/Field";
+import { Skeleton } from "../motion/Skeleton";
 
 type State = { kind: "loading" } | { kind: "ready"; data: LoungeAnalytics } | { kind: "error"; message: string };
 
@@ -111,7 +112,7 @@ export default function AnalyticsPage() {
     <main className="mx-auto max-w-3xl space-y-6 px-5 py-10">
       <Link to="/" className="text-sm text-violet underline">← Dashboard</Link>
       <h1 className="font-display text-3xl font-semibold tracking-tight">Session summary</h1>
-      {state.kind === "loading" && <div role="status" aria-label="Loading the summary" className="h-40 animate-pulse rounded-(--radius-panel) bg-surface" />}
+      {state.kind === "loading" && <Skeleton className="h-40 rounded-(--radius-panel)" role="status" aria-label="Loading the summary" />}
       {state.kind === "error" && (
         <div role="alert" className="space-y-3 rounded-(--radius-panel) bg-surface p-5">
           <p>{state.message}</p>

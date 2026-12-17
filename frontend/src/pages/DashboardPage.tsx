@@ -7,6 +7,7 @@ import CreateLoungeDialog from "../components/CreateLoungeDialog";
 import { buttonPrimary, buttonSecondary, Field } from "../components/Field";
 import StatusPanel from "../components/StatusPanel";
 import { useAuth } from "../state/auth";
+import { Skeleton } from "../motion/Skeleton";
 
 type DashboardState =
   | { kind: "loading" }
@@ -24,11 +25,11 @@ function formatDate(iso: string | null): string {
   return iso ? new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" }) : "";
 }
 
-function Skeleton() {
+function DashboardSkeleton() {
   return (
     <div role="status" aria-label="Loading your lounges" className="space-y-3">
-      <div className="h-20 animate-pulse rounded-(--radius-panel) bg-surface" />
-      <div className="h-20 animate-pulse rounded-(--radius-panel) bg-surface" />
+      <Skeleton className="h-20 rounded-(--radius-panel)" />
+      <Skeleton className="h-20 rounded-(--radius-panel)" />
     </div>
   );
 }
@@ -132,7 +133,6 @@ function RecommendationsPanel() {
 
 export default function DashboardPage() {
   const user = useAuth((s) => s.user);
-  const signOut = useAuth((s) => s.signOut);
   const navigate = useNavigate();
   const [state, setState] = useState<DashboardState>({ kind: "loading" });
   const [creating, setCreating] = useState(false);
@@ -153,22 +153,16 @@ export default function DashboardPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-10 px-5 py-10">
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="font-display text-sm text-violet">AI DJ Studio</p>
-          <h1 className="font-display text-3xl font-semibold tracking-tight">
-            Hi, {user?.displayName ?? "there"}
-          </h1>
-        </div>
-        <button type="button" className={buttonSecondary} onClick={() => void signOut()}>
-          Sign out
-        </button>
+        <h1 className="font-display text-3xl font-semibold tracking-tight">
+          Hi, {user?.displayName ?? "there"}
+        </h1>
       </header>
 
       <section aria-labelledby="live-heading" className="space-y-3">
         <h2 id="live-heading" className="text-sm font-medium text-muted">
           Your lounges
         </h2>
-        {state.kind === "loading" && <Skeleton />}
+        {state.kind === "loading" && <DashboardSkeleton />}
         {state.kind === "error" && (
           <div role="alert" className="space-y-3 rounded-(--radius-panel) bg-surface p-5">
             <p>Couldn&apos;t load your lounges. Check your connection, then try again.</p>
