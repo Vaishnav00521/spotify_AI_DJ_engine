@@ -1,0 +1,28 @@
+# EV-4 sentiment shift: docker compose exec -T backend python -m scripts.demo_chat_burst
+# Date: 2026-12-17 17:06 · Commit: f93361c (+ uncommitted scripts/demo_chat_burst.py) · live server, three seeded accounts, real WebSockets
+# 16 positive messages (one every 3 s), then 10 complaints (one every 1.5 s). The messages are in the script; they were written by the same assistant as the lexicon, so this shows the mechanism, not accuracy (see sentiment_eval.txt).
+
+  time  score  trend   (every ~4 s)
+   0.5s  0.92 +0.00  ############################.. n=1  warm
+   4.5s  0.92 +0.00  ############################.. n=2  warm
+   8.5s  0.93 +0.00  ############################.. n=3  warm
+  12.5s  0.92 +0.00  ############################.. n=5  warm
+  16.5s  0.80 +0.00  ########################...... n=6  warm
+  20.5s  0.80 +0.00  ########################...... n=7  warm
+  24.5s  0.84 +0.00  #########################..... n=9  warm
+  28.5s  0.85 +0.00  #########################..... n=10 warm
+  32.5s  0.86 +0.00  ##########################.... n=11 warm
+  36.5s  0.88 +0.00  ##########################.... n=13 warm
+  40.5s  0.81 -0.31  ########################...... n=14 warm
+  44.5s  0.81 -0.45  ########################...... n=15 warm
+  48.5s  0.82 -0.48  #########################..... n=16 warm
+  52.5s  0.67 -1.00  ####################.......... n=18 complaints
+  56.5s  0.53 -1.00  ################.............. n=21 complaints
+  60.5s  0.45 -1.00  ##############................ n=22 complaints
+  64.5s  0.37 -1.00  ###########................... n=24 complaints
+  68.5s  0.36 -1.00  ###########................... n=23 complaints
+
+highest score before the complaints: 0.93
+first broadcast below 0.5 (neutral): 8.4 s after the first complaint
+first broadcast below 0.4 (Mellow): 14.4 s after the first complaint
+AC-2.3 (visible change within one 60 s window): met

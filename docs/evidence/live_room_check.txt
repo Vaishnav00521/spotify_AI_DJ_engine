@@ -1,0 +1,25 @@
+# Live room check, 2026-12-17T07:34Z, commit 9e2dab2: scripts/live_room_check.py against the running server over real WebSockets (Docker on Windows, localhost)
+# Accounts: the seeded host/co-DJ/listener (host@, codj@, listener@example.com), one new lounge. Three clients, one machine: a best case for the network.
+PASS  every tab gets a snapshot first
+INFO  connect -> first snapshot: [85.0, 8.2, 7.8] ms
+PASS  snapshot arrives in under 2 s - max 85.0 ms
+INFO  people listed in each tab's own snapshot (joined in order): [1, 2, 3]
+PASS  each tab's snapshot lists everyone already here, itself included - [1, 2, 3]
+PASS  every tab is told there are 3 people - [3, 3, 3]
+PASS  start reaches every tab with the same stateVersion - {'host': 1, 'ava': 1, 'ben': 1}
+PASS  the seed track is playing, started by the server
+PASS  host adds t_2003
+PASS  host adds t_2022
+PASS  host adds t_2017
+PASS  all tabs show the same queue after adds - [('288f1a9e-2216-412b-871a-091208f320a6', 0), ('2d81aa10-b85d-479d-80f6-f43c72066786', 0), ('c6412159-3b76-4535-bc5f-7b25421f621e', 0)]
+PASS  a listener cannot promote (FORBIDDEN)
+PASS  concurrent votes converge: identical order and counts on every tab - [('c6412159-3b76-4535-bc5f-7b25421f621e', 2), ('2d81aa10-b85d-479d-80f6-f43c72066786', 1), ('288f1a9e-2216-412b-871a-091208f320a6', 0)]
+PASS  both votes counted, once each - {'c6412159-3b76-4535-bc5f-7b25421f621e': 2, '2d81aa10-b85d-479d-80f6-f43c72066786': 1, '288f1a9e-2216-412b-871a-091208f320a6': 0}
+PASS  most-voted entry is first
+PASS  voting again takes the vote back
+INFO  vote -> other tab, 30 votes: p50=2.0 ms  p95=3.1 ms  max=3.1 ms (localhost, Docker on Windows)
+PASS  p95 vote-to-broadcast is under 500 ms - 3.1 ms
+PASS  gateway health shows the room and 3 sockets - {'status': 'ok', 'activeRooms': 2, 'sockets': 3, 'lastTickAgeMs': 328, 'eventBufferDepth': 4, 'slowClosed': 0}
+PASS  ending closes every socket with 4410 - [4410, 4410, 4410]
+
+18/18 checks passed

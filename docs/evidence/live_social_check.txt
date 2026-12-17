@@ -1,0 +1,33 @@
+# Phase 3 live room check, re-run 2026-12-17T12:18Z after the Q&A scoring change (D-66), commit 8ba90ec (+ uncommitted qa.py change): docker compose exec -T backend python -m scripts.live_social_check
+# Real WebSockets and REST against the running server (Docker on Windows, localhost). Three tabs, one machine: a best case for the network.
+# Claude has no credit on this account (see llm_live_check.txt), so every DJ line and answer is a template (generator=template).
+PASS  the host can make Ava a Co-DJ
+PASS  chat send is acknowledged
+PASS  every tab receives the message, labelled positive - ['positive', 'positive', 'positive']
+INFO  send -> delivered to each tab: [0.8, 0.9, 0.9] ms
+PASS  chat reaches everyone in under 500 ms - max 0.9 ms
+PASS  a sentiment score above neutral is broadcast after positive chat - {'rollingScore': 0.8922, 'windowSeconds': 60, 'sampleSize': 1, 'trend': 0.0}
+PASS  a reaction is counted and broadcast
+PASS  an emoji outside the allow-list is refused - INVALID_PAYLOAD
+PASS  a listener cannot lock the lounge - FORBIDDEN
+PASS  a muted listener's chat is refused - MUTED
+PASS  unmuted, they can chat again
+PASS  the question is acknowledged
+PASS  everyone sees the answer, with at least one source note - confidence=partial sources=['evt_5543'] generator=template
+INFO  'Who won the football match last night?' -> confidence=no_data sources=[]
+PASS  a question with no word in common with any note gets a no-data answer, no sources - confidence=no_data
+PASS  two compatible challengers were accepted - accepted=['t_2003', 't_2016']; refusals seen=[]
+PASS  the AI DJ opened the vote once two challengers were in - battle=ea9bd215-3358-4347-b96b-57ca945dffac
+PASS  the broadcast tally matches the votes cast - {'t_2003': 2, 't_2016': 1}
+PASS  closing the vote names the majority track the winner in every tab - winner=t_2003 tallies={'t_2003': 2, 't_2016': 1}
+PASS  the winner is first in the queue - first=t_2003
+PASS  chat history is served newest first - 5 items
+INFO  summary: {'loungeId': 'lg_a08f15ae', 'status': 'ended', 'durationSeconds': 3, 'peakConcurrent': 3, 'battlesHeld': 1, 'aiQuestions': 3, 'tracksPlayed': 1, 'avgSentiment': 0.892, 'sentimentTimeline': [{'ts': 1797509899339, 'score': 0.892, 'sampleSize': 1}]}
+PASS  the session summary counts the questions, the battle and the people - questions=3 battles=1 peak=3
+PASS  an average mood is recorded - avg=0.892 points=1
+PASS  a participant can read the same summary (API.md: participant, host or admin) - 200
+PASS  someone not signed in is refused - 401
+PASS  every socket was closed with 4410 when the lounge ended - [4410, 4410, 4410]
+INFO  median chat delivery 0.9 ms
+
+24/24 checks passed
