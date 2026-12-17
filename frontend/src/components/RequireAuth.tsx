@@ -1,7 +1,10 @@
 import { useEffect } from "react";
-import { Navigate, Outlet, useLocation } from "react-router";
+import { Navigate, useLocation } from "react-router";
 
+import { PageTransition } from "../motion/PageTransition";
+import { Skeleton } from "../motion/Skeleton";
 import { useAuth } from "../state/auth";
+import { AppHeader } from "./AppHeader";
 
 export function safeDestination(from: unknown): string {
   if (typeof from !== "string") return "/";
@@ -16,9 +19,9 @@ export function PageSkeleton() {
       aria-label="Loading"
       className="mx-auto max-w-3xl space-y-4 px-5 py-12"
     >
-      <div className="h-9 w-56 animate-pulse rounded bg-raised" />
-      <div className="h-32 animate-pulse rounded-(--radius-panel) bg-surface" />
-      <div className="h-32 animate-pulse rounded-(--radius-panel) bg-surface" />
+      <Skeleton className="h-9 w-56 rounded" />
+      <Skeleton className="h-32 rounded-(--radius-panel)" />
+      <Skeleton className="h-32 rounded-(--radius-panel)" />
     </main>
   );
 }
@@ -37,5 +40,10 @@ export default function RequireAuth() {
     const from = `${location.pathname}${location.search}`;
     return <Navigate to="/login" replace state={{ from }} />;
   }
-  return <Outlet />;
+  return (
+    <>
+      <AppHeader />
+      <PageTransition />
+    </>
+  );
 }

@@ -109,6 +109,7 @@ describe("dashboard", () => {
       "POST /auth/logout": () => ({ status: 204 }),
     });
     renderAt("/");
+    await userEvent.click(await screen.findByRole("button", { name: /^Account:/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Sign out" }));
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
     expect(api.count("POST /auth/logout")).toBe(1);
