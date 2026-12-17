@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.v1 import admin, ai, auth, health, lounges, tracks, users
+from app.api.v1 import admin, ai, analytics, auth, health, lounges, recommendations, tracks, users
 
 ROUTERS: list[APIRouter] = [
     health.router,
@@ -10,4 +10,6 @@ ROUTERS: list[APIRouter] = [
     admin.router,
     lounges.router,
     ai.router,
+    analytics.router,
+    recommendations.router,
 ]

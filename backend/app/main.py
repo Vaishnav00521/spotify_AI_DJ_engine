@@ -23,6 +23,7 @@ from app.gateway.room_state import RoomRegistry
 from app.gateway.service import GatewayService
 from app.observability.logging import configure_logging, get_logger
 from app.persistence.batch_writer import BatchWriter
+from app.recommender.service import RecommenderService
 
 for _ext, _type in ((".ogg", "audio/ogg"), (".wav", "audio/wav"), (".mp3", "audio/mpeg")):
     mimetypes.add_type(_type, _ext)
@@ -45,12 +46,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not settings.llm_enabled:
             log.warning("llm_disabled", detail="ANTHROPIC_API_KEY not set; using template text")
         app.state.gateway.writer.start()
+        app.state.recommender.start()
         try:
             restored = await app.state.gateway.restore_live_rooms()
             log.info("rooms_restored", count=restored)
         except Exception:
             log.exception("room_restore_failed")
         yield
+        await app.state.recommender.stop()
         await app.state.gateway.shutdown()
         await engine.dispose()
         log.info("shutdown")
@@ -61,6 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.sessionmaker = create_sessionmaker(engine)
     app.state.limiters = Limiters(settings)
     sessionmaker = app.state.sessionmaker
+    app.state.recommender = RecommenderService(sessionmaker)
     api_key = settings.anthropic_api_key.get_secret_value() if settings.anthropic_api_key else None
     app.state.gateway = GatewayService(
         settings=settings,
