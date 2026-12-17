@@ -216,7 +216,7 @@ With `t_2001` (energy 0.78), sentiment 0.72 and `t_2003` (energy 0.72), the engi
 | 4.10 | Clean-clone test: follow only the README on a fresh checkout | System runs and the demo works |
 | 4.11 | Record the walkthrough (owner) | EV-1 to EV-4 |
 
-**Delivered (2026-12-17).** Backend 936 tests and frontend 489 pass (the 489 includes the motion upgrade phases M1 to M4, D-69; it was 275 before them, 263 before the admin track and audio upload forms, D-68, and the backend was 901 before those forms; 896 before the Q&A re-scoring, D-66). Evidence in `docs/evidence/`.
+**Delivered (2026-12-17).** Backend 936 tests and frontend 594 pass (the 594 includes the motion upgrade phases M1 to M5, D-69; it was 275 before them, 263 before the admin track and audio upload forms, D-68, and the backend was 901 before those forms; 896 before the Q&A re-scoring, D-66). Evidence in `docs/evidence/`.
 
 | Task | What exists |
 |---|---|
