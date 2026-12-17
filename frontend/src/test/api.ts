@@ -9,6 +9,7 @@ export interface RecordedCall {
   query: URLSearchParams;
   json: unknown;
   form: Record<string, string> | null;
+  multipart: FormData | null;
   headers: Headers;
 }
 
@@ -35,6 +36,7 @@ export function mockApi(routes: Record<string, Handler>) {
       query: url.searchParams,
       json: typeof body === "string" ? (JSON.parse(body) as unknown) : null,
       form: body instanceof URLSearchParams ? Object.fromEntries(body) : null,
+      multipart: body instanceof FormData ? body : null,
       headers: new Headers(init?.headers),
     };
     calls.push(call);

@@ -90,6 +90,26 @@ export const replaceAcousticProfile = (trackId: string, acoustic: Track["acousti
     json: acoustic,
   });
 
+export interface NewTrackInput {
+  title: string;
+  artist: string;
+  durationSeconds: number;
+  acoustic: Track["acoustic"];
+  artistBio: string;
+}
+
+export const createTrack = (input: NewTrackInput) =>
+  request<Track>("/admin/tracks", { method: "POST", json: input });
+
+export const uploadTrackAudio = (trackId: string, file: File) => {
+  const multipart = new FormData();
+  multipart.append("file", file);
+  return request<{ audioAssetUrl: string }>(`/admin/tracks/${encodeURIComponent(trackId)}/audio`, {
+    method: "POST",
+    multipart,
+  });
+};
+
 export interface TimelineInput {
   ts: number;
   type: "sample_credit" | "trivia" | "glossary" | "artist_bio";

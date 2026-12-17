@@ -28,6 +28,8 @@ let accessToken: string | null = null;
 type SessionListener = (session: AuthResponse | null) => void;
 const listeners = new Set<SessionListener>();
 
+export const mediaUrl = (path: string): string => new URL(path, API_URL).href;
+
 export function getAccessToken(): string | null {
   return accessToken;
 }
@@ -70,6 +72,7 @@ interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   json?: unknown;
   form?: Record<string, string>;
+  multipart?: FormData;
   auth?: boolean;
   signal?: AbortSignal;
 }
@@ -82,6 +85,8 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
     body = JSON.stringify(options.json);
   } else if (options.form) {
     body = new URLSearchParams(options.form);
+  } else if (options.multipart) {
+    body = options.multipart;
   }
   if (options.auth !== false && accessToken) headers.Authorization = `Bearer ${accessToken}`;
   try {

@@ -223,15 +223,16 @@ describe("admin", () => {
     expect(await screen.findByText("bpm must be greater than 0")).toBeInTheDocument();
     expect(screen.getByText(/'13B' is not a valid Camelot key/)).toBeInTheDocument();
     expect(screen.getByText("energy must be between 0.0 and 1.0")).toBeInTheDocument();
-    expect(screen.getByLabelText("BPM")).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByLabelText("Valence")).not.toHaveAttribute("aria-invalid");
+    const profile = screen.getByRole("form", { name: "Acoustic profile for Night Drive" });
+    expect(within(profile).getByLabelText("BPM")).toHaveAttribute("aria-invalid", "true");
+    expect(within(profile).getByLabelText("Valence")).not.toHaveAttribute("aria-invalid");
   });
 
   it("refuses a non-numeric tempo before asking the server", async () => {
     const api = mockApi(adminRoutes);
     renderAt("/admin");
     await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Track" }), "t_2001");
-    const bpm = screen.getByLabelText("BPM");
+    const bpm = within(screen.getByRole("form", { name: "Acoustic profile for Night Drive" })).getByLabelText("BPM");
     await userEvent.clear(bpm);
     await userEvent.type(bpm, "fast");
     await userEvent.click(screen.getByRole("button", { name: "Save profile" }));
@@ -268,6 +269,181 @@ describe("admin", () => {
     await userEvent.click(within(form).getByRole("button", { name: "Add note" }));
     expect(await within(form).findByText("The time must be a whole number of seconds from 0 to 214.")).toBeInTheDocument();
     expect(api.calls.some((c) => c.path.endsWith("/timeline"))).toBe(false);
+  });
+
+  const NEW_TRACK = {
+    trackId: "t_2062",
+    title: "Glass Harbour",
+    artist: "Nova Circuit",
+    durationSeconds: 128,
+    audioAssetUrl: null,
+    acoustic: { bpm: 126, camelotKey: "9B", energy: 0.7, valence: 0.6 },
+    artistBio: "A fictional duo.",
+  };
+
+  async function fillNewTrack(overrides: Record<string, string> = {}) {
+    const form = await screen.findByRole("form", { name: "New track" });
+    const values: Record<string, string> = {
+      Title: "Glass Harbour",
+      Artist: "Nova Circuit",
+      "Length (seconds)": "128",
+      BPM: "126",
+      "Camelot key": "9b",
+      Energy: "0.7",
+      Valence: "0.6",
+      "Artist bio (optional)": "A fictional duo.",
+      ...overrides,
+    };
+    for (const [label, value] of Object.entries(values)) {
+      const input = within(form).getByLabelText(label);
+      await userEvent.clear(input);
+      if (value) await userEvent.type(input, value);
+    }
+    return form;
+  }
+
+  it("creates a track, selects it, and says to add its audio", async () => {
+    const api = mockApi({
+      ...adminRoutes,
+      "POST /admin/tracks": () => ({ status: 201, json: NEW_TRACK }),
+    });
+    renderAt("/admin");
+    const form = await fillNewTrack();
+    await userEvent.click(within(form).getByRole("button", { name: "Create track" }));
+    expect(await within(form).findByText("Created Glass Harbour (t_2062). Add its audio below.")).toBeInTheDocument();
+    expect(api.calls.find((c) => c.method === "POST" && c.path === "/admin/tracks")?.json).toEqual({
+      title: "Glass Harbour",
+      artist: "Nova Circuit",
+      durationSeconds: 128,
+      acoustic: { bpm: 126, camelotKey: "9B", energy: 0.7, valence: 0.6 },
+      artistBio: "A fictional duo.",
+    });
+    expect(screen.getByRole("combobox", { name: "Track" })).toHaveValue("t_2062");
+    expect(screen.getByRole("form", { name: "Audio for Glass Harbour" })).toBeInTheDocument();
+    expect(within(form).getByLabelText("Title")).toHaveValue("");
+  });
+
+  it("shows each refused field's own reason beside it when creating a track", async () => {
+    mockApi({
+      ...adminRoutes,
+      "POST /admin/tracks": () =>
+        apiError(422, "VALIDATION_ERROR", "Some fields are invalid.", {
+          title: "title must be 1 to 120 characters",
+          "acoustic.bpm": "bpm must be greater than 0",
+          "acoustic.camelotKey": "'13B' is not a valid Camelot key. Use 1A-12A or 1B-12B",
+        }),
+    });
+    renderAt("/admin");
+    const form = await fillNewTrack({ Title: "x", BPM: "1", "Camelot key": "13b" });
+    await userEvent.click(within(form).getByRole("button", { name: "Create track" }));
+    expect(await within(form).findByText("title must be 1 to 120 characters")).toBeInTheDocument();
+    expect(within(form).getByText("bpm must be greater than 0")).toBeInTheDocument();
+    expect(within(form).getByText(/'13B' is not a valid Camelot key/)).toBeInTheDocument();
+    expect(within(form).getByLabelText("BPM")).toHaveAttribute("aria-invalid", "true");
+    expect(within(form).getByLabelText("Energy")).not.toHaveAttribute("aria-invalid");
+    expect(within(form).getByLabelText("Title")).toHaveValue("x");
+  });
+
+  it.each([
+    ["a length that is not a whole number", { "Length (seconds)": "12.5" }, "Enter the length as a whole number of seconds."],
+    ["a missing length", { "Length (seconds)": "" }, "Enter the length as a whole number of seconds."],
+    ["a tempo that is not a number", { BPM: "fast" }, "Tempo, energy and valence must be numbers."],
+    ["a missing energy", { Energy: "" }, "Tempo, energy and valence must be numbers."],
+  ])("refuses %s before asking the server", async (_name, overrides, text) => {
+    const api = mockApi(adminRoutes);
+    renderAt("/admin");
+    const form = await fillNewTrack(overrides);
+    await userEvent.click(within(form).getByRole("button", { name: "Create track" }));
+    expect(await within(form).findByText(text)).toBeInTheDocument();
+    expect(api.calls.some((c) => c.path.startsWith("/admin"))).toBe(false);
+  });
+
+  const clip = (name = "clip.ogg") => new File([new Uint8Array([79, 103, 103, 83])], name, { type: "audio/ogg" });
+
+  async function openAudioForm() {
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Track" }), "t_2001");
+    return screen.getByRole("form", { name: "Audio for Night Drive" });
+  }
+
+  it("starts with no audio, uploads a file, and then shows the audio it now has", async () => {
+    const api = mockApi({
+      ...adminRoutes,
+      "POST /admin/tracks/t_2001/audio": () => ({ json: { audioAssetUrl: "/media/tracks/t_2001.ogg" } }),
+    });
+    renderAt("/admin");
+    const form = await openAudioForm();
+    expect(within(form).getByText("No audio yet.")).toBeInTheDocument();
+    await userEvent.upload(within(form).getByLabelText("Audio file"), clip());
+    await userEvent.click(within(form).getByRole("button", { name: "Upload audio" }));
+    expect(await within(form).findByText("Audio saved.")).toBeInTheDocument();
+    expect(within(form).getByText("Current audio: /media/tracks/t_2001.ogg")).toBeInTheDocument();
+    const sent = api.calls.find((c) => c.path === "/admin/tracks/t_2001/audio");
+    expect(sent?.method).toBe("POST");
+    const file = sent?.multipart?.get("file");
+    expect(file).toBeInstanceOf(File);
+    expect((file as File).name).toBe("clip.ogg");
+    expect(sent?.headers.get("Content-Type")).toBeNull();
+    expect(sent?.headers.get("Authorization")).toMatch(/^Bearer /);
+  });
+
+  it("asks for a file before it sends anything", async () => {
+    const api = mockApi(adminRoutes);
+    renderAt("/admin");
+    const form = await openAudioForm();
+    await userEvent.click(within(form).getByRole("button", { name: "Upload audio" }));
+    expect(await within(form).findByText("Choose an audio file first.")).toBeInTheDocument();
+    expect(api.calls.some((c) => c.path.startsWith("/admin"))).toBe(false);
+  });
+
+  it("refuses a file over 25 MB without sending it", async () => {
+    const api = mockApi(adminRoutes);
+    renderAt("/admin");
+    const form = await openAudioForm();
+    const big = clip("big.wav");
+    Object.defineProperty(big, "size", { value: 25 * 1024 * 1024 + 1 });
+    await userEvent.upload(within(form).getByLabelText("Audio file"), big);
+    await userEvent.click(within(form).getByRole("button", { name: "Upload audio" }));
+    expect(await within(form).findByText("That file is over 25 MB.")).toBeInTheDocument();
+    expect(api.calls.some((c) => c.path.startsWith("/admin"))).toBe(false);
+  });
+
+  it("shows the server's reason beside the file when it is not audio", async () => {
+    mockApi({
+      ...adminRoutes,
+      "POST /admin/tracks/t_2001/audio": () =>
+        apiError(422, "VALIDATION_ERROR", "That isn't a supported audio file.", { file: "Use a WAV, OGG or MP3 file." }),
+    });
+    renderAt("/admin");
+    const form = await openAudioForm();
+    await userEvent.upload(within(form).getByLabelText("Audio file"), clip("not-really.ogg"));
+    await userEvent.click(within(form).getByRole("button", { name: "Upload audio" }));
+    expect(await within(form).findByText("Use a WAV, OGG or MP3 file.")).toBeInTheDocument();
+    expect(within(form).getByLabelText("Audio file")).toHaveAttribute("aria-invalid", "true");
+    expect(within(form).queryByText("Audio saved.")).not.toBeInTheDocument();
+  });
+
+  it("reports a server refusal for a file that is too large", async () => {
+    mockApi({
+      ...adminRoutes,
+      "POST /admin/tracks/t_2001/audio": () => apiError(413, "FILE_TOO_LARGE", "Audio files can be up to 25 MB."),
+    });
+    renderAt("/admin");
+    const form = await openAudioForm();
+    await userEvent.upload(within(form).getByLabelText("Audio file"), clip());
+    await userEvent.click(within(form).getByRole("button", { name: "Upload audio" }));
+    expect(await within(form).findByText("Audio files can be up to 25 MB.")).toBeInTheDocument();
+  });
+
+  it("offers a player for audio the track already has", async () => {
+    mockApi({
+      ...HEALTH,
+      ...signedIn("admin"),
+      "GET /tracks": () => ({ json: { items: [{ ...TRACKS.items[0], audioAssetUrl: "/media/tracks/t_2001.ogg" }], nextCursor: null } }),
+    });
+    renderAt("/admin");
+    const form = await openAudioForm();
+    expect(within(form).getByText("Current audio: /media/tracks/t_2001.ogg")).toBeInTheDocument();
+    expect(form.querySelector("audio")?.getAttribute("src")).toMatch(/\/media\/tracks\/t_2001\.ogg$/);
   });
 
   it("starts a retrain, and reports one already running", async () => {
