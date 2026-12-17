@@ -1,5 +1,10 @@
 import { Link, Route, Routes } from "react-router";
 
+import RequireAuth from "./components/RequireAuth";
+import { LoginPage, RegisterPage } from "./pages/AuthPages";
+import DashboardPage from "./pages/DashboardPage";
+import JoinPage from "./pages/JoinPage";
+
 function NotFound() {
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-4 px-5">
@@ -14,6 +19,12 @@ function NotFound() {
 export default function App() {
   return (
     <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route element={<RequireAuth />}>
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="/join/:code" element={<JoinPage />} />
+      </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
