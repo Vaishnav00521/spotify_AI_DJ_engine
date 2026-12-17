@@ -1,0 +1,285 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import App from "../App";
+import { formatDuration } from "./AnalyticsPage";
+import { apiError, emptyDashboard, mockApi, resetAuth, session, USER } from "../test/api";
+
+const HEALTH = { "GET /health": () => ({ json: { status: "ok", db: "ok" } }) };
+const signedIn = (role = "listener") => ({ "POST /auth/refresh": () => ({ json: session({ user: { ...USER, role } }) }) });
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => resetAuth());
+
+const TASTE = {
+  sampleSize: 20,
+  bpmRange: { min: 118, median: 124, max: 132 },
+  topKeys: [{ camelotKey: "8A", share: 0.5 }, { camelotKey: "9A", share: 0.3 }],
+  avgEnergy: 0.79,
+  avgValence: 0.61,
+};
+const RECS = {
+  modelVersion: "m1",
+  strategy: "hybrid",
+  items: [
+    { trackId: "t_2007", title: "Neon Tide", artist: "Lumen Park", score: 0.9, reason: { type: "similar_to", text: "Similar to Night Drive, which you liked." } },
+    { trackId: "t_2009", title: "Slow Orbit", artist: "Pale Harbour", score: 0.7, reason: { type: "popular", text: "Popular with listeners like you." } },
+  ],
+};
+
+describe("dashboard: taste and suggestions", () => {
+  it("shows the taste profile and each suggestion with its reason", async () => {
+    const api = mockApi({
+      ...HEALTH, ...signedIn(),
+      "GET /users/me/dashboard": () => ({ json: { ...emptyDashboard, tasteProfile: TASTE } }),
+      "GET /recommendations/me": () => ({ json: RECS }),
+    });
+    renderAt("/");
+    expect(await screen.findByText("118 to 132 BPM")).toBeInTheDocument();
+    expect(screen.getByText("8A, 9A")).toBeInTheDocument();
+    expect(screen.getByText("0.79")).toBeInTheDocument();
+    expect(await screen.findByText("Neon Tide")).toBeInTheDocument();
+    expect(screen.getByText("Similar to Night Drive, which you liked.")).toBeInTheDocument();
+    expect(api.calls.find((c) => c.path === "/recommendations/me")?.query.get("limit")).toBe("6");
+  });
+
+  it("explains an empty profile and still works when suggestions fail", async () => {
+    mockApi({
+      ...HEALTH, ...signedIn(),
+      "GET /users/me/dashboard": () => ({ json: emptyDashboard }),
+      "GET /recommendations/me": () => apiError(500, "INTERNAL", "boom"),
+    });
+    renderAt("/");
+    expect(await screen.findByText(/Listen to a few tracks/)).toBeInTheDocument();
+    expect(await screen.findByText("Suggestions aren't available right now.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create lounge" })).toBeInTheDocument();
+  });
+
+  it("links every past lounge to its summary", async () => {
+    mockApi({
+      ...HEALTH, ...signedIn(),
+      "GET /users/me/dashboard": () => ({
+        json: {
+          ...emptyDashboard,
+          pastLounges: [
+            { loungeId: "lg_a", vibeProfile: "Hosted", endedAt: "2026-12-01T10:00:00Z", loungeRole: "host" },
+            { loungeId: "lg_b", vibeProfile: "Joined", endedAt: "2026-12-02T10:00:00Z", loungeRole: "listener" },
+          ],
+        },
+      }),
+      "GET /recommendations/me": () => ({ json: { ...RECS, items: [] } }),
+    });
+    renderAt("/");
+    expect(await screen.findByText("Hosted")).toBeInTheDocument();
+    const links = screen.getAllByRole("link", { name: "Summary" });
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/lounges/lg_a/analytics", "/lounges/lg_b/analytics"]);
+  });
+
+  it("shows the admin link only to admins", async () => {
+    mockApi({
+      ...HEALTH, ...signedIn("admin"),
+      "GET /users/me/dashboard": () => ({ json: emptyDashboard }),
+      "GET /recommendations/me": () => ({ json: { ...RECS, items: [] } }),
+    });
+    renderAt("/");
+    expect(await screen.findByRole("link", { name: "Admin tools" })).toHaveAttribute("href", "/admin");
+  });
+});
+
+describe("session summary", () => {
+  const SUMMARY = {
+    loungeId: "lg_a", status: "ended", durationSeconds: 3725, peakConcurrent: 6, battlesHeld: 2, aiQuestions: 3, tracksPlayed: 9,
+    avgSentiment: 0.64,
+    sentimentTimeline: [
+      { ts: 1_000_000, score: 0.5, sampleSize: 2 },
+      { ts: 1_060_000, score: 0.7, sampleSize: 5 },
+      { ts: 1_120_000, score: 0.8, sampleSize: 6 },
+    ],
+  };
+
+  it("shows each figure with a label", async () => {
+    mockApi({ ...HEALTH, ...signedIn(), "GET /analytics/lounges/lg_a": () => ({ json: SUMMARY }) });
+    renderAt("/lounges/lg_a/analytics");
+    expect(await screen.findByRole("heading", { name: "Session summary" })).toBeInTheDocument();
+    const figure = (label: string) => screen.getByText(label).closest("div");
+    expect(figure("Duration")).toHaveTextContent("1 h 2 min");
+    expect(figure("Peak listeners")).toHaveTextContent("6");
+    expect(figure("Tracks played")).toHaveTextContent("9");
+    expect(figure("Battles held")).toHaveTextContent("2");
+    expect(figure("Questions for the DJ")).toHaveTextContent("3");
+    expect(figure("Average mood")).toHaveTextContent("64 / 100");
+  });
+
+  it("describes the mood chart in words and offers the same readings as a table", async () => {
+    mockApi({ ...HEALTH, ...signedIn(), "GET /analytics/lounges/lg_a": () => ({ json: SUMMARY }) });
+    renderAt("/lounges/lg_a/analytics");
+    expect(await screen.findByRole("img", { name: /3 readings, from 50 to 80 out of 100/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByText("Show the readings as a table"));
+    const table = screen.getByRole("table", { name: "Room mood readings" });
+    const rows = within(table).getAllByRole("row");
+    expect(rows).toHaveLength(4);
+    expect(rows[2]).toHaveTextContent("1.0");
+    expect(rows[2]).toHaveTextContent("70");
+  });
+
+  it("says so when no mood was recorded", async () => {
+    mockApi({ ...HEALTH, ...signedIn(), "GET /analytics/lounges/lg_a": () => ({ json: { ...SUMMARY, avgSentiment: null, sentimentTimeline: [] } }) });
+    renderAt("/lounges/lg_a/analytics");
+    expect(await screen.findByText("No chat mood was recorded for this lounge.")).toBeInTheDocument();
+    expect(screen.getByText("No data")).toBeInTheDocument();
+  });
+
+  it("explains a refusal and can try again", async () => {
+    let calls = 0;
+    mockApi({
+      ...HEALTH, ...signedIn(),
+      "GET /analytics/lounges/lg_a": () => (++calls === 1 ? apiError(403, "FORBIDDEN", "no") : { json: SUMMARY }),
+    });
+    renderAt("/lounges/lg_a/analytics");
+    expect(await screen.findByRole("alert")).toHaveTextContent("You can only see the summary of a lounge you were in.");
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Peak listeners")).toBeInTheDocument();
+  });
+
+  it.each([
+    [0, "0 s"],
+    [45, "45 s"],
+    [125, "2 min 5 s"],
+    [3725, "1 h 2 min"],
+  ])("formats %i seconds as %s", (seconds, text) => {
+    expect(formatDuration(seconds)).toBe(text);
+  });
+});
+
+describe("admin", () => {
+  const TRACKS = {
+    items: [
+      { trackId: "t_2001", title: "Night Drive", artist: "Neon Harbor", durationSeconds: 214, audioAssetUrl: null, acoustic: { bpm: 124, camelotKey: "8A", energy: 0.78, valence: 0.65 } },
+    ],
+    nextCursor: null,
+  };
+  const adminRoutes = { ...HEALTH, ...signedIn("admin"), "GET /tracks": () => ({ json: TRACKS }) };
+
+  it("is closed to everyone else, and makes no admin request", async () => {
+    const api = mockApi({ ...HEALTH, ...signedIn("listener") });
+    renderAt("/admin");
+    expect(await screen.findByRole("alert")).toHaveTextContent("You don't have access to this page.");
+    expect(api.calls.some((c) => c.path.startsWith("/tracks"))).toBe(false);
+  });
+
+  it("saves a new acoustic profile and shows the figures that came back", async () => {
+    const api = mockApi({
+      ...adminRoutes,
+      "PUT /admin/tracks/t_2001/acoustic-profile": (call) => ({ json: call.json }),
+    });
+    renderAt("/admin");
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Track" }), "t_2001");
+    const form = screen.getByRole("form", { name: "Acoustic profile for Night Drive" });
+    const bpm = within(form).getByLabelText("BPM");
+    await userEvent.clear(bpm);
+    await userEvent.type(bpm, "126");
+    const key = within(form).getByLabelText("Camelot key");
+    await userEvent.clear(key);
+    await userEvent.type(key, "9a");
+    await userEvent.click(within(form).getByRole("button", { name: "Save profile" }));
+    expect(await within(form).findByText("Saved.")).toBeInTheDocument();
+    expect(api.calls.find((c) => c.method === "PUT")?.json).toEqual({ bpm: 126, camelotKey: "9A", energy: 0.78, valence: 0.65 });
+    expect(screen.getByText(/126 BPM · 9A/)).toBeInTheDocument();
+  });
+
+  it("shows the server's refusal for a bad profile", async () => {
+    mockApi({
+      ...adminRoutes,
+      "PUT /admin/tracks/t_2001/acoustic-profile": () => apiError(422, "VALIDATION_ERROR", "BPM must be between 40 and 220."),
+    });
+    renderAt("/admin");
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Track" }), "t_2001");
+    await userEvent.click(screen.getByRole("button", { name: "Save profile" }));
+    expect(await screen.findByText("BPM must be between 40 and 220.")).toBeInTheDocument();
+  });
+
+  it("shows each refused field's own reason beside it", async () => {
+    mockApi({
+      ...adminRoutes,
+      "PUT /admin/tracks/t_2001/acoustic-profile": () =>
+        apiError(422, "VALIDATION_ERROR", "Some fields are invalid.", {
+          bpm: "bpm must be greater than 0",
+          camelotKey: "'13B' is not a valid Camelot key. Use 1A-12A or 1B-12B",
+          energy: "energy must be between 0.0 and 1.0",
+        }),
+    });
+    renderAt("/admin");
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Track" }), "t_2001");
+    await userEvent.click(screen.getByRole("button", { name: "Save profile" }));
+    expect(await screen.findByText("bpm must be greater than 0")).toBeInTheDocument();
+    expect(screen.getByText(/'13B' is not a valid Camelot key/)).toBeInTheDocument();
+    expect(screen.getByText("energy must be between 0.0 and 1.0")).toBeInTheDocument();
+    expect(screen.getByLabelText("BPM")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Valence")).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("refuses a non-numeric tempo before asking the server", async () => {
+    const api = mockApi(adminRoutes);
+    renderAt("/admin");
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Track" }), "t_2001");
+    const bpm = screen.getByLabelText("BPM");
+    await userEvent.clear(bpm);
+    await userEvent.type(bpm, "fast");
+    await userEvent.click(screen.getByRole("button", { name: "Save profile" }));
+    expect(await screen.findByText("Tempo, energy and valence must be numbers.")).toBeInTheDocument();
+    expect(api.calls.some((c) => c.method === "PUT")).toBe(false);
+  });
+
+  it("adds a timeline note", async () => {
+    const api = mockApi({
+      ...adminRoutes,
+      "POST /admin/tracks/t_2001/timeline": (call) => ({ status: 201, json: { id: "e1", ...(call.json as object) } }),
+    });
+    renderAt("/admin");
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Track" }), "t_2001");
+    const form = screen.getByRole("form", { name: "Add a note to Night Drive" });
+    await userEvent.clear(within(form).getByLabelText("At (seconds)"));
+    await userEvent.type(within(form).getByLabelText("At (seconds)"), "42");
+    await userEvent.selectOptions(within(form).getByLabelText("Type"), "sample_credit");
+    await userEvent.type(within(form).getByLabelText("Note"), "Samples a choir loop.");
+    await userEvent.click(within(form).getByRole("button", { name: "Add note" }));
+    expect(await within(form).findByText("Note added.")).toBeInTheDocument();
+    expect(api.calls.find((c) => c.method === "POST" && c.path.endsWith("/timeline"))?.json).toEqual({ ts: 42, type: "sample_credit", text: "Samples a choir loop." });
+    expect(within(form).getByLabelText("Note")).toHaveValue("");
+  });
+
+  it("refuses a note time past the end of the track", async () => {
+    const api = mockApi(adminRoutes);
+    renderAt("/admin");
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Track" }), "t_2001");
+    const form = screen.getByRole("form", { name: "Add a note to Night Drive" });
+    await userEvent.clear(within(form).getByLabelText("At (seconds)"));
+    await userEvent.type(within(form).getByLabelText("At (seconds)"), "999");
+    await userEvent.type(within(form).getByLabelText("Note"), "x");
+    await userEvent.click(within(form).getByRole("button", { name: "Add note" }));
+    expect(await within(form).findByText("The time must be a whole number of seconds from 0 to 214.")).toBeInTheDocument();
+    expect(api.calls.some((c) => c.path.endsWith("/timeline"))).toBe(false);
+  });
+
+  it("starts a retrain, and reports one already running", async () => {
+    let n = 0;
+    mockApi({
+      ...adminRoutes,
+      "POST /admin/recommender/retrain": () => ({ status: 202, json: { status: ++n === 1 ? "started" : "already_running" } }),
+    });
+    renderAt("/admin");
+    await userEvent.click(await screen.findByRole("button", { name: "Retrain now" }));
+    expect(await screen.findByText(/Retraining started/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Retrain now" }));
+    await waitFor(() => expect(screen.getByText("A retrain is already running.")).toBeInTheDocument());
+  });
+});
