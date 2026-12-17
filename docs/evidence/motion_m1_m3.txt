@@ -1,0 +1,44 @@
+# Motion upgrade, phases M1 to M3: checks and browser measurements
+# Date: 2026-12-17 22:24 · Commit: e688991 (+ uncommitted motion work, see docs/MOTION_PLAN.md) · Windows 11, Docker dev stack, headless Chrome with software rendering (no GPU)
+# Baseline before this work: main JS 373.59 kB (121.22 kB gzip), CSS 26.13 kB (9.31 kB gzip), 275 frontend tests.
+# Frame rates below come from a software-rendered headless Chrome. A machine with a GPU is expected to do at least as well, but that has not been measured.
+
+$ npx tsc --noEmit
+(no output above means no errors)
+
+$ npx vitest run
+ Test Files  28 passed (28)
+      Tests  460 passed (460)
+
+$ npm run build (sizes after the motion foundation, sign-in scene and app shell)
+dist/assets/index-D5wS4RfF.css                                     46.33 kB │ gzip:  13.36 kB
+dist/assets/features-C3cN9H7z.js                                    0.33 kB │ gzip:   0.23 kB
+dist/assets/drag-measure-ByZusTvm.js                                1.32 kB │ gzip:   0.73 kB
+dist/assets/drag-CZGPlE2G.js                                       13.64 kB │ gzip:   4.77 kB
+dist/assets/MeasureLayout-CHnQJ0_c.js                              36.85 kB │ gzip:  11.71 kB
+dist/assets/index-Co7Dsh25.js                                     438.35 kB │ gzip: 141.53 kB
+✓ built in 623ms
+
+## Browser run: scenEvidence (headless Chrome 1280x800, software rendering, dev server)
+sign-in page, full: avg 60.0 fps, median 16.7 ms, p95 16.7 ms, frames 150
+canvas still mounted after measuring: true | motion: full
+reduced -> data-motion reduced | canvas: false | running animations: 0
+off -> data-motion off | canvas: false | running animations: 0
+phone, full: scrollWidth>innerWidth: false | avg 60.0 fps, median 16.7 ms, p95 16.7 ms, frames 120
+keyboard focus is on: current-password | outline: solid 2px
+flash element seen: true
+signed in -> / | h1 focused: H1
+dashboard, full: avg 60.0 fps, median 16.7 ms, p95 16.8 ms, frames 150
+after choosing Reduced in the menu: data-motion reduced | stored reduced | canvas: false
+problems: []
+
+## Browser run: screen sizes (sign-in page; waits for the form to render before measuring)
+1280x800: scrollHeight 800 fits | horizontal overflow: false | preview visible: true
+1440x900: scrollHeight 900 fits | horizontal overflow: false | preview visible: true
+1920x1080: scrollHeight 1080 fits | horizontal overflow: false | preview visible: true
+1366x768: scrollHeight 768 fits | horizontal overflow: false | preview visible: true
+1280x720: scrollHeight 720 fits | horizontal overflow: false | preview visible: false
+1024x768: scrollHeight 768 fits | horizontal overflow: false | preview visible: true
+768x1024: scrollHeight 1024 fits | horizontal overflow: false | preview visible: false
+375x812: scrollHeight 812 fits | horizontal overflow: false | preview visible: false
+320x568: scrollHeight 650 scrolls by 82 | horizontal overflow: false | preview visible: false

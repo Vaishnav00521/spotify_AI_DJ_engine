@@ -70,7 +70,12 @@ Self-hosted through `@fontsource-variable/*`, so the app makes no third-party fo
 - Spacing in 4 px steps. Panels: 20 px padding, 16 px gaps.
 - Radius: 6 px for controls, 12 px for panels. No pill-shaped panels.
 - Elevation through surface colour, not shadows.
-- Motion: 120 ms for controls, 280 ms for queue reordering. Under `prefers-reduced-motion`, reordering is instant and the equaliser is static.
+- Motion: 90 ms for press feedback, 120 ms for controls, 280 ms for panels and queue reordering, 520 ms for page changes, 900 ms for the one-off sign-in entrance. Easing `cubic-bezier(0.22, 1, 0.36, 1)` for arrivals. These are the tokens in `frontend/src/motion/tokens.ts`; use them, do not invent new durations.
+- Motion levels: **Full**, **Reduced**, **Off**, chosen in the account menu, or **Auto** (the default), which follows `prefers-reduced-motion`. Reduced removes every loop, pointer effect, particle and canvas layer and keeps 120 ms fades; Off makes every state instant. The level is on `<html data-motion>`, and the test suite runs in Off.
+- Backgrounds are a stack: base colour, slow aurora blobs (at most 18% opacity), an optional canvas field, grain and vignette. Each page picks a variant (`frontend/src/motion/variants.ts`). Text on a background must keep 4.5:1; `motion/contrast.test.ts` checks the brightest area every variant can produce.
+- Animate only `transform` and `opacity`; per-frame work never goes through React state; never use `backdrop-filter` over an animating layer (it cost about a third of the frame rate when measured, D-69).
+- A background may follow the music only through the beat clock (`motion/beat.ts`): the playing track's BPM, energy and valence and the synced position. It never analyses the audio and never touches the audio element or the sync code.
+- Flash limit: nothing pulses more than three times a second; above 160 BPM the pulse runs at half rate.
 
 ---
 
