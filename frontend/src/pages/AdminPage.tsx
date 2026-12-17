@@ -1,8 +1,16 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
-import { addTimelineEntry, listTracks, replaceAcousticProfile, retrainRecommender, type TimelineInput } from "../api/endpoints";
-import { ApiError } from "../api/http";
+import {
+  addTimelineEntry,
+  createTrack,
+  listTracks,
+  replaceAcousticProfile,
+  retrainRecommender,
+  uploadTrackAudio,
+  type TimelineInput,
+} from "../api/endpoints";
+import { ApiError, mediaUrl } from "../api/http";
 import type { Track } from "../api/types";
 import { buttonPrimary, buttonSecondary, Field } from "../components/Field";
 import { useAuth } from "../state/auth";
@@ -14,6 +22,8 @@ const TYPE_LABEL: Record<TimelineInput["type"], string> = {
   glossary: "Glossary",
   artist_bio: "Artist bio",
 };
+
+const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 
 function say(error: unknown, fallback: string): string {
   return error instanceof ApiError ? error.message : fallback;
@@ -54,6 +64,139 @@ function AcousticForm({ track, onSaved }: { track: Track; onSaved: (t: Track) =>
       <Field label="Valence" inputMode="decimal" value={valence} onChange={(e) => setValence(e.target.value)} hint="0 to 1" error={fieldErrors.valence} />
       <div className="col-span-full flex flex-wrap items-center gap-3">
         <button type="submit" className={buttonPrimary}>Save profile</button>
+        {message && <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-sm text-cyan" : "text-sm text-coral"}>{message.text}</p>}
+      </div>
+    </form>
+  );
+}
+
+function NewTrackForm({ onCreated }: { onCreated: (track: Track) => void }) {
+  const blank = { title: "", artist: "", duration: "", bpm: "", key: "", energy: "", valence: "", bio: "" };
+  const [values, setValues] = useState(blank);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const set = (name: keyof typeof blank) => (e: { target: { value: string } }) =>
+    setValues((v) => ({ ...v, [name]: e.target.value }));
+
+  async function create(event: FormEvent) {
+    event.preventDefault();
+    setMessage(null);
+    setFieldErrors({});
+    const durationSeconds = Number(values.duration);
+    const acoustic = {
+      bpm: Number(values.bpm),
+      camelotKey: values.key.trim().toUpperCase(),
+      energy: Number(values.energy),
+      valence: Number(values.valence),
+    };
+    if (!values.duration.trim() || !Number.isInteger(durationSeconds)) {
+      setFieldErrors({ durationSeconds: "Enter the length as a whole number of seconds." });
+      return;
+    }
+    if ([values.bpm, values.energy, values.valence].some((v) => !v.trim()) || [acoustic.bpm, acoustic.energy, acoustic.valence].some((n) => !Number.isFinite(n))) {
+      setMessage({ ok: false, text: "Tempo, energy and valence must be numbers." });
+      return;
+    }
+    setBusy(true);
+    try {
+      const track = await createTrack({
+        title: values.title.trim(),
+        artist: values.artist.trim(),
+        durationSeconds,
+        acoustic,
+        artistBio: values.bio.trim(),
+      });
+      onCreated(track);
+      setValues(blank);
+      setMessage({ ok: true, text: `Created ${track.title} (${track.trackId}). Add its audio below.` });
+    } catch (error) {
+      if (error instanceof ApiError) setFieldErrors(error.fields);
+      setMessage({ ok: false, text: say(error, "Couldn't create the track. Try again.") });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={(e) => void create(e)} noValidate className="grid grid-cols-2 gap-3 sm:grid-cols-5" aria-label="New track">
+      <div className="col-span-2 sm:col-span-3">
+        <Field label="Title" value={values.title} onChange={set("title")} maxLength={120} error={fieldErrors.title} />
+      </div>
+      <div className="col-span-2">
+        <Field label="Artist" value={values.artist} onChange={set("artist")} maxLength={120} error={fieldErrors.artist} />
+      </div>
+      <Field label="Length (seconds)" inputMode="numeric" value={values.duration} onChange={set("duration")} hint="1 to 3600" error={fieldErrors.durationSeconds} />
+      <Field label="BPM" inputMode="decimal" value={values.bpm} onChange={set("bpm")} error={fieldErrors["acoustic.bpm"]} />
+      <Field label="Camelot key" value={values.key} onChange={set("key")} hint="1A to 12B" error={fieldErrors["acoustic.camelotKey"]} />
+      <Field label="Energy" inputMode="decimal" value={values.energy} onChange={set("energy")} hint="0 to 1" error={fieldErrors["acoustic.energy"]} />
+      <Field label="Valence" inputMode="decimal" value={values.valence} onChange={set("valence")} hint="0 to 1" error={fieldErrors["acoustic.valence"]} />
+      <div className="col-span-full">
+        <Field label="Artist bio (optional)" value={values.bio} onChange={set("bio")} maxLength={1000} error={fieldErrors.artistBio} />
+      </div>
+      <div className="col-span-full flex flex-wrap items-center gap-3">
+        <button type="submit" className={buttonPrimary} disabled={busy}>Create track</button>
+        {message && <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-sm text-cyan" : "text-sm text-coral"}>{message.text}</p>}
+      </div>
+    </form>
+  );
+}
+
+function AudioForm({ track, onUploaded }: { track: Track; onUploaded: (url: string) => void }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [round, setRound] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [fileError, setFileError] = useState<string | undefined>();
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function upload(event: FormEvent) {
+    event.preventDefault();
+    setMessage(null);
+    setFileError(undefined);
+    if (!file) {
+      setFileError("Choose an audio file first.");
+      return;
+    }
+    if (file.size > MAX_AUDIO_BYTES) {
+      setFileError("That file is over 25 MB.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const saved = await uploadTrackAudio(track.trackId, file);
+      onUploaded(saved.audioAssetUrl);
+      setFile(null);
+      setRound((n) => n + 1);
+      setMessage({ ok: true, text: "Audio saved." });
+    } catch (error) {
+      if (error instanceof ApiError && error.fields.file) setFileError(error.fields.file);
+      setMessage({ ok: false, text: say(error, "Couldn't upload the audio. Try again.") });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={(e) => void upload(e)} noValidate className="space-y-3" aria-label={`Audio for ${track.title}`}>
+      {track.audioAssetUrl ? (
+        <div className="space-y-2">
+          <p className="text-sm text-muted">Current audio: {track.audioAssetUrl}</p>
+          <audio controls preload="none" src={mediaUrl(track.audioAssetUrl)} className="w-full" />
+        </div>
+      ) : (
+        <p className="text-sm text-muted">No audio yet.</p>
+      )}
+      <Field
+        key={round}
+        label="Audio file"
+        type="file"
+        accept=".ogg,.wav,.mp3,audio/ogg,audio/wav,audio/mpeg"
+        hint="WAV, OGG or MP3, up to 25 MB. A new file replaces the current one."
+        error={fileError}
+        onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" className={buttonSecondary} disabled={busy}>Upload audio</button>
         {message && <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-sm text-cyan" : "text-sm text-coral"}>{message.text}</p>}
       </div>
     </form>
@@ -158,6 +301,16 @@ export default function AdminPage() {
       <Link to="/" className="text-sm text-violet underline">← Dashboard</Link>
       <h1 className="font-display text-3xl font-semibold tracking-tight">Admin</h1>
 
+      <section aria-labelledby="new-heading" className="space-y-4 rounded-(--radius-panel) bg-surface p-5">
+        <h2 id="new-heading" className="text-sm font-medium text-muted">New track</h2>
+        <NewTrackForm
+          onCreated={(created) => {
+            setTracks((list) => [...(list ?? []).filter((t) => t.trackId !== created.trackId), created]);
+            setSelected(created.trackId);
+          }}
+        />
+      </section>
+
       <section aria-labelledby="tracks-heading" className="space-y-4 rounded-(--radius-panel) bg-surface p-5">
         <h2 id="tracks-heading" className="text-sm font-medium text-muted">Tracks</h2>
         {failed && <p role="alert" className="text-coral">Couldn&apos;t load the tracks.</p>}
@@ -186,6 +339,11 @@ export default function AdminPage() {
                   {track.acoustic.bpm} BPM · {track.acoustic.camelotKey} · energy {track.acoustic.energy} · valence {track.acoustic.valence}
                 </p>
                 <AcousticForm key={`a-${track.trackId}`} track={track} onSaved={(t) => setTracks((list) => list?.map((x) => (x.trackId === t.trackId ? t : x)) ?? null)} />
+                <AudioForm
+                  key={`u-${track.trackId}`}
+                  track={track}
+                  onUploaded={(url) => setTracks((list) => list?.map((x) => (x.trackId === track.trackId ? { ...x, audioAssetUrl: url } : x)) ?? null)}
+                />
                 <TimelineForm key={`t-${track.trackId}`} track={track} />
               </div>
             )}
