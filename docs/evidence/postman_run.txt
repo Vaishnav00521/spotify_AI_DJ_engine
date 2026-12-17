@@ -1,0 +1,228 @@
+# Postman collection run: npx newman run docs/postman/ai-dj-studio.postman_collection.json -e docs/postman/local.postman_environment.json (passwords passed with --env-var from .env, not shown)
+# Date: 2026-12-17 17:04 · Commit: 24e9298 (+ uncommitted collection) · local Docker stack, seeded accounts
+
+(node:19116) [DEP0176] DeprecationWarning: fs.F_OK is deprecated, use fs.constants.F_OK instead
+(Use `node --trace-deprecation ...` to show where the warning was created)
+newman
+
+AI DJ Studio API
+
+Folder 00 Health
+Sub-folder Health
+  GET http://localhost:8000/api/v1/health [200 OK, 225B, 40ms]
+  Pass  status is 200
+  Pass  database ok
+
+Folder 01 Sign in (seeded accounts)
+Sub-folder Sign in as host
+  POST http://localhost:8000/api/v1/auth/login [200 OK, 822B, 345ms]
+  Pass  status is 200
+  Pass  no refresh token in the body
+
+Sub-folder Sign in as codj
+  POST http://localhost:8000/api/v1/auth/login [200 OK, 823B, 279ms]
+  Pass  status is 200
+  Pass  no refresh token in the body
+
+Sub-folder Sign in as listener
+  POST http://localhost:8000/api/v1/auth/login [200 OK, 830B, 317ms]
+  Pass  status is 200
+  Pass  no refresh token in the body
+
+Sub-folder Sign in as admin
+  POST http://localhost:8000/api/v1/auth/login [200 OK, 812B, 286ms]
+  Pass  status is 200
+  Pass  no refresh token in the body
+
+Sub-folder Wrong password is refused
+  POST http://localhost:8000/api/v1/auth/login [401 Unauthorized, 326B, 316ms]
+  Pass  status is 401
+
+Sub-folder Weak password is refused at registration
+  POST http://localhost:8000/api/v1/auth/register [422 Unprocessable Entity, 370B, 4ms]
+  Pass  status is 422
+
+Folder 02 Read
+Sub-folder Who am I
+  GET http://localhost:8000/api/v1/users/me [200 OK, 359B, 7ms]
+  Pass  status is 200
+
+Sub-folder Dashboard
+  GET http://localhost:8000/api/v1/users/me/dashboard [200 OK, 2.96kB, 38ms]
+  Pass  status is 200
+
+Sub-folder Tracks
+  GET http://localhost:8000/api/v1/tracks?limit=10 [200 OK, 2.26kB, 8ms]
+  Pass  status is 200
+  Pass  ten tracks
+
+Sub-folder One track
+  GET http://localhost:8000/api/v1/tracks/t_2001 [200 OK, 558B, 8ms]
+  Pass  status is 200
+
+Sub-folder Acoustic profile (PRD 7.3.2)
+  GET http://localhost:8000/api/v1/tracks/t_2001/acoustic-profile [200 OK, 1.08kB, 9ms]
+  Pass  status is 200
+  Pass  has bpm and camelot key
+
+Sub-folder Recommendations
+  GET http://localhost:8000/api/v1/recommendations/me?limit=5 [200 OK, 1.02kB, 7ms]
+  Pass  status is 200
+
+Folder 03 Lounge journey
+Sub-folder Create lounge (host)
+  POST http://localhost:8000/api/v1/lounges [201 Created, 370B, 13ms]
+  Pass  status is 201
+
+Sub-folder Join (Co-DJ account)
+  POST http://localhost:8000/api/v1/lounges/join [200 OK, 271B, 12ms]
+  Pass  status is 200
+
+Sub-folder Join (listener account)
+  POST http://localhost:8000/api/v1/lounges/join [200 OK, 271B, 15ms]
+  Pass  status is 200
+
+Sub-folder Read the lounge
+  GET http://localhost:8000/api/v1/lounges/lg_bdbac42c [200 OK, 649B, 7ms]
+  Pass  status is 200
+
+Sub-folder Host tightens the BPM tolerance
+  PATCH http://localhost:8000/api/v1/lounges/lg_bdbac42c/settings [200 OK, 645B, 17ms]
+  Pass  status is 200
+
+Sub-folder Tolerance above 8% is refused
+  PATCH http://localhost:8000/api/v1/lounges/lg_bdbac42c/settings [422 Unprocessable Entity, 376B, 6ms]
+  Pass  status is 422
+
+Sub-folder Start
+  POST http://localhost:8000/api/v1/lounges/lg_bdbac42c/start [200 OK, 669B, 15ms]
+  Pass  status is 200
+
+Sub-folder Queue
+  GET http://localhost:8000/api/v1/lounges/lg_bdbac42c/queue [200 OK, 381B, 8ms]
+  Pass  status is 200
+
+Sub-folder Chat history
+  GET http://localhost:8000/api/v1/lounges/lg_bdbac42c/chat?limit=20 [200 OK, 228B, 15ms]
+  Pass  status is 200
+
+Sub-folder AI segue, the PRD example (host)
+  POST http://localhost:8000/api/v1/lounges/lg_bdbac42c/ai/segue [200 OK, 710B, 6ms]
+  Pass  status is 200
+  Pass  names a track and a script
+
+Sub-folder Ask the DJ (listener)
+  POST http://localhost:8000/api/v1/lounges/lg_bdbac42c/ai/ask [200 OK, 455B, 7ms]
+  Pass  status is 200
+  Pass  has a confidence
+
+Sub-folder Analytics (participant)
+  GET http://localhost:8000/api/v1/analytics/lounges/lg_bdbac42c [200 OK, 374B, 16ms]
+  Pass  status is 200
+
+Folder 04 RBAC rejections (every request here must be refused)
+Sub-folder Listener cannot call /ai/segue
+  POST http://localhost:8000/api/v1/lounges/lg_bdbac42c/ai/segue [403 Forbidden, 289B, 7ms]
+  Pass  status is 403
+
+Sub-folder Listener cannot change settings
+  PATCH http://localhost:8000/api/v1/lounges/lg_bdbac42c/settings [403 Forbidden, 288B, 7ms]
+  Pass  status is 403
+
+Sub-folder Co-DJ cannot change settings
+  PATCH http://localhost:8000/api/v1/lounges/lg_bdbac42c/settings [403 Forbidden, 288B, 7ms]
+  Pass  status is 403
+
+Sub-folder Listener cannot start
+  POST http://localhost:8000/api/v1/lounges/lg_bdbac42c/start [403 Forbidden, 288B, 12ms]
+  Pass  status is 403
+
+Sub-folder Co-DJ cannot end
+  POST http://localhost:8000/api/v1/lounges/lg_bdbac42c/end [403 Forbidden, 288B, 9ms]
+  Pass  status is 403
+
+Sub-folder Listener cannot create a track
+  POST http://localhost:8000/api/v1/admin/tracks [403 Forbidden, 288B, 8ms]
+  Pass  status is 403
+
+Sub-folder Host cannot create a track (admin only)
+  POST http://localhost:8000/api/v1/admin/tracks [403 Forbidden, 288B, 6ms]
+  Pass  status is 403
+
+Sub-folder Host cannot change an acoustic profile
+  PUT http://localhost:8000/api/v1/admin/tracks/t_2001/acoustic-profile [403 Forbidden, 288B, 6ms]
+  Pass  status is 403
+
+Sub-folder Host cannot retrain the recommender
+  POST http://localhost:8000/api/v1/admin/recommender/retrain [403 Forbidden, 288B, 9ms]
+  Pass  status is 403
+
+Sub-folder No token: /users/me
+  GET http://localhost:8000/api/v1/users/me [401 Unauthorized, 318B, 4ms]
+  Pass  status is 401
+
+Sub-folder No token: /ai/segue
+  POST http://localhost:8000/api/v1/lounges/lg_bdbac42c/ai/segue [401 Unauthorized, 318B, 8ms]
+  Pass  status is 401
+
+Sub-folder A garbage token is refused
+  GET http://localhost:8000/api/v1/users/me [401 Unauthorized, 312B, 4ms]
+  Pass  status is 401
+
+Sub-folder Create a second lounge (Co-DJ account owns it)
+  POST http://localhost:8000/api/v1/lounges [201 Created, 370B, 26ms]
+  Pass  status is 201
+
+Sub-folder Listener cannot read a lounge they are not in
+  GET http://localhost:8000/api/v1/lounges/lg_33e390c2 [403 Forbidden, 293B, 7ms]
+  Pass  status is 403 or 404
+
+Sub-folder Listener cannot read another lounge's analytics
+  GET http://localhost:8000/api/v1/analytics/lounges/lg_33e390c2 [403 Forbidden, 293B, 8ms]
+  Pass  status is 403 or 404
+
+Folder 05 Admin (allowed, and stopped by validation)
+Sub-folder Admin reads another lounge's analytics
+  GET http://localhost:8000/api/v1/analytics/lounges/lg_33e390c2 [200 OK, 379B, 7ms]
+  Pass  status is 200
+
+Sub-folder Admin reaches the profile validation (empty body is a 422, not a 403)
+  PUT http://localhost:8000/api/v1/admin/tracks/t_2001/acoustic-profile [422 Unprocessable Entity, 422B, 6ms]
+  Pass  status is 422
+
+Sub-folder Admin starts a retrain
+  POST http://localhost:8000/api/v1/admin/recommender/retrain [202 Accepted, 226B, 5ms]
+  Pass  status is 202
+
+Folder 06 Clean up
+Sub-folder End the lounge (host)
+  POST http://localhost:8000/api/v1/lounges/lg_bdbac42c/end [200 OK, 695B, 20ms]
+  Pass  status is 200
+
+Sub-folder Start the second lounge (its owner)
+  POST http://localhost:8000/api/v1/lounges/lg_33e390c2/start [200 OK, 671B, 17ms]
+  Pass  status is 200
+
+Sub-folder End the second lounge (its owner)
+  POST http://localhost:8000/api/v1/lounges/lg_33e390c2/end [200 OK, 697B, 25ms]
+  Pass  status is 200
+
+------------------------------------------------------------------
+|                         |          executed |           failed |
+--------------------------+-------------------+-------------------
+|              iterations |                 1 |                0 |
+--------------------------+-------------------+-------------------
+|                requests |                46 |                0 |
+--------------------------+-------------------+-------------------
+|            test-scripts |                46 |                0 |
+--------------------------+-------------------+-------------------
+|      prerequest-scripts |                 0 |                0 |
+--------------------------+-------------------+-------------------
+|              assertions |                55 |                0 |
+------------------------------------------------------------------
+| total run duration: 5.9s                                       |
+------------------------------------------------------------------
+| total data received: 15.38kB (approx)                          |
+------------------------------------------------------------------
+| average response time: 43ms [min: 4ms, max: 345ms, s.d.: 93ms] |
+------------------------------------------------------------------
