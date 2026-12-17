@@ -1,0 +1,72 @@
+# Q&A retrieval evaluation, new scoring (D-66): python -m scripts.qa_eval --split <dev|test|test2> --errors
+# Date: 2026-12-17 17:45 · Commit: 8ba90ec (+ uncommitted scoring change in app/ai_dj/qa.py) · Container: Python 3.12, Windows 11 host
+# What changed: notes are no longer ranked by cosine similarity alone. A note's score is the idf-weighted share of the question's topic words that it contains
+#   (the track and artist names are set aside, so naming an artist cannot make a note relevant by itself). Threshold 0.55, chosen on the DEV split only
+#   (plateau 0.50-0.60 at 29/30). Why: cosine scored the PRD's own example "Where's this sample from?" at 0.17 and refused it.
+# Splits and how often they were read:
+#   dev    30 questions: used to build and tune. Its figure is NOT an estimate of anything.
+#   test   26 questions: read FOUR times now (three before, once here as a regression check). Optimistic. Not used to choose anything.
+#   test2  50 questions (29 answerable, 21 not): written BEFORE the new scoring was tried, with expected note ids fixed in advance, scored ONCE by each
+#          scoring (old and new) in the same command, and not used to change anything afterwards. This is the figure to quote.
+# All questions and labels were written by the same assistant that wrote the notes and the scorer, so every figure is optimistic. No numeric target in the PRD.
+# Old scoring for test2 was run from the previous qa.py (git show 8ba90ec:backend/app/ai_dj/qa.py) at its threshold 0.23, through the same comparison.
+
+## test2, old versus new (the held-back figure)
+test2: 50 questions, 29 answerable, 21 not
+
+old cosine, threshold 0.23: 36/50 = 72.0%  (answerable missed 5/29; unanswerable wrongly answered 9/21)
+  MISS 'Where does Honey Hours get its title?': wanted evt_5641, got facts_t_2011
+  MISS 'What is a breakbeat?': wanted evt_5652, got bio_t_2012
+  MISS 'What is double-time?': wanted evt_5682, got evt_5681
+  MISS 'What is a breakdown?': wanted evt_5692, got (none)
+  MISS 'What is a bar?': wanted evt_5773, got (none)
+  MISS 'Who sang on Honey Hours?': wanted (none), got facts_t_2011
+  MISS 'How many copies did Low Tide sell?': wanted (none), got facts_t_2014
+  MISS 'Is Lumen Park married?': wanted (none), got evt_5695
+  MISS 'What does the music video for Copper Avenue look like?': wanted (none), got facts_t_2016
+  MISS 'What label released Cedar Rain?': wanted (none), got evt_5623
+  MISS 'How much is a ticket to see Ember Lines?': wanted (none), got evt_5681
+  MISS 'What year was Porch Light released?': wanted (none), got facts_t_2010
+  MISS 'Who mastered Silver Echo?': wanted (none), got evt_5772
+  MISS 'What time is the concert?': wanted (none), got evt_5662
+
+new coverage, threshold 0.55: 45/50 = 90.0%  (answerable missed 5/29; unanswerable wrongly answered 0/21)
+  MISS 'Where does Honey Hours get its title?': wanted evt_5641, got (none)
+  MISS 'What is a breakbeat?': wanted evt_5652, got bio_t_2012
+  MISS 'When does Quiet Orchard release music?': wanted evt_5623, got (none)
+  MISS 'What does half-time feel mean?': wanted evt_5662, got (none)
+  MISS 'What is double-time?': wanted evt_5682, got evt_5681
+
+## dev
+notes indexed: 350; questions: 30 (15 answerable)
+threshold  correct
+  0.10     23/30
+  0.15     23/30
+  0.20     25/30
+  0.25     26/30
+  0.30     26/30
+  0.35     27/30
+  0.40     27/30
+  0.45     27/30
+  0.50     29/30
+  0.55     29/30   <- shipped
+  0.60     29/30
+  0.65     28/30
+  0.70     28/30
+  0.75     28/30
+  0.80     28/30
+  0.85     28/30
+  0.90     28/30
+
+threshold 0.55: 29/30 correct on dev
+  unanswerable refused: 15/15; answerable with the right note first: 14/15
+  MISS 'How did Nova Circuit get started?': wanted evt_5545, got (none)
+
+## test (regression check only)
+notes indexed: 350; questions: 26 (13 answerable)
+
+threshold 0.55: 23/26 correct on test
+  unanswerable refused: 13/13; answerable with the right note first: 10/13
+  MISS 'What does BPM mean?': wanted evt_5572, got evt_5563
+  MISS 'Who is Velvet Static?': wanted bio_t_2004, got facts_t_2004
+  MISS 'Why was Static Bloom made?': wanted evt_5581, got (none)

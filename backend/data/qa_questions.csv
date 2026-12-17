@@ -1,0 +1,107 @@
+question,context,expected,split
+What was sampled in Night Drive?,t_2001|t_2002|t_2003|t_2004,evt_5541,dev
+Where was the main arpeggio written?,t_2001|t_2002|t_2003|t_2004,evt_5542,test
+What is a riser?,t_2001|t_2002|t_2003|t_2004,evt_5543,dev
+Does the bassline repeat the intro?,t_2001|t_2002|t_2003|t_2004,evt_5544,test
+How did Nova Circuit get started?,t_2001|t_2002|t_2003|t_2004,evt_5545,dev
+Where was the hook for Paper Lanterns first hummed?,t_2001|t_2002|t_2003|t_2004,evt_5551,test
+How were the handclaps recorded?,t_2001|t_2002|t_2003|t_2004,evt_5552,dev
+What does a key change mean?,t_2001|t_2002|t_2003|t_2004,evt_5553,test
+What is four on the floor?,t_2001|t_2002|t_2003|t_2004,evt_5563,dev
+What is the shaker loop made from?,t_2001|t_2002|t_2003|t_2004,evt_5562,test
+What is the lead sound in Redline?,t_2001|t_2002|t_2003|t_2004,evt_5571,dev
+What does BPM mean?,t_2001|t_2002|t_2003|t_2004,evt_5572,test
+Whose crowd shout is sampled in Redline?,t_2001|t_2002|t_2003|t_2004,evt_5573,dev
+How fast is Night Drive?,t_2001|t_2002|t_2003|t_2004,facts_t_2001,test
+What key is Afterglow Run in?,t_2001|t_2002|t_2003|t_2004,facts_t_2003,dev
+Who is Velvet Static?,t_2001|t_2002|t_2003|t_2004,bio_t_2004,test
+What was the closing piece written for?,t_2001|t_2002|t_2003|t_2004,evt_5561,dev
+Why was Static Bloom made?,t_2005|t_2006|t_2007|t_2008,evt_5581,test
+What is a pad?,t_2005|t_2006|t_2007|t_2008,evt_5582,dev
+How was the choir swell built?,t_2005|t_2006|t_2007|t_2008,evt_5583,test
+How does Velvet Static record?,t_2005|t_2006|t_2007|t_2008,evt_5584,dev
+What was the marimba played on?,t_2005|t_2006|t_2007|t_2008,evt_5591,test
+What is syncopation?,t_2005|t_2006|t_2007|t_2008,evt_5593,dev
+What does harmonic mixing mean?,t_2005|t_2006|t_2007|t_2008,evt_5602,test
+What does the title Midnight Relay refer to?,t_2005|t_2006|t_2007|t_2008,evt_5601,dev
+How was the low drone made in Slow Orbit?,t_2005|t_2006|t_2007|t_2008,evt_5613,test
+What is ambient music?,t_2005|t_2006|t_2007|t_2008,evt_5612,dev
+What tempo is Slow Orbit?,t_2005|t_2006|t_2007|t_2008,facts_t_2008,dev
+What's the weather like today?,t_2001|t_2002|t_2003|t_2004,,dev
+Who won the football match last night?,t_2001|t_2002|t_2003|t_2004,,test
+When is Nova Circuit touring next?,t_2001|t_2002|t_2003|t_2004,,dev
+What is the lead singer's name?,t_2001|t_2002|t_2003|t_2004,,test
+How much do concert tickets cost?,t_2001|t_2002|t_2003|t_2004,,dev
+What record label signed Velvet Static?,t_2001|t_2002|t_2003|t_2004,,test
+Can you recommend a good pizza place?,t_2001|t_2002|t_2003|t_2004,,dev
+What year was the album released?,t_2001|t_2002|t_2003|t_2004,,test
+Tell me a joke,t_2001|t_2002|t_2003|t_2004,,dev
+Who produced Afterglow Run?,t_2001|t_2002|t_2003|t_2004,,test
+What is the capital of France?,t_2001|t_2002|t_2003|t_2004,,dev
+How many streams does this track have?,t_2001|t_2002|t_2003|t_2004,,test
+Is the singer married?,t_2001|t_2002|t_2003|t_2004,,dev
+What guitar is used in this song?,t_2001|t_2002|t_2003|t_2004,,test
+Which drummer played on this record?,t_2005|t_2006|t_2007|t_2008,,dev
+What is the meaning of life?,t_2005|t_2006|t_2007|t_2008,,test
+When did Kite Season start making music?,t_2005|t_2006|t_2007|t_2008,,dev
+What does the album cover look like?,t_2005|t_2006|t_2007|t_2008,,test
+What's the best pasta recipe?,t_2005|t_2006|t_2007|t_2008,,dev
+How do I reset my password?,t_2005|t_2006|t_2007|t_2008,,test
+What time is it in Tokyo?,t_2005|t_2006|t_2007|t_2008,,dev
+How tall is the DJ?,t_2005|t_2006|t_2007|t_2008,,test
+Does this song have a music video?,t_2005|t_2006|t_2007|t_2008,,dev
+Is there a remix of this track?,t_2005|t_2006|t_2007|t_2008,,test
+How many copies did the single sell?,t_2005|t_2006|t_2007|t_2008,,dev
+What colour is the studio?,t_2005|t_2006|t_2007|t_2008,,test
+Who is the president?,t_2005|t_2006|t_2007|t_2008,,dev
+Which festival did they play last summer?,t_2005|t_2006|t_2007|t_2008,,dev
+What was put over the piano strings?,t_2009|t_2010|t_2011|t_2012,evt_5621,test2
+What is reverb?,t_2009|t_2010|t_2011|t_2012,evt_5622,test2
+Why keep the tape hiss?,t_2009|t_2010|t_2011|t_2012,evt_5632,test2
+What is lo-fi?,t_2009|t_2010|t_2011|t_2012,evt_5633,test2
+Where does Honey Hours get its title?,t_2009|t_2010|t_2011|t_2012,evt_5641,test2
+Where's this spoken word from?,t_2009|t_2010|t_2011|t_2012,evt_5642,test2
+What is a breakbeat?,t_2009|t_2010|t_2011|t_2012,evt_5652,test2
+Where was the drum break chopped from?,t_2009|t_2010|t_2011|t_2012,evt_5651,test2
+How do Marrow & Pine write their songs?,t_2009|t_2010|t_2011|t_2012,evt_5643,test2
+Where's this guitar loop from?,t_2009|t_2010|t_2011|t_2012,evt_5631,test2
+When does Quiet Orchard release music?,t_2009|t_2010|t_2011|t_2012,evt_5623,test2
+What key is Honey Hours in?,t_2009|t_2010|t_2011|t_2012,facts_t_2011,test2
+What tempo is Breakpoint?,t_2009|t_2010|t_2011|t_2012,facts_t_2012,test2
+What does half-time feel mean?,t_2013|t_2014|t_2015|t_2016,evt_5662,test2
+What is a sub-bass?,t_2013|t_2014|t_2015|t_2016,evt_5672,test2
+Where were the waves recorded?,t_2013|t_2014|t_2015|t_2016,evt_5673,test2
+What is double-time?,t_2013|t_2014|t_2015|t_2016,evt_5682,test2
+What is the fastest Ember Lines track?,t_2013|t_2014|t_2015|t_2016,evt_5681,test2
+What is a breakdown?,t_2013|t_2014|t_2015|t_2016,evt_5692,test2
+How was Copper Avenue mixed?,t_2013|t_2014|t_2015|t_2016,evt_5694,test2
+How were the added strings recorded?,t_2013|t_2014|t_2015|t_2016,evt_5663,test2
+What was Low Tide written while waiting for?,t_2013|t_2014|t_2015|t_2016,evt_5671,test2
+How was the cymbal crash made?,t_2013|t_2014|t_2015|t_2016,evt_5683,test2
+What is a transition?,t_2021|t_2022|t_2023|t_2024,evt_5743,test2
+Where's this vocal fragment from?,t_2021|t_2022|t_2023|t_2024,evt_5762,test2
+How did Amber Relay start?,t_2021|t_2022|t_2023|t_2024,evt_5761,test2
+What is a bar?,t_2021|t_2022|t_2023|t_2024,evt_5773,test2
+Where was the percussion layer sampled from?,t_2021|t_2022|t_2023|t_2024,evt_5775,test2
+Where was the horn stab recorded?,t_2021|t_2022|t_2023|t_2024,evt_5752,test2
+Who sang on Honey Hours?,t_2009|t_2010|t_2011|t_2012,,test2
+When is Quiet Orchard touring next?,t_2009|t_2010|t_2011|t_2012,,test2
+Which drummer played on Breakpoint?,t_2009|t_2010|t_2011|t_2012,,test2
+How many copies did Low Tide sell?,t_2013|t_2014|t_2015|t_2016,,test2
+What is the capital of Peru?,t_2013|t_2014|t_2015|t_2016,,test2
+Is Lumen Park married?,t_2013|t_2014|t_2015|t_2016,,test2
+What does the music video for Copper Avenue look like?,t_2013|t_2014|t_2015|t_2016,,test2
+What label released Cedar Rain?,t_2009|t_2010|t_2011|t_2012,,test2
+How much is a ticket to see Ember Lines?,t_2013|t_2014|t_2015|t_2016,,test2
+What is the best way to cook rice?,t_2021|t_2022|t_2023|t_2024,,test2
+Who is the prime minister?,t_2021|t_2022|t_2023|t_2024,,test2
+Where was the singer born?,t_2009|t_2010|t_2011|t_2012,,test2
+What year was Porch Light released?,t_2009|t_2010|t_2011|t_2012,,test2
+What brand of guitar is used here?,t_2009|t_2010|t_2011|t_2012,,test2
+Will there be a sequel to this song?,t_2021|t_2022|t_2023|t_2024,,test2
+What is the weather in Lisbon?,t_2013|t_2014|t_2015|t_2016,,test2
+Can I download this track?,t_2021|t_2022|t_2023|t_2024,,test2
+What does the artist eat for breakfast?,t_2009|t_2010|t_2011|t_2012,,test2
+Who mastered Silver Echo?,t_2021|t_2022|t_2023|t_2024,,test2
+How long is the intro?,t_2021|t_2022|t_2023|t_2024,,test2
+What time is the concert?,t_2013|t_2014|t_2015|t_2016,,test2
