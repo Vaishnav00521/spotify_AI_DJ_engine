@@ -1,0 +1,10 @@
+# Full test run after the Q&A scoring change (D-66)
+# Date: 2026-12-17 17:48 · Commit: 8ba90ec (+ uncommitted qa.py, qa_eval.py, test_qa.py) · Windows 11, Docker Desktop
+
+$ docker compose exec -T backend python -m pytest -q -p no:cacheprovider
+........................................................................ [ 96%]
+...................................                                      [100%]
+899 passed in 123.68s (0:02:03)
+$ ruff check . ; ruff format --check .
+All checks passed!
+142 files already formatted

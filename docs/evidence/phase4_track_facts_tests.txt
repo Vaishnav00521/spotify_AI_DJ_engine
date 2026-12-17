@@ -1,0 +1,16 @@
+# Full test run after the track-facts fix (D-67) and the admin field errors
+# Date: 2026-12-17 18:27 · Commit: 2a33580 (+ uncommitted gateway, store and admin changes, D-67) · Windows 11, Docker Desktop
+
+$ docker compose exec -T backend python -m pytest -q -p no:cacheprovider
+........................................................................ [ 71%]
+........................................................................ [ 79%]
+........................................................................ [ 87%]
+........................................................................ [ 95%]
+.....................................                                    [100%]
+901 passed in 121.74s (0:02:01)
+$ ruff check . ; ruff format --check .
+All checks passed!
+142 files already formatted
+$ cd frontend; npx tsc --noEmit; npx vitest run
+ Test Files  14 passed (14)
+      Tests  263 passed (263)
