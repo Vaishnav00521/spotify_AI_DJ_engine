@@ -4,7 +4,10 @@ import { Link, useNavigate, useParams } from "react-router";
 import { joinLounge } from "../api/endpoints";
 import { ApiError } from "../api/http";
 import { buttonSecondary } from "../components/Field";
+import { emit } from "../motion/signals";
 import { Skeleton } from "../motion/Skeleton";
+import { SplitText } from "../motion/SplitText";
+import { JoinRing } from "./JoinRing";
 
 export function joinErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return "Something went wrong. Try again.";
@@ -40,22 +43,32 @@ export default function JoinPage() {
     started.current = attempt;
     setState({ kind: "joining" });
     joinLounge(code)
-      .then((result) => navigate(`/lounge/${result.loungeId}`, { replace: true }))
-      .catch((error: unknown) => setState({ kind: "failed", message: joinErrorMessage(error) }));
+      .then((result) => {
+        emit("success");
+        navigate(`/lounge/${result.loungeId}`, { replace: true });
+      })
+      .catch((error: unknown) => {
+        emit("error");
+        setState({ kind: "failed", message: joinErrorMessage(error) });
+      });
   }, [code, attempt, navigate]);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-5 px-5 py-12">
+    <main className="mx-auto flex min-h-[calc(100vh-3.75rem)] max-w-md flex-col justify-center gap-5 px-5 pb-[16vh] pt-12">
       {state.kind === "joining" ? (
-        <div role="status" aria-label="Joining the lounge" className="space-y-3">
-          <h1 className="font-display text-2xl font-semibold">Joining {decodeURIComponent(code)}…</h1>
-          <Skeleton className="h-5 w-48 rounded" />
+        <div role="status" aria-label="Joining the lounge" className="space-y-5 text-center">
+          <JoinRing state="joining" />
+          <h1 className="font-display text-2xl font-semibold">
+            <SplitText text={`Joining ${decodeURIComponent(code)}…`} by="char" step={0.025} />
+          </h1>
+          <Skeleton className="mx-auto h-5 w-48 rounded" />
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5 text-center">
+          <JoinRing state="failed" />
           <h1 className="font-display text-2xl font-semibold">Couldn&apos;t join</h1>
-          <p role="alert">{state.message}</p>
-          <div className="flex gap-3">
+          <p role="alert" className="rise-in">{state.message}</p>
+          <div className="flex justify-center gap-3">
             <button type="button" className={buttonSecondary} onClick={() => setAttempt((n) => n + 1)}>
               Try again
             </button>
