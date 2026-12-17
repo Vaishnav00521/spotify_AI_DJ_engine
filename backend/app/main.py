@@ -1,3 +1,4 @@
+import mimetypes
 import time
 import uuid
 from collections.abc import AsyncIterator
@@ -6,6 +7,7 @@ from contextlib import asynccontextmanager
 import structlog
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.api.v1 import ROUTERS
 from app.auth.ratelimit import Limiters
@@ -13,6 +15,14 @@ from app.config import Settings, get_settings
 from app.db.session import create_engine, create_sessionmaker
 from app.errors import register_error_handlers
 from app.observability.logging import configure_logging, get_logger
+
+for _ext, _type in ((".ogg", "audio/ogg"), (".wav", "audio/wav"), (".mp3", "audio/mpeg")):
+    mimetypes.add_type(_type, _ext)
+
+
+class MediaFiles(StaticFiles):
+    async def check_config(self) -> None:
+        return None
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -66,4 +76,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     for router in ROUTERS:
         app.include_router(router, prefix="/api/v1")
+    app.mount("/media", MediaFiles(directory=settings.media_dir, check_dir=False), name="media")
     return app
