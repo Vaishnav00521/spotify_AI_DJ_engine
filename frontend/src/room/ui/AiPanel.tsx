@@ -1,0 +1,216 @@
+import { useState } from "react";
+
+import { buttonPrimary, buttonSecondary } from "../../components/Field";
+import type { MatchReason, SelectionSource } from "../protocol";
+import { RoomError } from "../client";
+import { useRoom } from "../store";
+import { useNow } from "../useNow";
+import { useRoomActions } from "../useRoomClient";
+import { describeError } from "./errors";
+
+const SOURCE_LABEL: Record<SelectionSource, string> = {
+  ai: "Chosen by the AI DJ",
+  host_pin: "Pinned by a host",
+  host_override: "Picked by a host (outside the mixing rules)",
+  battle: "Won the battle",
+};
+
+const RELATION_WORDS: Record<string, string> = {
+  identical: "same key",
+  adjacent: "neighbouring key",
+  relative: "relative major/minor",
+};
+
+function WhyThisTrack({ reason }: { reason: MatchReason }) {
+  return (
+    <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted">
+      <dt>Tempo</dt>
+      <dd>{reason.bpmDeltaPct}% apart ({reason.bpmRelation})</dd>
+      <dt>Key</dt>
+      <dd>{RELATION_WORDS[reason.camelotRelation] ?? reason.camelotRelation}</dd>
+      <dt>Energy fit</dt>
+      <dd>{reason.energyFit.toFixed(2)}</dd>
+      <dt>Score</dt>
+      <dd>{reason.score.toFixed(2)}</dd>
+    </dl>
+  );
+}
+
+function PendingSegue({ canApprove }: { canApprove: boolean }) {
+  const segue = useRoom((s) => s.segue);
+  const track = useRoom((s) => (s.segue ? s.tracks[s.segue.selectedTrackId] : undefined));
+  const offset = useRoom((s) => s.clockOffsetMs);
+  const actions = useRoomActions();
+  const now = useNow(1000);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  if (!segue || !segue.needsApproval) return null;
+  const left = segue.autoApprovesAt === null ? null : Math.max(0, Math.round((segue.autoApprovesAt - (now + offset)) / 1000));
+
+  async function decide(approve: boolean) {
+    if (!actions || !segue) return;
+    setProblem(null);
+    try {
+      await (approve ? actions.approve(segue.selectedTrackId) : actions.reject(segue.selectedTrackId));
+    } catch (error) {
+      setProblem(
+        error instanceof RoomError && error.code === "STALE"
+          ? "The choice changed. Look at the new one."
+          : error instanceof RoomError && error.code === "ROOM_FROZEN"
+            ? "The host is away, so this is paused."
+            : "That didn't go through. Try again.",
+      );
+    }
+  }
+
+  return (
+    <div className="rounded-(--radius-control) border border-amber p-3" data-testid="pending-segue">
+      <p className="text-sm font-medium text-amber">Next track needs approval</p>
+      <p className="font-medium">{track ? `${track.title} - ${track.artist}` : segue.selectedTrackId}</p>
+      {segue.transitionScript && <p className="mt-1 text-sm">&ldquo;{segue.transitionScript}&rdquo;</p>}
+      {segue.matchReason && <WhyThisTrack reason={segue.matchReason} />}
+      {canApprove ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button type="button" className={buttonPrimary} onClick={() => void decide(true)}>Approve</button>
+          <button type="button" className={buttonSecondary} onClick={() => void decide(false)}>Choose another</button>
+          {left !== null && <span className="text-xs text-muted">Approves itself in {left} s</span>}
+        </div>
+      ) : (
+        <p className="mt-2 text-sm text-muted">Waiting for a Co-DJ or the host to approve.{left !== null && ` It goes ahead in ${left} s.`}</p>
+      )}
+      {problem && <p role="alert" className="mt-2 text-sm text-coral">{problem}</p>}
+    </div>
+  );
+}
+
+const CONFIDENCE_LABEL = {
+  grounded: "Based on the track notes",
+  partial: "Partly based on the track notes",
+  no_data: "No notes cover this",
+} as const;
+
+function AskBox() {
+  const actions = useRoomActions();
+  const connection = useRoom((s) => s.connection);
+  const chat = useRoom((s) => s.chat);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const answers = chat.filter((m) => m.type === "ai_answer").slice(-3).reverse();
+  const offline = connection !== "live" || !actions;
+
+  async function ask(event: React.FormEvent) {
+    event.preventDefault();
+    const question = text.trim();
+    if (!question || !actions) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      await actions.ask(question);
+      setText("");
+    } catch (error) {
+      setProblem(describeError(error, "The DJ couldn't answer that. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-3 border-t border-control pt-3">
+      <form onSubmit={(e) => void ask(e)} className="space-y-2">
+        <label className="block text-sm">
+          <span className="mb-1 block font-medium">Ask the DJ about the music</span>
+          <input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={300}
+            disabled={offline}
+            placeholder="Who sampled this track?"
+            className="min-h-11 w-full rounded-(--radius-control) border border-control bg-bg px-3 placeholder:text-faint"
+          />
+        </label>
+        <button type="submit" className={buttonSecondary} disabled={offline || busy || !text.trim()}>
+          {busy ? "Thinking..." : "Ask"}
+        </button>
+      </form>
+      {problem && <p role="alert" className="text-sm text-coral">{problem}</p>}
+      <div aria-live="polite" aria-relevant="additions" className="space-y-2">
+        {answers.map((a) => (
+          <article
+            key={a.messageId}
+            className={`rounded-(--radius-control) bg-raised p-3 ${a.confidence === "no_data" ? "border border-dashed border-control" : ""}`}
+            data-testid={`answer-${a.messageId}`}
+          >
+            <p className="text-xs text-muted">
+              {a.askedByName} asked: {a.question}
+            </p>
+            <p className="mt-1">{a.body}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+              {a.confidence && <span>{CONFIDENCE_LABEL[a.confidence]}</span>}
+              {a.generator === "template" && <span className="rounded border border-control px-1.5">Auto-written</span>}
+              {(a.sourceEvents ?? []).map((id) => (
+                <span key={id} className="rounded border border-control px-1.5 font-mono">{id}</span>
+              ))}
+            </p>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function AiPanel({ canApprove }: { canApprove: boolean }) {
+  const feed = useRoom((s) => s.aiFeed);
+  const tracks = useRoom((s) => s.tracks);
+  const verbosity = useRoom((s) => s.settings?.aiVerbosity);
+  const [open, setOpen] = useState<number | null>(null);
+  const recent = [...feed].reverse();
+
+  return (
+    <section aria-labelledby="ai-heading" className="space-y-3 rounded-(--radius-panel) bg-surface p-5">
+      <h2 id="ai-heading" className="text-sm font-medium text-muted">AI DJ</h2>
+      <PendingSegue canApprove={canApprove} />
+      <div aria-live="polite" aria-relevant="additions" className="space-y-3">
+        {recent.length === 0 ? (
+          <p className="text-sm text-muted">
+            {verbosity === "quiet"
+              ? "The AI DJ is on quiet mode. It speaks up for battles and problems."
+              : "The AI DJ will introduce each next track here."}
+          </p>
+        ) : (
+          recent.map((a, i) => (
+            <article key={`${a.ts}-${i}`} className="rounded-(--radius-control) bg-raised p-3">
+              <p>{a.text}</p>
+              <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+                <span>{tracks[a.relatedTrackId]?.title ?? a.relatedTrackId}</span>
+                {a.generator === "template" && <span className="rounded border border-control px-1.5">Auto-written</span>}
+                {a.sourceEvents.length > 0 && (
+                  <span className="rounded border border-control px-1.5">
+                    {a.sourceEvents.length} {a.sourceEvents.length === 1 ? "note" : "notes"} cited
+                  </span>
+                )}
+                {a.selectionSource && a.selectionSource !== "ai" && (
+                  <span className="rounded border border-amber px-1.5 text-amber">{SOURCE_LABEL[a.selectionSource]}</span>
+                )}
+              </p>
+              {a.matchReason && (
+                <>
+                  <button
+                    type="button"
+                    className="mt-1 text-xs text-violet underline"
+                    aria-expanded={open === i}
+                    onClick={() => setOpen(open === i ? null : i)}
+                  >
+                    Why this track?
+                  </button>
+                  {open === i && <WhyThisTrack reason={a.matchReason} />}
+                </>
+              )}
+            </article>
+          ))
+        )}
+      </div>
+      <AskBox />
+    </section>
+  );
+}
