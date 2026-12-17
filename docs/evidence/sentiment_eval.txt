@@ -1,0 +1,58 @@
+# Sentiment evaluation: python -m scripts.sentiment_eval --split <dev|test> --errors
+# Date: 2026-12-17 13:11 · Commit: 831aba6 (+ uncommitted Phase 3 work) · Container: Python 3.12, vaderSentiment 3.3.x
+# History, in order (nothing hidden):
+#  1. Plain VADER + first lexicon, DEV: 78.1% (164/210).
+#  2. Lexicon extended while reading DEV misses only: DEV 95.2% (200/210). TEST run once: 75.6% (68/90), below the 85% target.
+#  3. A bug was then found by a unit test (VADER replaced emoji by their names before lookup, so emoji scores never applied). Fixed. This run is the second and last look at the test split; no lexicon change followed the test misses.
+# The dataset was drafted by an assistant and has not been reviewed by the developer. The same assistant wrote the lexicon, so both figures are optimistic.
+
+split=dev messages=210 accuracy=95.2% (200/210)
+            positive   neutral  negative   recall
+positive          67         3         0   95.7%
+neutral            3        67         0   95.7%
+negative           0         4        66   94.3%
+precision positive: 95.7%
+precision neutral: 90.5%
+precision negative: 100.0%
+  positive -> neutral  the bassline is incredible
+  positive -> neutral  this chorus is everything
+  positive -> neutral  what a build-up
+  neutral  -> positive thanks for the invite
+  neutral  -> positive what's the vibe profile?
+  neutral  -> positive ok thanks
+  negative -> neutral  who queued this??
+  negative -> neutral  this sounds like elevator music
+  negative -> neutral  pretty bad honestly
+  negative -> neutral  cut it, please
+
+NOTE: this split must not be used to tune the lexicon or thresholds.
+
+split=test messages=90 accuracy=76.7% (69/90)
+            positive   neutral  negative   recall
+positive          23         7         0   76.7%
+neutral            2        28         0   93.3%
+negative           1        11        18   60.0%
+precision positive: 88.5%
+precision neutral: 60.9%
+precision negative: 100.0%
+  positive -> neutral  I could listen to this all day
+  positive -> neutral  this one never gets old
+  positive -> neutral  this makes my day
+  positive -> neutral  the drums are so tight
+  positive -> neutral  the whole room is bouncing
+  positive -> neutral  I'm grinning like an idiot
+  positive -> neutral  can't stop smiling
+  neutral  -> positive who won?
+  neutral  -> positive does it save my taste?
+  negative -> neutral  can we change it please
+  negative -> neutral  this puts me to sleep
+  negative -> neutral  the tempo is all over the place
+  negative -> neutral  I can't stand this
+  negative -> neutral  not it
+  negative -> neutral  I want my five minutes back
+  negative -> positive god, this song again
+  negative -> neutral  I'm leaving if this continues
+  negative -> neutral  this needs to end
+  negative -> neutral  such a drag
+  negative -> neutral  not good, not good at all
+  negative -> neutral  uninspired
