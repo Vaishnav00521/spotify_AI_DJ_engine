@@ -1,0 +1,20 @@
+# KPI-2 AI transition latency: docker compose exec -T backend python -m scripts.transition_latency 8
+# Date: 2026-12-17 17:27 · Commit: 9e6a6c4 (+ scripts/transition_latency.py, committed after) · live dev server, real WebSockets, one machine
+# Measured from the lounge.nowplaying.update that sets phase=outro to the lounge.ai.dj_announcement reaching a client.
+# The Claude account has no credit: a call is refused (HTTP 400 billing) and the line is a template, then Claude is not tried again for 5 minutes (D-44).
+# So this is the TEMPLATE path plus, at most, one refused call. The live Claude path is NOT measured (task 4.5 blocked on credit). Samples of about 1 ms mean the template line is written and sent as soon as the outro starts.
+
+8 lounges on tracks of [90, 91, 91, 91, 92, 93, 93, 99] seconds
+
+track          ms  generator  words
+t_2028        0.4  template   19
+t_2031        1.7  template   19
+t_2049        0.4  template   18
+t_2051        1.2  template   19
+t_2055        0.5  template   18
+t_2029        0.8  template   20
+t_2050        0.5  template   18
+t_2038        0.4  template   18
+
+samples=8 median=0.5 p95=1.7 max=1.7 ms; written by Claude: 0/8
+KPI-2 target P95 under 3000 ms: met (template path only: no sample used Claude)

@@ -1,0 +1,22 @@
+# API latency: docker compose exec -T backend python -m scripts.api_latency
+# Date: 2026-12-17 17:00 · Commit: 24e9298 (+ uncommitted scripts/api_latency.py) · Docker Desktop on Windows 11 (WSL2), localhost, seeded host account
+# One caller, sequential requests, client and server on one machine: this is the server's own latency with network time near zero. Not a throughput test.
+# The AI endpoint is limited to 20 calls a minute per user by design, so it has 20 samples. Claude has no credit, so its answers are templates (the first call may include a failed Claude attempt).
+
+machine: Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.41 · python 3.12.16 · 500 requests each (20 for the AI endpoint)
+
+endpoint                                 p50     p95     p99      max  errors
+GET /health                              2.5     3.1     5.3      8.7  0
+GET /users/me                            3.8     4.8     7.1     14.6  0
+GET /users/me/dashboard                  9.0    12.9    16.8     21.9  0
+GET /tracks?limit=50                     4.9     5.9     9.5     11.1  0
+GET /tracks/{id}                         3.8     4.8     6.5     10.6  0
+GET /tracks/{id}/acoustic-profile        4.5     5.6     7.7     18.2  0
+GET /lounges/{id}                        5.4     8.2     9.7     10.5  0
+GET /lounges/{id}/queue                  4.6     5.5     6.6      8.9  0
+GET /lounges/{id}/chat                   5.2     6.0     8.0     21.3  0
+GET /analytics/lounges/{id}              5.3     8.0     9.7     20.0  0
+GET /recommendations/me                  4.3     6.3     9.2     22.6  0
+POST /lounges/{id}/ai/segue              5.4   563.7   563.7    563.7  0
+
+non-AI P95 target: under 200 ms (NFR-P1); all within target and error-free: True
