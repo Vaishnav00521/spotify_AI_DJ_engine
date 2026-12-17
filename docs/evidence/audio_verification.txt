@@ -1,0 +1,75 @@
+Audio verification
+Run at: 2026-12-17T06:09:44+00:00
+librosa 1.1.0; files checked: 60 of 60
+Tempo tolerance: 3% of the catalogue BPM
+
+Tempo within tolerance at the stated BPM:       59/60
+Tempo within tolerance counting half/double:    60/60
+Key estimate equals the catalogue key:         60/60
+Key estimate is the relative major/minor:      0/60
+Key estimate exact or relative:                60/60
+
+id         bpm  measured reading        error tempo  key  heard result  
+t_2001     124     124.5 same            0.4% ok     8A   8A    ok      
+t_2002     126     126.0 same            0.0% ok     3B   3B    ok      
+t_2003     128     127.6 same            0.3% ok     9A   9A    ok      
+t_2004     140     139.7 same            0.2% ok     8A   8A    ok      
+t_2005     126     126.0 same            0.0% ok     9B   9B    ok      
+t_2006     125     124.5 same            0.4% ok     10B  10B   ok      
+t_2007     122     121.6 same            0.3% ok     10A  10A   ok      
+t_2008      84      84.0 same            0.0% ok     12A  12A   ok      
+t_2009      86      86.1 same            0.2% ok     1A   1A    ok      
+t_2010      82      82.0 same            0.0% ok     1B   1B    ok      
+t_2011      80      80.1 same            0.2% ok     12B  12B   ok      
+t_2012     140     139.7 same            0.2% ok     5A   5A    ok      
+t_2013      70     139.7 double_time     0.2% x2/2   5A   5A    ok      
+t_2014      72      71.8 same            0.3% ok     6A   6A    ok      
+t_2015     144     143.6 same            0.3% ok     6B   6B    ok      
+t_2016     124     124.5 same            0.4% ok     8A   8A    ok      
+t_2017     124     124.5 same            0.4% ok     9A   9A    ok      
+t_2018     123     123.0 same            0.0% ok     10A  10A   ok      
+t_2019     127     127.6 same            0.5% ok     9B   9B    ok      
+t_2020     128     127.6 same            0.3% ok     10B  10B   ok      
+t_2021     123     123.0 same            0.0% ok     8A   8A    ok      
+t_2022     125     124.5 same            0.4% ok     9A   9A    ok      
+t_2023     123     123.0 same            0.0% ok     10B  10B   ok      
+t_2024     126     126.0 same            0.0% ok     9B   9B    ok      
+t_2025      81      80.7 same            0.3% ok     12A  12A   ok      
+t_2026      79      78.9 same            0.1% ok     1A   1A    ok      
+t_2027      77      77.1 same            0.2% ok     2A   2A    ok      
+t_2028      78      77.7 same            0.4% ok     12B  12B   ok      
+t_2029      80      80.1 same            0.2% ok     1B   1B    ok      
+t_2030      79      78.9 same            0.1% ok     12A  12A   ok      
+t_2031      80      80.1 same            0.2% ok     1A   1A    ok      
+t_2032      78      77.7 same            0.4% ok     1B   1B    ok      
+t_2033      83      82.7 same            0.4% ok     2A   2A    ok      
+t_2034      98      98.4 same            0.4% ok     4A   4A    ok      
+t_2035     103     103.4 same            0.3% ok     5A   5A    ok      
+t_2036     101     101.3 same            0.3% ok     6A   6A    ok      
+t_2037      98      98.4 same            0.4% ok     7A   7A    ok      
+t_2038      98      98.4 same            0.4% ok     4A   4A    ok      
+t_2039     104     104.4 same            0.4% ok     5A   5A    ok      
+t_2040     102     102.3 same            0.3% ok     6A   6A    ok      
+t_2041      97      96.6 same            0.4% ok     5B   5B    ok      
+t_2042     103     103.4 same            0.3% ok     6B   6B    ok      
+t_2043     118     117.5 same            0.5% ok     2B   2B    ok      
+t_2044     119     118.8 same            0.2% ok     3B   3B    ok      
+t_2045     126     126.0 same            0.0% ok     4B   4B    ok      
+t_2046     125     124.5 same            0.4% ok     3A   3A    ok      
+t_2047     118     117.5 same            0.5% ok     4A   4A    ok      
+t_2048     121     121.6 same            0.5% ok     2A   2A    ok      
+t_2049     122     121.6 same            0.3% ok     3B   3B    ok      
+t_2050     126     126.0 same            0.0% ok     2B   2B    ok      
+t_2051     120     120.2 same            0.2% ok     4B   4B    ok      
+t_2052     139     139.7 same            0.5% ok     5A   5A    ok      
+t_2053     139     139.7 same            0.5% ok     6A   6A    ok      
+t_2054     139     139.7 same            0.5% ok     7A   7A    ok      
+t_2055     136     136.0 same            0.0% ok     8A   8A    ok      
+t_2056     144     143.6 same            0.3% ok     9A   9A    ok      
+t_2057     140     139.7 same            0.2% ok     6B   6B    ok      
+t_2058     141     141.6 same            0.4% ok     5B   5B    ok      
+t_2059     139     139.7 same            0.5% ok     7A   7A    ok      
+t_2060     136     136.0 same            0.0% ok     6A   6A    ok      
+
+Tempo failures (outside tolerance even allowing half/double): none
+Key estimate neither exact nor relative: none
