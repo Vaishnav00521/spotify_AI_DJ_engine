@@ -8,6 +8,7 @@ import { buttonSecondary } from "../components/Field";
 import { atLeast, roleLabel } from "../room/roles";
 import { useRoom } from "../room/store";
 import { RoomClientProvider } from "../room/useRoomClient";
+import { AiPanel } from "../room/ui/AiPanel";
 import { NowPlayingPanel } from "../room/ui/NowPlayingPanel";
 import { PeoplePanel } from "../room/ui/PeoplePanel";
 import { QueuePanel } from "../room/ui/QueuePanel";
@@ -184,6 +185,7 @@ function Console({ lounge }: { lounge: Lounge }) {
           <QueuePanel canManage={canManage} />
         </div>
         <div className="space-y-5">
+          <AiPanel canApprove={canManage} />
           <PeoplePanel />
           <details className="rounded-(--radius-panel) bg-surface p-5">
             <summary className="cursor-pointer text-sm font-medium text-muted">Invite people</summary>
