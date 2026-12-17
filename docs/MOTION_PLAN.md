@@ -1,6 +1,6 @@
 # Motion and visual upgrade: implementation plan
 
-**Status:** M1 to M3 built and checked on 2026-12-17 (decision D-69). M4 to M7 not started; the plan stops here for your review before the room (decision 2 below). Sections 1 to 15 describe the plan as written; section 16 records what was built and where it differs.
+**Status:** M1 to M4 built and checked on 2026-12-17 (decision D-69). M5 to M7 not started; the plan stops after M4 for your review before the room (decision 2 below). Sections 1 to 15 describe the plan as written; section 16 records what was built and where it differs.
 **Scope:** the whole frontend (`frontend/src`): every page, every room panel, every background, with the sign-in page as the showpiece.
 **Baseline measured 2026-12-17:** main JavaScript bundle 373.59 kB (121.22 kB gzip), CSS 26.13 kB (9.31 kB gzip), 275 frontend tests passing.
 
@@ -353,11 +353,13 @@ The server, the API and WebSocket protocol, the room store's rules (only `room/c
 
 ---
 
-## 16. Built so far (M1 to M3) and where it differs from the plan
+## 16. Built so far (M1 to M4) and where it differs from the plan
 
 **Built:** the motion system (tokens, Full, Reduced, Off and Auto levels, the shared frame loop with automatic quality step-down, the beat clock, signals between forms and the scene); the backdrop engine with eight variants and a canvas field renderer (signal ribbons, beat rings, constellation dots); the shared pieces (`Reveal`, `Stagger`, `Panel`, `Pressable`, `Skeleton`, `AnimatedNumber`, `Equaliser`, `LogoMark`, toasts, progress sliver, success flash, page transition); the sign-in and create-account scene (section 6) with the live preview, floating labels, password toggle, strength meter, rate-limit countdown, error shake and tint, privacy lull, entrance and success flash; the shared header with the account menu (Motion setting and Sign out); focus moving to the page heading after each route change; shimmer skeletons in place of `animate-pulse`; and the shared equaliser in Now Playing.
 
-**Measured (headless Chrome, software rendering, no GPU):** sign-in page 60 fps (p95 16.7 ms) at 1280 and 375 px; Dashboard 60 fps; the page fits the first screen at 1280x800, 1440x900, 1920x1080, 1366x768, 1280x720, 1024x768, 768x1024 and 375x812 (320x568 scrolls by 82 px); Reduced and Off start no animation and no canvas. Details: `docs/evidence/motion_m1_m3.txt` and `docs/evidence/motion/`.
+**M4 (Dashboard and Join page):** a time-of-day line above the greeting and the greeting rising word by word; live-lounge cards that rise in one after another, lift 2 px with an edge light on hover or keyboard focus, and show a small equaliser that runs only while the card is hovered or focused; Past lounges rising in a quiet stagger; the Start listening and taste areas as shared panels; taste numbers counting up in Full; suggestion cards sliding in from the side with a stagger, each labelled with why it was suggested (Similar, Listeners like you, Popular) and an edge colour for that reason on hover; a slowly turning line-art record in the empty states; the Create lounge dialog opening with a scale and fade over a darkened backdrop with no blur; and on the Join page a ring that closes round the equaliser while joining, turns to eight drifting coral segments on failure, sends the `success` or `error` signal to the backdrop, and a failure message that rises in. Reduced and Off show the final state with nothing moving.
+
+**Measured (headless Chrome, software rendering, no GPU):** M4 pages: Dashboard, dialog and Join page 60 fps at 1280 px, Dashboard 60 fps at 375 px, no sideways scroll at 375 px, no running infinite animation in Reduced or Off (`docs/evidence/motion_m4.txt`). Earlier: sign-in page 60 fps (p95 16.7 ms) at 1280 and 375 px; Dashboard 60 fps; the page fits the first screen at 1280x800, 1440x900, 1920x1080, 1366x768, 1280x720, 1024x768, 768x1024 and 375x812 (320x568 scrolls by 82 px); Reduced and Off start no animation and no canvas. Details: `docs/evidence/motion_m1_m3.txt` and `docs/evidence/motion/`.
 
 **Differences from the text above:**
 
@@ -371,9 +373,12 @@ The server, the API and WebSocket protocol, the room store's rules (only `room/c
 | Backdrops for Dashboard, Join, summary and Admin arrive in M4 and M6 | Already mounted by route in M3 | The engine is shared and they needed no page changes |
 | Room and Soundclash backdrops | Not built; the lounge uses `calm` | They belong to M5 and must be checked against audio sync |
 | Pause when off screen with `IntersectionObserver` (3.4) | Pause when the tab is hidden | The backdrop is one fixed full-screen layer |
-| Cover art, odometer votes, reaction bubbles, and everything else in sections 7 to 10 | Not built | M4 to M6 |
-| `AnimatedNumber` and toasts used by pages | Built and tested; only the preview uses `AnimatedNumber`, nothing uses toasts yet | They are for M5 and M6 |
+| Suggestion chip shows BPM that ticks to its value, hover previews the key colour (7) | Reason chip (Similar, Listeners like you, Popular) with an edge colour per reason; no percentage | The recommendations API returns no BPM or key, and its `score` is a per-user 0 to 1 scale with no meaning to show; inventing either would be false |
+| Live-lounge card equaliser at that lounge's BPM (7) | Small equaliser at a fixed 124 BPM period that moves only on hover or focus | The dashboard API does not return the lounge's current track or BPM |
+| Ring closes round the lounge code on the Join page (7) | Ring closes round an equaliser; the code is in the heading, which types in character by character in Full | The code is already the heading, and repeating it inside the ring would show it twice |
+| Cover art, odometer votes, reaction bubbles, and everything else in sections 8 to 10 | Not built | M5 and M6 |
+| `AnimatedNumber` and toasts used by pages | `AnimatedNumber` is used by the preview and the taste panel; nothing uses toasts yet | Toasts are for M5 and M6 |
 
-**Budget:** +20.3 kB gzip JavaScript and +4.1 kB gzip CSS so far, against the plan's +40 kB for everything. About 16 kB remain for M4 to M7.
+**Budget:** +21.7 kB gzip JavaScript (141.53 to 142.91 kB in M4) and +4.5 kB gzip CSS (13.36 to 13.74 kB in M4) so far, against the plan's +40 kB for everything. About 14 kB remain for M5 to M7.
 
-**Known limits:** frame rates were measured without a GPU and on one machine; nobody has watched the animation in a headed browser or on a phone; the effect on audio sync of the room backdrop is untested because it is not built yet.
+**Known limits:** frame rates were measured without a GPU and on one machine; nobody has watched the animation in a headed browser or on a phone; the effect on audio sync of the room backdrop is untested because it is not built yet; the Joining state was not captured in a browser (the local API answers too fast), only in component tests; the hover effects were not exercised in the browser.
