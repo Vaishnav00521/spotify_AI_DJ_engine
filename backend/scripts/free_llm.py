@@ -14,7 +14,7 @@ import httpx
 from app.ai_dj.llm import LLMClient, LLMFailure, build_client
 
 PRESETS: dict[str, tuple[str, str]] = {
-    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash"),
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash-lite"),
     "groq": ("https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
     "openrouter": ("https://openrouter.ai/api/v1", "meta-llama/llama-3.3-70b-instruct:free"),
 }
@@ -43,6 +43,7 @@ class OpenAICompatClient:
         clock: Callable[[], float] = time.monotonic,
         sleep: Sleep = asyncio.sleep,
         extra_body: dict[str, Any] | None = None,
+        pace_calls: bool = True,
     ) -> None:
         self._http = httpx.AsyncClient(
             base_url=base_url.rstrip("/"),
@@ -54,8 +55,9 @@ class OpenAICompatClient:
         self._sleep = sleep
         self._extra = extra_body or {}
         self._last_call: float | None = None
+        self._pace_calls = pace_calls
 
-    async def _pace(self) -> None:
+    async def pace(self) -> None:
         if self._last_call is not None:
             wait = self._interval - (self._clock() - self._last_call)
             if wait > 0:
@@ -95,7 +97,8 @@ class OpenAICompatClient:
 
     async def _post(self, payload: dict[str, Any], timeout_seconds: float) -> httpx.Response:
         for retry in range(2):
-            await self._pace()
+            if self._pace_calls:
+                await self.pace()
             try:
                 response = await self._http.post(
                     "/chat/completions", json=payload, timeout=timeout_seconds
@@ -193,7 +196,12 @@ def free_choice(env: dict[str, str] | None = None, **kwargs: Any) -> Choice | No
     interval = float(values.get("FREE_LLM_MIN_INTERVAL_SECONDS", DEFAULT_INTERVAL_SECONDS))
     extra = {"reasoning_effort": "none"} if provider == "gemini" and "2.5-flash" in model else None
     client = OpenAICompatClient(
-        api_key=key, base_url=base_url, min_interval_seconds=interval, extra_body=extra, **kwargs
+        api_key=key,
+        base_url=base_url,
+        min_interval_seconds=interval,
+        extra_body=extra,
+        pace_calls=False,
+        **kwargs,
     )
     return Choice(client, provider, model, is_claude=False)
 
