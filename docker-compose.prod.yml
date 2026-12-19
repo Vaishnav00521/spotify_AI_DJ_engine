@@ -1,0 +1,141 @@
+name: aidj
+
+x-backend-env: &backend-env
+  APP_ENV: production
+  WEB_CONCURRENCY: "1"
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env.production}
+  FRONTEND_ORIGIN: https://${DOMAIN:?Set DOMAIN in .env.production}
+  ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-15}
+  REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-7}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-aidj}
+      POSTGRES_DB: ${POSTGRES_DB:-aidj}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env.production}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/initdb-prod:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [internal]
+
+  migrate:
+    image: aidj-backend:prod
+    build:
+      context: ./backend
+      args:
+        EXTRAS: audio
+    restart: "no"
+    environment:
+      <<: *backend-env
+      DATABASE_URL: postgresql+asyncpg://aidj_app:${APP_DB_PASSWORD}@db:5432/${POSTGRES_DB:-aidj}
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-aidj}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-aidj}
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [internal]
+
+  backend:
+    image: aidj-backend:prod
+    build:
+      context: ./backend
+      args:
+        EXTRAS: audio
+    restart: unless-stopped
+    environment:
+      <<: *backend-env
+      DATABASE_URL: postgresql+asyncpg://aidj_app:${APP_DB_PASSWORD}@db:5432/${POSTGRES_DB:-aidj}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-2.5}
+      LLM_DAILY_CALLS: ${LLM_DAILY_CALLS:-500}
+    volumes:
+      - media:/app/media
+    networks: [internal, app]
+    command:
+      - uvicorn
+      - --factory
+      - app.main:create_app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --workers
+      - "1"
+      - --ws-max-size
+      - "32768"
+      - --forwarded-allow-ips
+      - "*"
+      - --no-access-log
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+      args:
+        VITE_API_URL: https://${DOMAIN:?Set DOMAIN in .env.production}
+        VITE_WS_URL: wss://${DOMAIN}
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+    networks: [app]
+
+  bootstrap:
+    profiles: ["tools"]
+    image: aidj-backend:prod
+    build:
+      context: ./backend
+      args:
+        EXTRAS: audio
+    restart: "no"
+    environment:
+      <<: *backend-env
+      DATABASE_URL: postgresql+asyncpg://aidj_app:${APP_DB_PASSWORD}@db:5432/${POSTGRES_DB:-aidj}
+      BOOTSTRAP_ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      BOOTSTRAP_ADMIN_NAME: ${ADMIN_NAME:-Administrator}
+    volumes:
+      - media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks: [internal]
+
+networks:
+  internal:
+    internal: true
+  app:
+
+volumes:
+  pgdata:
+  media:
+  caddy_data:
+  caddy_config:
