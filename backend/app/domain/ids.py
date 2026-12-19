@@ -2,11 +2,12 @@ import re
 import secrets
 
 INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-INVITE_RE = re.compile(r"SP-[A-HJ-NP-Z2-9]{4}")
+INVITE_RE = re.compile(r"SP-(?:[A-HJ-NP-Z2-9]{4}|[A-HJ-NP-Z2-9]{6})")
+INVITE_LENGTH = 6
 
 
 def new_invite_code() -> str:
-    return "SP-" + "".join(secrets.choice(INVITE_ALPHABET) for _ in range(4))
+    return "SP-" + "".join(secrets.choice(INVITE_ALPHABET) for _ in range(INVITE_LENGTH))
 
 
 def normalise_invite_code(raw: str) -> str:

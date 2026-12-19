@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 
 from app.auth.deps import LoungeAccess, SessionDep, require_lounge_role
+from app.errors import conflict
 from app.schemas.ai import AskOut, AskRequest, SegueOut, SegueRequest
 from app.services import ai as ai_service
 
@@ -17,6 +18,8 @@ async def segue(body: SegueRequest, request: Request, access: CoDjDep, db: Sessi
     request.app.state.limiters.segue.enforce(
         str(access.user.id), "Too many AI requests. Try again shortly."
     )
+    if access.lounge.status == "ended":
+        raise conflict("LOUNGE_ENDED", "This lounge has ended.")
     return await ai_service.decide_segue(request.app.state.gateway, db, access.lounge, body)
 
 
