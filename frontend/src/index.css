@@ -946,3 +946,39 @@ details.unfold[open] summary .chevron {
 details.unfold > summary::-webkit-details-marker {
   display: none;
 }
+
+.error-reveal {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: error-open 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.error-reveal > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.draw-slow {
+  stroke-dasharray: 1;
+  animation: draw 0.9s ease-in-out backwards;
+}
+
+.dot-drop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dot-drop 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes error-open {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@keyframes dot-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.6);
+  }
+}

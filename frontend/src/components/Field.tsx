@@ -24,9 +24,11 @@ export function Field({ label, error, hint, floating = false, trailing, classNam
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} role="alert" className="text-sm text-coral">
-          {error}
-        </p>
+        <div className="error-reveal">
+          <p id={`${id}-error`} role="alert" className="text-sm text-coral">
+            {error}
+          </p>
+        </div>
       )}
     </>
   );
