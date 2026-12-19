@@ -115,6 +115,14 @@ Every response records `generator` (`claude` or `template`) and `latencyMs`. Rep
 
 `llm.py` defines an `LLMClient` protocol; tests inject `FakeLLM`. No ordinary test calls the API. One smoke test, `pytest -m live_llm`, is opt-in and skipped without a credential.
 
+### 1.8 Checking the prompts without Claude credit (development only, D-70)
+
+`scripts/free_llm.py` is an adapter for any OpenAI-compatible chat endpoint (Gemini, Groq and OpenRouter presets). `scripts/live_llm_check.py` uses it when `FREE_LLM_API_KEY` is set in `.env`, and uses Claude otherwise. The app never imports it: `app/` stays Claude-only, and `transition_latency` (which measures the running app) still needs Claude.
+
+What a free-model run shows: whether the transition prompt and the grounding rules hold on a real model (cited IDs were all supplied, word limits, no invented facts). What it does not show: that the Claude request shape (`output_config.format`, `stop_reason`, no forced `tool_choice`) works, how fast Claude answers, or how Claude words a line. Every output file from such a run says which provider made it, and the docs keep saying the Claude call is unverified.
+
+Setup: create a key in the provider's console, put it in `.env` as `FREE_LLM_API_KEY` (git-ignored, never in chat), run `docker compose up -d backend` so the container sees it, then `docker compose exec -T backend python -m scripts.free_llm models` to list the models the key can use, set `FREE_LLM_MODEL` if the preset name has changed, and run `docker compose exec -T backend python -m scripts.live_llm_check 30`. Free tiers allow few requests a minute, so calls are spaced 6.5 s apart by default (`FREE_LLM_MIN_INTERVAL_SECONDS`) and a 429 is waited out once. Only fictional track facts and notes are sent.
+
 ---
 
 ## 2. Sentiment: VADER
