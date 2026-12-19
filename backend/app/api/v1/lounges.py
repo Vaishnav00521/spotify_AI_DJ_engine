@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 
 from app.auth.deps import LoungeAccess, SessionDep, UserDep, require_lounge_role
+from app.auth.ratelimit import client_ip
 from app.errors import conflict
 from app.schemas.lounges import (
     JoinRequest,
@@ -22,7 +23,12 @@ HostDep = Annotated[LoungeAccess, Depends(require_lounge_role("host"))]
 
 
 @router.post("", status_code=201, response_model=LoungeCreated)
-async def create_lounge(body: LoungeCreate, user: UserDep, db: SessionDep) -> LoungeCreated:
+async def create_lounge(
+    body: LoungeCreate, request: Request, user: UserDep, db: SessionDep
+) -> LoungeCreated:
+    request.app.state.limiters.create_lounge.enforce(
+        str(user.id), "You have created many lounges recently. Try again later."
+    )
     lounge = await lounge_service.create_lounge(db, user, body)
     return LoungeCreated(
         lounge_id=lounge.id,
@@ -37,8 +43,13 @@ async def create_lounge(body: LoungeCreate, user: UserDep, db: SessionDep) -> Lo
 async def join_lounge(
     body: JoinRequest, request: Request, user: UserDep, db: SessionDep
 ) -> JoinResult:
-    request.app.state.limiters.join.enforce(str(user.id), "Too many join attempts. Slow down.")
-    return await lounge_service.join_lounge(db, user, body.invite_code)
+    limiters = request.app.state.limiters
+    ip = client_ip(request)
+    limiters.join.enforce(str(user.id), "Too many join attempts. Slow down.")
+    limiters.join_ip.enforce(ip, "Too many join attempts from this address. Try again later.")
+    result = await lounge_service.join_lounge(db, user, body.invite_code)
+    limiters.join_ip.release(ip)
+    return result
 
 
 @router.get("/{lounge_id}", response_model=LoungeOut)
