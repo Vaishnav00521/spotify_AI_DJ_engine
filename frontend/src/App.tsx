@@ -2,6 +2,7 @@ import { Link, Route, Routes, useLocation } from "react-router";
 
 import RequireAuth from "./components/RequireAuth";
 import { Backdrop } from "./motion/Backdrop";
+import { LogoMark } from "./motion/LogoMark";
 import { MotionProvider } from "./motion/MotionProvider";
 import { SuccessFlash } from "./motion/SuccessFlash";
 import { ToastHost } from "./motion/ToastHost";
@@ -20,6 +21,7 @@ import LoungePage from "./pages/LoungePage";
 function NotFound() {
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-4 px-5">
+      <LogoMark size={48} idle={false} skip />
       <h1 className="font-display text-3xl">Page not found</h1>
       <Link to="/" className="text-violet underline">
         Back to the start
@@ -42,8 +44,9 @@ function Scenery() {
   const beat = useBeatSource();
   const score = useRoom((s) => s.sentiment.rollingScore);
   const clash = useRoom((s) => s.soundclash);
+  const loaded = useRoom((s) => s.loaded);
   const battleOpen = inLounge && (clash?.status === "open" || clash?.status === "tie");
-  if (!inLounge) return <Backdrop variant={variantForPath(pathname)} />;
+  if (!inLounge || !loaded) return <Backdrop variant={variantForPath(pathname)} />;
   if (battleOpen) return <Backdrop variant="clash" lean={clashLean(clash?.tallies, clash?.candidateTrackIds)} />;
   return <Backdrop variant="room" beat={beat} mood={moodKey(score)} />;
 }

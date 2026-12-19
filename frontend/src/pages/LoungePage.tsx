@@ -17,6 +17,7 @@ import { PeoplePanel } from "../room/ui/PeoplePanel";
 import { QueuePanel } from "../room/ui/QueuePanel";
 import { RoomBanner } from "../room/ui/RoomBanner";
 import { useAuth } from "../state/auth";
+import { LogoMark } from "../motion/LogoMark";
 import { useMotionLevel } from "../motion/level";
 import { emit } from "../motion/signals";
 import { Skeleton } from "../motion/Skeleton";
@@ -78,6 +79,7 @@ export default function LoungePage() {
   if (state.kind === "blocked" || state.kind === "error") {
     return (
       <main className="mx-auto max-w-md space-y-4 px-5 py-16">
+        <LogoMark size={44} idle={false} skip />
         <h1 className="font-display text-2xl font-semibold">Can&apos;t open this lounge</h1>
         <p role="alert">
           {state.kind === "blocked"

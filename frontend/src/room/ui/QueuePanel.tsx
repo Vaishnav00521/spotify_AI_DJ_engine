@@ -6,6 +6,7 @@ import type { Track } from "../../api/types";
 import { buttonSecondary } from "../../components/Field";
 import { useChanged, useNewKeys, useOvertakers } from "../../motion/hooks";
 import { useMotionLevel } from "../../motion/level";
+import { EmptyQueue } from "../../motion/EmptyQueue";
 import { Presence } from "../../motion/Presence";
 import { Roll } from "../../motion/Roll";
 import { RoomError } from "../client";
@@ -116,7 +117,10 @@ export function QueuePanel({ canManage }: Props) {
     <section aria-labelledby="queue-heading" className="space-y-4 rounded-(--radius-panel) bg-surface p-5">
       <h2 id="queue-heading" className="text-sm font-medium text-muted">Next up</h2>
       {queue.length === 0 ? (
-        <p>The queue is empty. {canManage ? "Add a track below." : "Ask a Co-DJ to add one."}</p>
+        <div className="flex items-center gap-4">
+          <EmptyQueue />
+          <p>The queue is empty. {canManage ? "Add a track below." : "Ask a Co-DJ to add one."}</p>
+        </div>
       ) : (
         <ol className="space-y-2">
           <Presence>

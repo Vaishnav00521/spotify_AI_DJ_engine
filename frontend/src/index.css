@@ -448,9 +448,14 @@ input:-webkit-autofill:focus {
   transition: border-color 0.12s ease;
 }
 
-.tone-card:hover,
 .tone-card:focus-within {
   border-color: var(--tone);
+}
+
+@media (hover: hover) {
+  .tone-card:hover {
+    border-color: var(--tone);
+  }
 }
 
 .record-spin {
@@ -980,5 +985,72 @@ details.unfold > summary::-webkit-details-marker {
   from {
     opacity: 0;
     transform: translateY(-10px) scale(0.6);
+  }
+}
+
+dialog[data-closing="true"] {
+  animation: dialog-out 0.17s ease-in forwards;
+}
+
+dialog[data-closing="true"]::backdrop {
+  animation: backdrop-out 0.17s ease-in forwards;
+}
+
+[data-motion="reduced"] dialog[data-closing="true"],
+[data-motion="reduced"] dialog[data-closing="true"]::backdrop,
+[data-motion="off"] dialog[data-closing="true"],
+[data-motion="off"] dialog[data-closing="true"]::backdrop {
+  animation: none;
+}
+
+.logo-skip {
+  animation: logo-skip 0.5s steps(1, end) 0.25s backwards;
+}
+
+.queue-idle {
+  animation: queue-idle 3.4s ease-in-out infinite;
+}
+
+.queue-idle-late {
+  animation-delay: 0.6s;
+}
+
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97) translateY(6px);
+  }
+}
+
+@keyframes backdrop-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes logo-skip {
+  0% {
+    transform: translateX(0);
+  }
+  15% {
+    transform: translateX(-3px) skewX(-8deg);
+  }
+  30% {
+    transform: translateX(4px) skewX(6deg);
+  }
+  45% {
+    transform: translateX(-2px);
+  }
+  60% {
+    transform: translateX(2px) skewX(-4deg);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes queue-idle {
+  50% {
+    transform: translateX(3px);
   }
 }
