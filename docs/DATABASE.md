@@ -159,7 +159,7 @@ The diagram shows key columns only. Full definitions follow.
 |---|---|---|
 | id | TEXT | PK |
 | host_user_id | UUID | FK users. The *current* host |
-| invite_code | TEXT | UNIQUE. `SP-` plus 4 characters, excluding 0, O, 1 and I |
+| invite_code | TEXT | UNIQUE. `SP-` plus 6 characters for new lounges (4 for lounges made before D-76, which stay valid), excluding 0, O, 1 and I |
 | vibe_profile | TEXT | NOT NULL |
 | seed_track_id ➕ | TEXT | FK tracks |
 | current_track_id | TEXT | FK tracks, NULL |

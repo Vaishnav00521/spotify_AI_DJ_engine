@@ -195,9 +195,11 @@ Invite codes have about a million combinations (32⁴), so the join limit is wha
 | Vote stuffing | One vote per user, database key | One person can register several accounts |
 | Stored XSS in chat | Sanitise on input, escape on output | Low |
 | Prompt injection | Section 5 | Odd wording is possible; actions are not |
-| Invite guessing | Rate limit, lock, removal | Low |
-| Slow or flooding client | Bounded queues, size and rate limits | No protection against large-scale DoS (out of scope) |
-| Leaked `?token=` in logs | Subprotocol preferred; query strings not logged | Only if the fallback is used |
+| Invite guessing | 6-character codes, per-account and per-address limits, lock, removal | Low |
+| Slow or flooding client | Bounded queues, 32 KiB frames, per-connection message and ping limits, 5 sockets per account | No protection against large-scale DoS (out of scope) |
+| Leaked `?token=` in logs | The token is accepted only in the subprotocol; a query token is refused | Low |
+| Spending on the model | Per-user, per-lounge and daily call budgets; templates when spent | A small, bounded number of calls |
+| Database compromise through the API | The API connects as a role that cannot create or drop anything | A bug could still read and write rows |
 
 ---
 
@@ -213,6 +215,8 @@ Invite codes have about a million combinations (32⁴), so the join limit is wha
 - [ ] No `dangerouslySetInnerHTML` in `frontend/src`
 - [ ] Refresh reuse revokes the family
 - [ ] CORS and WebSocket `Origin` checks reject other origins
+- [ ] `APP_ENV=production`, an https `FRONTEND_ORIGIN`, `APP_DB_PASSWORD` set, and the API connected as `aidj_app`, not the owner
+- [ ] `pytest -m security` passes in full (D-76)
 - [ ] INFO logs contain no tokens, passwords, prompts or chat bodies
 - [ ] `pip-audit` and `npm audit` reviewed
 - [ ] Seed passwords are documented as development-only

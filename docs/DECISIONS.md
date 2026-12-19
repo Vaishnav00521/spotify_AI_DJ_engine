@@ -484,7 +484,7 @@ Where [IMPLEMENTATION.md](IMPLEMENTATION.md#3-decision-register) and this file d
 
 **Context:** Browsers cannot set headers on a WebSocket, and a token in the URL ends up in access logs.
 
-**Decision:** The client sends `["bearer", token]` as the subprotocol; the server answers `bearer`. A `?token=` query is still accepted for tools but the web client never uses it, and a test checks that.
+**Decision:** The client sends `["bearer", token]` as the subprotocol; the server answers `bearer`. A `?token=` query was accepted for tools at first; D-76 removed it because the access log prints the request line.
 
 **Consequences:** a proxy that strips subprotocols would break sign-in; none is used here.
 
@@ -655,11 +655,41 @@ Where [IMPLEMENTATION.md](IMPLEMENTATION.md#3-decision-register) and this file d
 
 **Server rules:** admin only (`ADMIN_CALLS` and the RBAC matrix now include it). The audio type is read from the file's first bytes: Ogg, RIFF/WAVE, ID3 or an MP3 frame header. The name and the declared content type are ignored. The stored name is made by the server from the track id, so no client text reaches the file system. The file is written to a temporary name and renamed, so a half-written file is never served. The track's other-type file is removed, so each track has one. Files over 25 MB get 413 `FILE_TOO_LARGE`. The gateway catalogue is refreshed so rooms that are already open learn the new `audioUrl`.
 
-**Known limits:** Starlette reads and spools the whole multipart body before the handler can count it, so the 25 MB check runs after the upload has arrived, not while it arrives. On a single-admin tool this costs bandwidth and temporary disk only; a proxy limit would be the place to stop it earlier. The browser also checks the size and the type before sending, to give an early message. A MP3 with no ID3 tag must start with a valid frame header to be accepted.
+**Known limits:** Starlette read and spooled the whole multipart body before the handler could count it, and before authentication. D-76 fixed that: the caller is checked first and the size is judged from `Content-Length` before the body is read. The browser also checks the size and the type before sending, to give an early message. A MP3 with no ID3 tag must start with a valid frame header to be accepted.
 
 **Tests:** 15 sniffing cases, 15 upload integration tests (storage under a server-made name, serving, each type, replacement, name ignored, empty, 413, exactly 25 MB accepted, unknown track, traversal-style id, non-admin 403, catalogue refresh), 12 component tests (create, field errors, four client-side refusals, upload success with no hand-set content type, no file, over 25 MB, server 422, server 413, existing player). Two older admin tests were scoped to the profile form because the BPM and Valence labels now appear in two forms; their checks are unchanged. Full results in `docs/evidence/admin_upload_tests.txt`; browser run in `docs/evidence/visual_check.md`.
 
 **Consequences:** the RBAC matrix has 128 cells (was 124) and 11 signed-out routes (was 10). Evidence for the earlier runs is kept as it was.
+
+### D-76 Security audit remediation: fourteen findings fixed
+**Date:** 2026-12-19 · **Status:** Accepted · **Type:** Hardening across the API, the gateway, the AI layer and the containers; one new database role; one small deviation from DATABASE.md
+
+**Context:** The audit in [SECURITY_AUDIT.md](SECURITY_AUDIT.md) (commit `c148c60`) found no Critical or High issue and fourteen findings, SEC-001 to SEC-014. You asked for all of them to be fixed. Each fix is the smallest that closes the finding, and each has the exploit test the audit wrote (they failed before and pass now).
+
+**What changed**
+
+| Finding | Fix |
+|---|---|
+| SEC-001 | The two upload routes no longer declare `UploadFile`, so the admin check runs before any body is read. The handler requires `Content-Length` (411), refuses an oversize one before reading (413), then calls `request.form()` |
+| SEC-002 | Per-connection limits: 100 messages per 10 s of any kind and 6 pings per 10 s, answered `RATE_LIMITED`. The limiter keys are freed when the socket closes |
+| SEC-003 | At most 5 open sockets per account (the oldest is closed with 4429); Uvicorn runs with `--ws-max-size 32768`; a `RecursionError` while parsing is an ordinary `INVALID_PAYLOAD` |
+| SEC-004 | `<` and `>` are removed from a question after unescaping, so it cannot close the `<question>` block |
+| SEC-005 | A person's samples in the mood window together weigh at most 3 messages' worth; their order and mix are kept, so one person's own mood swing still shows |
+| SEC-006 | A per-address login limiter (30 attempts per 15 minutes, a success gives its attempt back) beside the address-and-email one; the limiter map is hard-bounded at 10,000 keys by dropping the oldest. Registration still says "email taken" (accepted, below) |
+| SEC-007 | New invite codes have 6 characters (2^30). Four-character codes stay valid. A per-address join limiter allows 20 failed joins per hour |
+| SEC-008 | `/ai/segue` answers 409 `LOUNGE_ENDED` for an ended lounge; creating lounges is limited to 10 an hour per account; model calls have a per-lounge budget (120 an hour) and a server budget (2,000 a day), after which text comes from templates. Both are settings |
+| SEC-009 | The API runs as `aidj_app`, which can read and write rows and cannot create tables, roles or databases. Migrations use the owner (`MIGRATION_DATABASE_URL`). The backend container no longer reads the whole `.env`; compose lists the variables it needs |
+| SEC-010 | Both images run as a non-root user, use pinned base tags and have a `HEALTHCHECK`; `backend/requirements.lock` pins every Python package and the image installs with it as constraints |
+| SEC-011 | API responses carry a CSP of `default-src 'none'; frame-ancestors 'none'`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and a `Permissions-Policy`; HSTS is added when cookies are secure. `/docs` and `/openapi.json` follow `APP_ENV` and `DOCS_ENABLED` |
+| SEC-012 | `COOKIE_SECURE` is blank by default and then follows `FRONTEND_ORIGIN` and `APP_ENV`; `false` with an https origin stops the start. `APP_ENV=production` blocks the seed script. The demo lounge code is random per database instead of the fixed `SP-DM42` |
+| SEC-013 | The `?token=` fallback is gone; a token in the query string is refused with 4401 |
+| SEC-014 | Failed logins (an email digest, never the password), every 401 and 403 (user and lounge ids), WebSocket denials and rejections, and each admin change (admin id, action, track id) are logged with their actor |
+
+**Deviations and accepted risks:** (1) DATABASE.md said `SP-` plus 4 characters; new codes have 6. The column is plain text, so nothing migrates. (2) Registration still answers "email taken", because a sign-up form has to say so; the register limiter (5 an hour per address) bounds enumeration. (3) The informational notes INF-01 to INF-17 were not changed. (4) The 100-messages-per-10-seconds budget is a guess at a ceiling no person reaches; the load test and the frontend client stay far below it. (5) A flood of 10,000 distinct limiter keys evicts the oldest keys, which can lift a lockout; the per-address login limiter makes that expensive (it would take about 330 addresses).
+
+**Setup change:** `.env` needs `APP_DB_PASSWORD`. A fresh database creates the role on first start (`docker/initdb/02-app-role.sh`). An existing volume needs `.\tasks.ps1 dbrole` once. Tests use `TEST_APP_DATABASE_URL` for the application and `TEST_DATABASE_URL` for migrations and scratch databases.
+
+**Tests:** backend 1,177 (1,011 before the audit's 166 security tests); all 166 security tests pass. Existing tests changed in two places: the old "query token works" test is now "query token is refused", and the seed test checks a random code that stays stable between runs.
 
 ### D-75 Admins can upload a cover image for any track
 **Date:** 2026-12-19 · **Status:** Accepted · **Type:** New feature, one new migration, no change to the locked stack

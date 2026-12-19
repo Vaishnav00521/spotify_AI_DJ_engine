@@ -66,7 +66,9 @@ A listening room where the queue is alive. People vote tracks up and battle them
 
 **Smaller things:** an SVG favicon.
 
-**Numbers now:** backend 1010 tests, frontend 855, RBAC matrix 140 of 140, 60 built-in covers and 5 page photographs (1.7 MB in all), decisions D-1 to D-75.
+**Security audit** ([docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md), [D-76](docs/DECISIONS.md)): no Critical or High finding; the 14 findings were fixed. The API now runs as a restricted database role, both containers run as a normal user, sockets and logins are rate limited, and API responses carry browser-hardening headers. `.env` needs one more value, `APP_DB_PASSWORD` (see [docs/SETUP.md](docs/SETUP.md)).
+
+**Numbers now:** backend 1177 tests (166 of them security tests), frontend 855, RBAC matrix 140 of 140, 60 built-in covers and 5 page photographs (1.7 MB in all), decisions D-1 to D-76.
 
 ```mermaid
 flowchart LR
@@ -87,7 +89,7 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), runn
 
 ```powershell
 Copy-Item .env.example .env
-# Edit .env: set JWT_SECRET, POSTGRES_PASSWORD, DATABASE_URL and the SEED_* passwords.
+# Edit .env: set JWT_SECRET, POSTGRES_PASSWORD, APP_DB_PASSWORD, DATABASE_URL and the SEED_* passwords.
 # If PostgreSQL already runs on this machine's port 5432, also set DB_HOST_PORT=5435 and use 5435
 # in TEST_DATABASE_URL (the containers still talk to each other on 5432).
 docker compose up --build -d
@@ -102,7 +104,7 @@ Full instructions, every setting, and running without Docker: **[docs/SETUP.md](
 Run the tests (Windows: `.\tasks.ps1 test`):
 
 ```powershell
-docker compose exec backend python -m pytest -q          # 1010 tests
+docker compose exec backend python -m pytest -q          # 1177 tests
 cd frontend; npx vitest run                              # 855 tests
 ```
 

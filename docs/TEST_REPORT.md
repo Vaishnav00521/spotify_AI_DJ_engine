@@ -10,7 +10,7 @@ What was run, what it showed, and what was **not** shown. Raw output for every l
 
 | Area | Result | Target | Verdict |
 |---|---|---|---|
-| Backend tests | 1010 passed (976 before the cover upload, D-75, which added 34); 976 passed (996 before D-73, when 49 Claude-specific and dev-adapter tests were replaced by 29 for the Gemini client; the 996 was 984 plus 12 for deleting tracks D-72) | all pass | Pass |
+| Backend tests | 1177 passed (166 security tests from the audit, D-76, and one seed test were added to 1010); 1010 passed (976 before the cover upload, D-75, which added 34); 976 passed (996 before D-73, when 49 Claude-specific and dev-adapter tests were replaced by 29 for the Gemini client; the 996 was 984 plus 12 for deleting tracks D-72) | all pass | Pass |
 | Frontend tests | 855 passed (43 files; 827 before the cover upload, D-75, which added 28; 783 before the cover photographs, D-74, 44) | all pass | Pass |
 | Type check and lint | `tsc --noEmit` clean; `ruff check` and `ruff format --check` clean (144 files) | clean | Pass |
 | Coverage, `ai_dj` + `gateway` | 95% (lowest module `gateway/handlers.py` 86%), re-measured after D-66 | ≥ 80% | Pass |
