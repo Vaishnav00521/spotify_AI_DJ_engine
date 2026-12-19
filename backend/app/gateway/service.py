@@ -33,7 +33,12 @@ from app.gateway.ask import Ask
 from app.gateway.catalogue import TrackCatalogue
 from app.gateway.clash import Clash
 from app.gateway.clock import Clock
-from app.gateway.connection_manager import CLOSE_REPLACED, Connection, ConnectionManager
+from app.gateway.connection_manager import (
+    CLOSE_REPLACED,
+    CLOSE_TOO_MANY,
+    Connection,
+    ConnectionManager,
+)
 from app.gateway.events import (
     EVENT_PERMISSIONS,
     QUEUE_CHANGING,
@@ -69,6 +74,9 @@ log = get_logger("gateway")
 
 Effect = Callable[[], Awaitable[None]]
 VOTE_LIMIT = (10, 5.0)
+MESSAGE_LIMIT = (100, 10.0)
+PING_LIMIT = (6, 10.0)
+MAX_SOCKETS_PER_USER = 5
 
 
 class GatewayError(Exception):
@@ -84,6 +92,10 @@ class ConnectInfo:
     display_name: str
     role: str
     muted: bool = False
+
+
+def _connection_key(conn: Connection) -> str:
+    return f"{conn.user_id}:{conn.session_id}"
 
 
 def quality_for(rtt_ms: int) -> str:
@@ -118,12 +130,38 @@ class GatewayService:
         self.vote_limiter = SlidingWindowLimiter(
             *VOTE_LIMIT, clock=clock.mono, enabled=settings.rate_limit_enabled
         )
+        self.message_limiter = SlidingWindowLimiter(
+            *MESSAGE_LIMIT, clock=clock.mono, enabled=settings.rate_limit_enabled
+        )
+        self.ping_limiter = SlidingWindowLimiter(
+            *PING_LIMIT, clock=clock.mono, enabled=settings.rate_limit_enabled
+        )
+        self.llm_lounge_budget = SlidingWindowLimiter(
+            settings.llm_lounge_calls_per_hour,
+            3600.0,
+            clock=clock.mono,
+            enabled=settings.rate_limit_enabled,
+        )
+        self.llm_daily_budget = SlidingWindowLimiter(
+            settings.llm_daily_calls,
+            86400.0,
+            clock=clock.mono,
+            enabled=settings.rate_limit_enabled,
+        )
         self._scripts: dict[tuple[str, str, str], TransitionResult] = {}
         self.last_tick_mono: float | None = None
         self.social = Social(self)
         self.clash = Clash(self)
         self.ask = Ask(self)
         writer.attach(_WriterSource(registry))
+
+    def llm_for(self, lounge_id: str) -> LLMClient | None:
+        if self.llm is None:
+            return None
+        if self.llm_daily_budget.hit("all") or self.llm_lounge_budget.hit(lounge_id):
+            log.warning("llm_budget_spent", lounge_id=lounge_id)
+            return None
+        return self.llm
 
     def _wall(self) -> int:
         return self.clock.wall_ms()
@@ -183,6 +221,7 @@ class GatewayService:
         await self.catalogue.get_many(wanted)
         await self.catalogue.ensure_all()
         replaced: Connection | None = None
+        evicted: Connection | None = None
         effects: list[Effect] = []
         async with hold_lock(room.lock, room.lounge_id):
             now = self.clock.mono()
@@ -201,6 +240,17 @@ class GatewayService:
             if previous is not None and previous.conn is not None:
                 replaced = previous.conn
                 self.manager.remove(replaced)
+            others = [
+                s
+                for s in participant.sessions.values()
+                if s.conn is not None and s.session_id != conn.session_id
+            ]
+            if len(others) >= MAX_SOCKETS_PER_USER:
+                oldest = min(others, key=lambda s: s.connected_mono)
+                evicted = oldest.conn
+                if evicted is not None:
+                    self.manager.remove(evicted)
+                oldest.conn = None
             session = SessionInfo(conn.session_id, conn, now, now)
             if previous is not None:
                 session.seen_ids = previous.seen_ids
@@ -216,6 +266,8 @@ class GatewayService:
             self._step_host(room, now, effects, arrived=participant)
         if replaced is not None:
             await self.manager.close(replaced, CLOSE_REPLACED, "Replaced by a newer connection")
+        if evicted is not None:
+            await self.manager.close(evicted, CLOSE_TOO_MANY, "Too many open connections")
         for effect in effects:
             await effect()
         return room
@@ -241,6 +293,8 @@ class GatewayService:
         conn.closing = True
         if conn.writer is not None:
             conn.writer.cancel()
+        self.message_limiter.reset(_connection_key(conn))
+        self.ping_limiter.reset(_connection_key(conn))
         if room is None:
             return
         async with hold_lock(room.lock, room.lounge_id):
@@ -530,7 +584,7 @@ class GatewayService:
             )
             result = await generate_transition(
                 request,
-                self.llm,
+                self.llm_for(room.lounge_id),
                 model=self.settings.llm_model_name,
                 timeout_seconds=self.settings.llm_timeout_seconds,
             )
@@ -653,10 +707,17 @@ class GatewayService:
 
     async def handle_message(self, conn: Connection, raw: str) -> None:
         cid: str | None = None
+        envelope_event: str | None = None
         try:
             envelope, payload = parse_message(raw)
             cid = envelope.clientMsgId
             event = envelope.event
+            envelope_event = event
+            wait = self.message_limiter.hit(_connection_key(conn))
+            if wait:
+                raise GatewayError(
+                    "RATE_LIMITED", f"Too many messages. Try again in {wait} seconds"
+                )
             room = self.registry.get_loaded(conn.lounge_id)
             participant = room.participants.get(conn.user_id) if room else None
             if room is None or participant is None:
@@ -678,6 +739,14 @@ class GatewayService:
         except BadMessage as bad:
             self._send_error(conn, bad.client_msg_id, bad.code, bad.message)
         except (GatewayError, qsm.QueueError) as err:
+            if err.code in ("FORBIDDEN", "TOKEN_EXPIRED", "UNAUTHENTICATED"):
+                log.warning(
+                    "ws_denied",
+                    code=err.code,
+                    user_id=conn.user_id,
+                    lounge_id=conn.lounge_id,
+                    ws_event=envelope_event,
+                )
             self._send_error(conn, cid, err.code, err.message)
         except Exception:
             log.exception("handler_failed", lounge_id=conn.lounge_id)
@@ -687,6 +756,9 @@ class GatewayService:
         self, conn: Connection, room: RoomState, p: Participant, event: str, payload: Any
     ) -> dict[str, Any] | None:
         if event == Ev.PING:
+            wait = self.ping_limiter.hit(_connection_key(conn))
+            if wait:
+                raise GatewayError("RATE_LIMITED", f"Too many pings. Try again in {wait} seconds")
             return self._ping(conn, room, p, payload)
         if event == Ev.AUTH_REFRESH:
             return self._refresh_token(conn, payload)
