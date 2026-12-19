@@ -1,0 +1,109 @@
+# Motion upgrade, phase M7 (polish and audit): final checks
+# Date: 2026-12-19 · Commit: 9ca1ad4 (+ uncommitted M7 work) · Windows 11, Docker dev stack, headless Chrome with software rendering (no GPU)
+# The runtime audits below were run against the PRODUCTION build (npm run build, served by 'vite preview' on port 5173 so the API's CORS setting accepted it), one browser at a time unless a lounge needed two. The dev container was stopped for that and started again afterwards; the preview server was stopped by its process id.
+# Frame rates and long-task counts are best case: one machine, no GPU, loopback network. Text contrast is measured from the rendered page (text colour against the real surface colours behind it, composited up the element chain). It does NOT sample the animated canvas or the aurora layers, which are covered by the unit-test model in motion/contrast.test.ts. Text clipped to a gradient (one tagline on the sign-in pages) cannot be read this way and is counted separately as gradientText.
+# The audio-sync figures for the room are in motion_m5.txt and were not repeated.
+
+$ npx tsc --noEmit
+(no output means no errors)
+
+$ npx vitest run
+ Test Files  33 passed (33)
+      Tests  639 passed (639)
+
+$ MOTION_TEST_LEVEL=reduced npx vitest run
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/motion/progress.test.tsx > TopProgress > stays out of the way entirely when motion is off
+ FAIL  src/components/AccountMenu.test.tsx > AccountMenu > opens to show who is signed in and the motion choices, with the current one selected
+ FAIL  src/components/AccountMenu.test.tsx > AccountMenu > saves the chosen motion level
+ Test Files  2 failed | 31 passed (33)
+      Tests  3 failed | 636 passed (639)
+(The same three tests that assert the Off default, as in M5 and M6.)
+
+$ docker compose exec -T backend python -m pytest -q -p no:cacheprovider
+936 passed in 145.25s (0:02:25)
+(Backend untouched by the motion work; run again so the final evidence is from one commit.)
+
+$ docker compose exec -T backend ruff check . ; ruff format --check .
+All checks passed!
+144 files already formatted
+
+$ npm run build   (every chunk)
+dist/assets/index-Dw1Eths-.css                                     57.93 kB │ gzip:  15.70 kB
+dist/assets/features-CI4tsa4R.js                                   70.69 kB │ gzip:  22.78 kB
+dist/assets/index-DZF6JRdE.js                                     444.37 kB │ gzip: 143.78 kB
+
+Bundle report (gzip, kB). Baseline is the first build before any motion work.
+  main JavaScript   121.22 -> 143.78   (+22.56)   critical path
+  CSS                 9.31 ->  15.70   (+6.39)    critical path
+  motion features     0    ->  22.78   (+22.78)   loaded after first paint by LazyMotion (domMax: animation, layout, drag)
+  main + CSS only:  +28.95 against the plan's 'main bundle growth under 40 kB gzip': met.
+  everything shipped, including the deferred chunk: +51.73 (the plan's wording did not count the deferred chunk, and the phase reports M1 to M6 quoted main + CSS only).
+
+$ node scenAuditA.mjs   (production build, Full, one fresh browser per account)
+-- signed out, Full, 1280x800
+{"page":"/login","longTasks":0,"longTaskMs":0,"longest":0,"fps":60,"p95":16.8,"canvas":true,"heapMB":6,"textChecked":10,"gradientText":1,"minRatio":6.72,"contrastFails":0,"hiddenFocusable":0}
+{"page":"/register","longTasks":0,"longTaskMs":0,"longest":0,"fps":60,"p95":16.8,"canvas":true,"heapMB":7,"textChecked":12,"gradientText":1,"minRatio":6.72,"contrastFails":0,"hiddenFocusable":0}
+{"page":"/nowhere","longTasks":0,"longTaskMs":0,"longest":0,"fps":60,"p95":16.7,"canvas":false,"heapMB":7,"textChecked":2,"gradientText":0,"minRatio":7.1,"contrastFails":0,"hiddenFocusable":0}
+keyboard login: 5 distinct stops in 12 tabs, 0 without a visible focus ring or size 
+host -> /
+-- signed in, Full, 1280x800
+{"page":"/ (dashboard)","longTasks":0,"longTaskMs":0,"longest":0,"fps":60,"p95":16.7,"canvas":true,"heapMB":10,"textChecked":220,"gradientText":0,"minRatio":5.98,"contrastFails":0,"hiddenFocusable":0}
+keyboard dashboard: 7 distinct stops in 30 tabs, 0 without a visible focus ring or size 
+{"page":"/join/SP-ZZZZ (failed)","longTasks":0,"longTaskMs":0,"longest":0,"fps":60,"p95":16.7,"canvas":true,"heapMB":9,"textChecked":6,"gradientText":0,"minRatio":7.1,"contrastFails":0,"hiddenFocusable":0}
+{"page":"summary","longTasks":0,"longTaskMs":0,"longest":0,"fps":60,"p95":16.7,"canvas":false,"heapMB":11,"textChecked":32,"gradientText":0,"minRatio":6.62,"contrastFails":0,"hiddenFocusable":0}
+admin -> /
+{"page":"/admin","longTasks":0,"longTaskMs":0,"longest":0,"fps":60,"p95":16.7,"canvas":false,"heapMB":7,"textChecked":23,"gradientText":0,"minRatio":7.1,"contrastFails":0,"hiddenFocusable":0}
+{"page":"/admin (track selected)","longTasks":0,"longTaskMs":0,"longest":0,"fps":60,"p95":16.8,"canvas":false,"heapMB":7,"textChecked":40,"gradientText":0,"minRatio":7.1,"contrastFails":0,"hiddenFocusable":0}
+keyboard admin: 13 distinct stops in 30 tabs, 2 without a visible focus ring or size [{"id":"audio:","ring":false,"visible":true},{"id":"audio:","ring":false,"visible":true}]
+-- phone, Full, 375x812
+{"page":"/admin 375","longTasks":0,"longTaskMs":0,"longest":0,"fps":60,"p95":16.7,"canvas":false,"heapMB":8,"textChecked":22,"gradientText":0,"minRatio":7.1,"contrastFails":0,"hiddenFocusable":0}
+{"page":"/ (dashboard) 375","longTasks":0,"longTaskMs":0,"longest":0,"fps":60,"p95":16.7,"canvas":true,"heapMB":10,"textChecked":53,"gradientText":0,"minRatio":6.84,"contrastFails":0,"hiddenFocusable":0}
+problems: []
+
+$ node scenAuditB.mjs   (production build, host in Full with audio on, chat, queue and a battle; the listener browser ran with motion Off so it did not compete for the software renderer)
+host -> / | listener (motion Off, so it does not compete for the renderer) -> /
+-- lounge, host Full 1280x800, audio on, chat, mood, a queued track
+{"page":"lounge playing","longTasks":0,"longTaskMs":0,"longest":0,"fps":60,"p95":16.7,"canvas":true,"heapMB":10,"textChecked":88,"gradientText":0,"minRatio":6.84,"contrastFails":0,"hiddenFocusable":0}
+keyboard lounge: 21 distinct stops in 40 tabs, 0 without a visible focus ring or size 
+backdrop during battle: clash
+{"page":"lounge battle open","longTasks":0,"longTaskMs":0,"longest":0,"fps":60,"p95":16.8,"canvas":false,"heapMB":6,"textChecked":101,"gradientText":0,"minRatio":6.84,"contrastFails":0,"hiddenFocusable":0}
+{"page":"lounge 375","longTasks":0,"longTaskMs":0,"longest":0,"fps":60,"p95":16.7,"canvas":false,"heapMB":7,"textChecked":101,"gradientText":0,"minRatio":6.84,"contrastFails":0,"hiddenFocusable":0}
+problems: []
+
+$ node scenAuditC.mjs   (production build, reduced-motion walkthrough: Auto with the OS preference emulated, Reduced and Off chosen in the menu; 7 pages each)
+Auto + OS prefers reduced motion   /login (setting read)        {"motion":"reduced","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Sign in","overflowX":false}
+Auto + OS prefers reduced motion   /login                       {"motion":"reduced","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Hi, Demo Host","overflowX":false}
+Auto + OS prefers reduced motion   /                            {"motion":"reduced","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Hi, Demo Host","overflowX":false}
+Auto + OS prefers reduced motion   /join/SP-ZZZZ                {"motion":"reduced","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Couldn't join","overflowX":false}
+Auto + OS prefers reduced motion   /lounge/lg_feeb0d69          {"motion":"reduced","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Walkthrough lounge","overflowX":false}
+Auto + OS prefers reduced motion   /lounges/lg_009027f3/analytics {"motion":"reduced","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Session summary","overflowX":false}
+Auto + OS prefers reduced motion   /admin                       {"motion":"reduced","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Admins only","overflowX":false}
+Auto + OS prefers reduced motion   /nowhere                     {"motion":"reduced","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Page not found","overflowX":false}
+problems: []
+Reduced chosen in the menu         /login (setting read)        {"motion":"reduced","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Sign in","overflowX":false}
+Reduced chosen in the menu         /login                       {"motion":"reduced","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Hi, Demo Host","overflowX":false}
+Reduced chosen in the menu         /                            {"motion":"reduced","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Hi, Demo Host","overflowX":false}
+Reduced chosen in the menu         /join/SP-ZZZZ                {"motion":"reduced","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Couldn't join","overflowX":false}
+Reduced chosen in the menu         /lounge/lg_feeb0d69          {"motion":"reduced","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Walkthrough lounge","overflowX":false}
+Reduced chosen in the menu         /lounges/lg_009027f3/analytics {"motion":"reduced","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Session summary","overflowX":false}
+Reduced chosen in the menu         /admin                       {"motion":"reduced","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Admins only","overflowX":false}
+Reduced chosen in the menu         /nowhere                     {"motion":"reduced","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Page not found","overflowX":false}
+problems: []
+Off chosen in the menu             /login (setting read)        {"motion":"off","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Sign in","overflowX":false}
+Off chosen in the menu             /login                       {"motion":"off","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Hi, Demo Host","overflowX":false}
+Off chosen in the menu             /                            {"motion":"off","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Hi, Demo Host","overflowX":false}
+Off chosen in the menu             /join/SP-ZZZZ                {"motion":"off","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Couldn't join","overflowX":false}
+Off chosen in the menu             /lounge/lg_feeb0d69          {"motion":"off","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Walkthrough lounge","overflowX":false}
+Off chosen in the menu             /lounges/lg_009027f3/analytics {"motion":"off","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Session summary","overflowX":false}
+Off chosen in the menu             /admin                       {"motion":"off","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Admins only","overflowX":false}
+Off chosen in the menu             /nowhere                     {"motion":"off","infinite":0,"running":0,"canvas":false,"beatBar":false,"text":"Page not found","overflowX":false}
+problems: []
+(/login while signed in goes to the dashboard, which is why that row shows the greeting. /admin as the host account shows the refusal page; the admin page itself in Reduced and Off was checked in motion_m6.txt.)
+
+$ node scenFocus2.mjs   (Admin, a track with audio, Tab onto the player)
+audio focused at tab 16 | :focus-visible: true | outline: 2px solid rgb(61, 220, 240)
+audio focused at tab 17 | :focus-visible: false | outline: 3px none rgb(243, 241, 250)
+(The second stop is focus inside the browser's own player controls. The style check cannot see that ring; the screenshot m7_audio_focus_inner_control.png shows it clearly on the play button. The two 'no ring' stops that scenAuditA reported for the audio element were this.)
+
+Flash rate: no browser audit. The cap (above 160 BPM the beat clock halves, so nothing flashes more than three times a second) is covered by motion/beat.test.ts, 'halves the flash rate above 160 BPM so nothing flashes more than three times a second'.

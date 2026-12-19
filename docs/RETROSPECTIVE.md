@@ -74,3 +74,37 @@ I chose not to tune on the test split to close these gaps, and not to make the s
 | Write a human-authored Q&A question set, to replace the assistant-written ones | Someone other than the author | An hour |
 | Review the 300 sentiment labels and the 30 Q&A questions | Someone other than the author | A morning |
 | Rotate the Anthropic API key that was shared in conversation | Owner | Minutes |
+| Watch the motion upgrade in a headed browser, on a machine with a GPU and on a phone, and in Safari and Firefox (section 8 below) | Owner | An hour |
+
+---
+
+## 8. The motion upgrade (D-69)
+
+Added after Phase 4, at the owner's request: motion graphics, animated backgrounds and a more distinctive interface, built in seven phases (M1 to M7) and stopped at each for review. Plan: `MOTION_PLAN.md`; final audit: its section 17; evidence: `docs/evidence/motion_m*.txt`.
+
+**What went well**
+
+- **Measuring before and after.** The sign-in card first used a blurred glass effect over the animated canvas and ran at 39.7 fps; without the blur it ran at 59.1. Measuring the layers one by one found it in minutes, and the blur was dropped before it spread to other pages.
+- **Tests that must be able to fail.** For several motion rules (the field error wrapper, the tile stagger, the hover gate, the load-time baseline) the test was broken on purpose once to see it go red. The contrast test did its job later: it refused a ring strength of 0.55.
+- **One switch for everything.** Every effect reads the same motion level, so Reduced and Off were not a second code path; the whole existing suite runs in Off, and also in Reduced.
+- **Keeping the room's rules intact.** The motion code only reads the room store; the sync and audio code were not touched; the two-browser playhead check stayed within a few tens of milliseconds with the scene on.
+
+**What went wrong**
+
+- **The bundle figure was reported too narrowly.** For six phases I quoted the main script and the CSS and called the budget healthy. The lazily loaded motion chunk (22.78 kB gzip) was never in those figures, and counting it the total is +51.7 kB against a +40 kB target. The plan's wording ("main bundle") makes the quoted figure defensible, but the reader should have been told about the other chunk in phase one.
+- **A new feature broke on load.** The room panels mount before the first snapshot arrives, so everything already in the room briefly counted as new and animated. It was found by a test written to prove the opposite, not by looking.
+- **Small environment losses.** A file name differing only by case, a stale module in the dev server, a stopped Docker engine and the login rate limit each cost a run; each is written down where it happened.
+- **Some plan items were replaced, not built.** Shared-element morphs, the Admin list highlight, battle markers on the timeline, per-letter typing and the opposing wave canvas were not built, for reasons recorded in section 16 of the plan. Two of them (battle times, recommendation BPM) needed data the API does not return, and inventing it would have been false.
+
+**What the figures do not support**
+
+- They do not say the animation looks good, or feels right on a phone or a GPU; they say it holds 60 fps and passes the checks above on one laptop without a GPU.
+- The contrast audit reads rendered surfaces, not the animated pixels behind them.
+- The audio figure is a playhead difference between two windows on one clock, not a listening test.
+
+**What I would do differently**
+
+1. Report every chunk from the first phase.
+2. Decide up front which API fields the visuals may use, and write the data-dependent effects (recommendation BPM, battle times) out of the plan before building.
+3. Run the production build for every measurement from the start; the dev server's unminified long tasks were a distraction.
+

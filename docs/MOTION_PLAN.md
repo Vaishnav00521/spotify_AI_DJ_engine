@@ -1,6 +1,6 @@
 # Motion and visual upgrade: implementation plan
 
-**Status:** M1 to M6 built and checked (M1 to M5 on 2026-12-17, M6 on 2026-12-19; decision D-69). M7 not started; the plan stops after M6 for your review (decision 2 below). Sections 1 to 15 describe the plan as written; section 16 records what was built and where it differs.
+**Status:** All seven phases built and audited (M1 to M5 on 2026-12-17, M6 and M7 on 2026-12-19; decision D-69). Section 16 records what was built and where it differs; section 17 is the final audit against the plan's targets, with the misses and the limits stated. Sections 1 to 15 describe the plan as written; section 16 records what was built and where it differs.
 **Scope:** the whole frontend (`frontend/src`): every page, every room panel, every background, with the sign-in page as the showpiece.
 **Baseline measured 2026-12-17:** main JavaScript bundle 373.59 kB (121.22 kB gzip), CSS 26.13 kB (9.31 kB gzip), 275 frontend tests passing.
 
@@ -353,7 +353,7 @@ The server, the API and WebSocket protocol, the room store's rules (only `room/c
 
 ---
 
-## 16. Built so far (M1 to M6) and where it differs from the plan
+## 16. What was built (M1 to M7) and where it differs from the plan
 
 **Built:** the motion system (tokens, Full, Reduced, Off and Auto levels, the shared frame loop with automatic quality step-down, the beat clock, signals between forms and the scene); the backdrop engine with eight variants and a canvas field renderer (signal ribbons, beat rings, constellation dots); the shared pieces (`Reveal`, `Stagger`, `Panel`, `Pressable`, `Skeleton`, `AnimatedNumber`, `Equaliser`, `LogoMark`, toasts, progress sliver, success flash, page transition); the sign-in and create-account scene (section 6) with the live preview, floating labels, password toggle, strength meter, rate-limit countdown, error shake and tint, privacy lull, entrance and success flash; the shared header with the account menu (Motion setting and Sign out); focus moving to the page heading after each route change; shimmer skeletons in place of `animate-pulse`; and the shared equaliser in Now Playing.
 
@@ -362,6 +362,8 @@ The server, the API and WebSocket protocol, the room store's rules (only `room/c
 **M5 (the lounge):** the `room` backdrop with beat rings behind Now Playing at the track's BPM (strength by energy, hue warmed or cooled by valence), mood layers that cross-fade over 2 s with the Mood panel's own three buckets, a slow breath when nothing plays, and a `clash` backdrop while a battle is open that leans toward the leader; a four-segment beat bar in the header; Now Playing with a generated cover (hue from the Camelot number, darker for minor keys, ring count from BPM, energy ring round it, turning only while audio plays), title and artist rising in, BPM and energy counting up, a beat-lit progress head, a "Mixing out" chip sliding in, a heart burst on Like and a pulse on Join audio; the queue with new rows sliding in with a sweep, rows rising past others leaving a violet trail, a rolling vote count, Fits and Clash chips that pulse on change, a shimmering Pinned badge and rows that fade out; Soundclash with a tug-of-war bar, a shrinking countdown ring that turns amber for the last five seconds, sparks along tally bars and confetti for the winner; chat with messages entering from the left or right, a popping mood tag, animated typing dots, floating reaction bubbles (at most 12, a burst of one emoji collapsed into one with a count) and smooth auto-scroll; the AI DJ with new lines wiping in, chips popping in one by one, a ring beside the heading while it is choosing and a shimmer while an answer is pending; Room mood with a springing fill, a sparkline that draws its newest segment, a crossfading label, a halo in the mood colour and nudging energy arrows; People with avatars that pop in, a ring round whoever just spoke, rows that fade out, a shimmering role badge on change and a rolling count; the banner sliding in and out with an edge light, a dot trail while reconnecting and a cyan line across the top on recovery; the invite panel unfolding with the code flipping in and a drawn check plus a toast on copy; and rings that contract when the lounge ends. Nothing animates what was already in the room when the page loaded.
 
 **M6 (session summary and Admin):** on the summary, six stat tiles that rise in 60 ms apart and count up from zero over 0.9 s (duration as `1 h 2 min`, average mood as `64 / 100`; a missing average stays `No data` and does not count), a heading that rises in word by word, a skeleton with the final layout, a mood timeline whose line draws left to right over 900 ms with each reading dropping in as the line reaches it, and a spring tooltip for the reading under the pointer (the table alternative and the chart's text description are unchanged); on Admin, the same panel fade as elsewhere, form errors that open with a height animation (every field in the app, since `Field` is shared), a confirmation line that rises in, toasts with a drawn check when a track is created or audio is saved, a player area with a 56-bar progress strip above the native audio controls, a selected-track line that fades when another track is chosen, and no loops at all: the header logo and the background hold still on `/admin`.
+
+**M7 (polish and audit):** the Create lounge dialog now plays a 170 ms exit (scale and fade, darkened backdrop) before closing, and Escape takes the same exit; a small logo mark skips once on the not-found page, the lounge that cannot be opened, the admin refusal and the summary error; a lounge page stays on the calm scene until the first snapshot has arrived, so a lounge that cannot be opened never shows the room; an empty queue shows a small line drawing with one idle loop beside its words; Admin raises a toast for a saved profile, an added note and a started retrain; the one `:hover` rule that was not limited to devices that can hover now is, and a test fails if any is not; and the audio player on Admin has an explicit focus ring. Then the audits in section 17.
 
 **Measured (headless Chrome, software rendering, no GPU):** M6: summary and Admin 60 fps (p95 16.8 ms) in Full at 1280 px, the summary also at 375 px, no sideways scroll at 375 px, no running infinite animation on either page in Reduced or Off, and none on Admin even in Full (`docs/evidence/motion_m6.txt`). M5: the room holds 60 fps (p95 16.8 ms) in Full with audio on, during a battle and at 375 px; the audio playheads of two separate browsers differed by 1.8 to 15.2 ms (median) and at most 21.8 ms in Full, and by 7.8 to 45.5 ms median and at most 65.6 ms in Off, against the 200 ms target (`docs/evidence/motion_m5.txt`). M4 pages: Dashboard, dialog and Join page 60 fps at 1280 px, Dashboard 60 fps at 375 px, no sideways scroll at 375 px, no running infinite animation in Reduced or Off (`docs/evidence/motion_m4.txt`). Earlier: sign-in page 60 fps (p95 16.7 ms) at 1280 and 375 px; Dashboard 60 fps; the page fits the first screen at 1280x800, 1440x900, 1920x1080, 1366x768, 1280x720, 1024x768, 768x1024 and 375x812 (320x568 scrolls by 82 px); Reduced and Off start no animation and no canvas. Details: `docs/evidence/motion_m1_m3.txt` and `docs/evidence/motion/`.
 
@@ -396,10 +398,60 @@ The server, the API and WebSocket protocol, the room store's rules (only `room/c
 | Soft waveform-style progress bar (9.2) | 56 bars generated from the track id, filled as the audio plays, above the native controls | It is decorative and is not the track's real waveform; the native player still does the seeking and is the only control |
 | Form errors with a height spring (9.2, 10) | A 0.3 s height ease on every field error | A CSS ease is enough and keeps the alert in place for screen readers |
 | Admin: no particles, no loops (9.2) | True, and the header logo and the background drift are also still on that page | They are global, so they now check the route and the variant |
-| Dialog exit animation, "needle skip" on the error page logo, toasts for other pages (10) | Not built | M7 |
-| Everything else in sections 9 and 10 | Not built | M7 |
+| Dialog scales and fades from the trigger's position, `layoutId` (7, 10) | Scale and fade from the centre, 170 ms exit, no blur | A shared-element origin needs the button and dialog mounted together, and blur over the animated page cost frames (D-69) |
+| Page changes use a shared element (5, 6.5, 7.1 Rejoin) | A fade and rise, with focus moved to the heading | A shared element needs both pages mounted |
+| Animate only `transform` and `opacity` (3.4) | Mostly; the exceptions are listed in section 17.2 | Small bars and one disclosure, measured at 60 fps with no long task |
+| Pause off screen with `IntersectionObserver` (3.4) | Pause when the tab is hidden | The backdrop is one fixed full-screen layer |
+| Everything else in sections 9 and 10 | Built | |
 | `AnimatedNumber` and toasts used by pages | `AnimatedNumber` is used by the preview and the taste panel; nothing uses toasts yet | Toasts are for M5 and M6 |
 
-**Budget:** after M6 the main JavaScript is 143.41 kB gzip (+22.2 kB over the start) and CSS 15.48 kB gzip (+6.2 kB), together +28.4 kB against the plan's +40 kB for everything. About 11.6 kB remain for M7. The queue and the people list now import `m` instead of `motion`, which is why JavaScript went down a little from M4.
+**Budget:** see section 17.1. The phase reports for M1 to M6 quoted the main script and the CSS only; the lazily loaded motion chunk (22.78 kB gzip) was not in those figures and is now included.
 
-**Known limits:** frame rates were measured without a GPU and on one machine; nobody has watched the animation in a headed browser or on a phone; the effect on audio sync of the room backdrop is untested because it is not built yet; the Joining state was not captured in a browser (the local API answers too fast), only in component tests; the hover effects were not exercised in the browser; the sync figures are one machine, one clock and a loopback network; the summary page was checked against one short real lounge (six readings, 52 seconds), not a long session with dozens of readings; the Admin toasts and the preview were driven with a generated test track; a very long chat or a large number of reactions at once was not stress-tested; Safari and Firefox were not tried, so the unfolding invite panel and the `@property` wipe are checked only in Chrome.
+**Known limits (see also section 17.5):** frame rates were measured without a GPU and on one machine; nobody has watched the animation in a headed browser or on a phone; the effect on audio sync of the room backdrop is untested because it is not built yet; the Joining state was not captured in a browser (the local API answers too fast), only in component tests; the hover effects were not exercised in the browser; the sync figures are one machine, one clock and a loopback network; the summary page was checked against one short real lounge (six readings, 52 seconds), not a long session with dozens of readings; the Admin toasts and the preview were driven with a generated test track; a very long chat or a large number of reactions at once was not stress-tested; Safari and Firefox were not tried, so the unfolding invite panel and the `@property` wipe are checked only in Chrome.
+
+---
+
+## 17. Final audit (M7)
+
+All figures are in `docs/evidence/motion_m7.txt`, with the earlier phases' evidence beside it. The runtime audits used the production build, served on port 5173 for the occasion, in headless Chrome with software rendering on one Windows laptop. They are best-case: no GPU, no real network, one machine.
+
+### 17.1 The plan's targets (section 3.4)
+
+| Target | Result | Verdict |
+|---|---|---|
+| Sign-in page 60 fps | 60 fps, p95 16.8 ms, at 1280 and 375 px | Met on this machine |
+| Main bundle growth under 40 kB gzip | Main script +22.56 kB, CSS +6.39 kB, together +28.95 kB | Met |
+| (not a target) everything shipped | The lazily loaded motion chunk adds 22.78 kB, so +51.73 kB in all; it loads after first paint | Reported; over 40 kB if the deferred chunk is counted |
+| No long task over 50 ms caused by animation | 0 long tasks on login, register, 404, dashboard, join, summary, Admin, the lounge (playing and in a battle) and at 375 px, all in Full on the production build | Met. The dev server, which is unminified, shows one to two long tasks of 107 to 251 ms at page load; those are loading, not animation |
+| Room keeps audio sync within 200 ms | Two browsers: median 1.8 to 15.2 ms (worst 21.8 ms) with the room scene on, and 7.8 to 45.5 ms (worst 65.6 ms) with motion off, over five measurements (`motion_m5.txt`) | Met on this machine |
+| Nothing flashes more than three times a second | Beat clock halves above 160 BPM (unit test); ring strength capped by the contrast test | Met by test, not re-measured in a browser |
+
+### 17.2 The performance rules (section 3.4)
+
+| Rule | State |
+|---|---|
+| Animate only `transform` and `opacity` | Kept for the backdrop, panels, rows, cards, toasts and the cover. **Not kept** for a few small things: the mood meter fill and the Soundclash tally bars animate `width`, the tug-of-war divider animates `left`, form errors animate `grid-template-rows`, and the invite panel animates its height. They are 8 px bars and short reveals; the pages held 60 fps with no long task. Converting the bars to `scaleX` would distort their rounded ends, so it was left |
+| Per-frame work uses motion values or CSS variables, not React state | Kept for the beat bar, the beat glow and the canvas. The track position text and the countdowns still tick through the existing `useNow` timers, as before the motion work |
+| One frame loop for all canvas layers, capped DPR | Kept (`motion/clock.ts`; DPR cap 2); it steps quality down by itself when frames are slow, and the audit shows it never needed to |
+| Pause when hidden or off screen | Hidden tab only; no `IntersectionObserver` |
+| Backgrounds `pointer-events: none` and `aria-hidden` | Kept |
+
+### 17.3 Contrast
+
+- **Rendered text:** between 2 and 220 text items per page (220 on the dashboard, 88 to 101 in the lounge), all against their real surface colours: no misses; the lowest ratio on any page is 5.98:1 (limit 4.5:1, or 3:1 for large text). One gradient-clipped tagline on the sign-in pages cannot be read this way; its two end colours are covered below.
+- **Behind the animation:** `motion/contrast.test.ts` (81 tests) checks every text colour against the brightest area each backdrop can produce, each mood layer of the room, thin ring lines at 3:1, and the translucent Now Playing panel. It caught ring strength 0.55 and capped it at 0.45.
+- Not measured: the actual pixels of the animated canvas in a browser.
+
+### 17.4 Reduced motion and keyboard
+
+- **Walkthrough:** 24 page visits (seven pages, three ways of getting there: the OS preference with the setting on Auto, Reduced chosen, Off chosen): every one reported the expected level, no infinite animation, nothing running, no canvas, no beat bar and no sideways scroll. Auto follows the OS preference.
+- **Keyboard:** login 5 stops, dashboard 7, Admin 13, the lounge 21; every stop shows a focus ring. No focusable element sits inside an `aria-hidden` region on any page. The native audio player's inner controls show the browser's own ring (screenshot), which a style check cannot read.
+- **Text alternatives:** unchanged; every animated number keeps its final value in the document, every chart keeps its description and table, every decorative drawing is `aria-hidden`.
+
+### 17.5 What was not done or not verified
+
+- No GPU, no real network, no second machine, no phone, no Safari or Firefox; the invite panel's unfold and the AI line's wipe use newer CSS and are checked in Chrome only.
+- Nobody has watched the animation in a headed browser; it was all driven and measured headless.
+- The deferred motion chunk could be made smaller by dropping layout animation (`domAnimation` instead of `domMax`), at the cost of the queue and people rows gliding when they reorder; not done.
+- The production build's runtime was measured by hand, not in CI.
+- The browser scripts behind every figure are throwaway and live outside the repository; the figures can be reproduced by writing the same checks again, not by running a command in the repo.

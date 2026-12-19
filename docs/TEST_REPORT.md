@@ -11,8 +11,8 @@ What was run, what it showed, and what was **not** shown. Raw output for every l
 | Area | Result | Target | Verdict |
 |---|---|---|---|
 | Backend tests | 936 passed | all pass | Pass |
-| Frontend tests | 622 passed (32 files) | all pass | Pass |
-| Type check and lint | `tsc --noEmit` clean; `ruff check` and `ruff format --check` clean (142 files) | clean | Pass |
+| Frontend tests | 639 passed (33 files) | all pass | Pass |
+| Type check and lint | `tsc --noEmit` clean; `ruff check` and `ruff format --check` clean (144 files) | clean | Pass |
 | Coverage, `ai_dj` + `gateway` | 95% (lowest module `gateway/handlers.py` 86%), re-measured after D-66 | ≥ 80% | Pass |
 | Harmonic validity (KPI-5) | Boundary tests and 1,200 randomised cases: every chosen segue satisfies the BPM and Camelot rules | 100% | Pass |
 | RBAC matrix | 128 of 128 cells match SECURITY.md; signed-out requests to 11 routes all 401 | 100% | Pass |
@@ -20,6 +20,9 @@ What was run, what it showed, and what was **not** shown. Raw output for every l
 | Live social check, Phase 3 | 24 of 24 (re-run after D-66) | all | Pass |
 | Load test | 10 of 10 checks | all | Pass (one machine) |
 | API latency | worst P95 12.9 ms | < 200 ms | Pass (one machine) |
+| Motion audit, production build (D-69) | 60 fps and no long task over 50 ms on 11 pages and states; no contrast miss (lowest 5.98:1); 24 reduced-motion page visits clean; 4 keyboard walks with a visible focus ring on every stop | 60 fps, no long task, AA contrast | Pass (one machine, no GPU); details and misses in `MOTION_PLAN.md` section 17 |
+| Two-browser audio playhead (D-69) | median 1.8 to 15.2 ms with the room scene on, 7.8 to 45.5 ms with motion off; worst 65.6 ms | within 200 ms | Pass (one machine, one clock, loopback) |
+| Motion bundle (D-69) | main script + CSS +28.95 kB gzip; +51.73 kB with the lazily loaded motion chunk | < 40 kB main bundle growth | Pass for the main bundle; over if the deferred chunk is counted |
 | Postman / Newman | 46 requests, 55 assertions, 0 failed | 0 failed | Pass |
 | Seed audio vs catalogue | tempo 59 of 60 within 3% (60 of 60 counting half/double); key 60 of 60 | ±3% | Pass |
 | Security review | 13 of 13 checklist items, 0 secrets in 39-commit history, `npm audit` 0, `pip-audit` none | all | Pass (self-review) |
@@ -104,7 +107,8 @@ Read these with care:
 | Live Claude call verified (D-44) | Account has no credit: HTTP 400 billing | Top up, run `live_llm_check`, then `transition_latency 30` (task 4.5) |
 | Grounding review of ≥ 30 live outputs | Needs live Claude | Read each output against its notes; save as `grounding_review.md` |
 | Visual check of every state in a browser | Done in headless Chrome for the main screens, the Soundclash battle, the Mellow mood and the admin form (`visual_check.md`). Not seen: other browsers, keyboard-only use, screen readers, real phones, listening by ear | Walk the five-minute demo in README |
-| Audio in step across two browsers | Reasoned and unit-tested (playback clock), never listened to | Open two browsers on one lounge |
+| Audio in step across two browsers | Measured by reading both playheads (see above), never listened to by ear | Open two browsers on one lounge and listen |
+| Motion on a GPU, a phone, Safari or Firefox, or in a headed browser | Every motion figure is from headless Chrome with software rendering on one machine | Open the app on the target devices and watch it |
 | Walkthrough recording (EV-1..EV-3) | Task 4.11 is the owner's | Record the demo |
 | Cross-platform setup | Only Windows + Docker was run (clean clone, 2026-12-17) | Run the quick start on macOS or Linux |
 | Load beyond 50 sockets, soak, real network | Out of scope | Re-run `load_test` on the target host |
