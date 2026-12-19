@@ -10,7 +10,7 @@ What was run, what it showed, and what was **not** shown. Raw output for every l
 
 | Area | Result | Target | Verdict |
 |---|---|---|---|
-| Backend tests | 936 passed | all pass | Pass |
+| Backend tests | 959 passed (936 plus 23 for the free-provider adapter, D-70) | all pass | Pass |
 | Frontend tests | 639 passed (33 files) | all pass | Pass |
 | Type check and lint | `tsc --noEmit` clean; `ruff check` and `ruff format --check` clean (144 files) | clean | Pass |
 | Coverage, `ai_dj` + `gateway` | 95% (lowest module `gateway/handlers.py` 86%), re-measured after D-66 | ≥ 80% | Pass |
@@ -104,7 +104,7 @@ Read these with care:
 
 | Item | Reason | To close it |
 |---|---|---|
-| Live Claude call verified (D-44) | Account has no credit: HTTP 400 billing | Top up, run `live_llm_check`, then `transition_latency 30` (task 4.5) |
+| Live Claude call verified (D-44) | Account has no credit: HTTP 400 billing | Top up, run `live_llm_check`, then `transition_latency 30` (task 4.5). A free provider can stand in for the grounding and word-limit part of `live_llm_check` only (D-70); it does not close this row |
 | Grounding review of ≥ 30 live outputs | Needs live Claude | Read each output against its notes; save as `grounding_review.md` |
 | Visual check of every state in a browser | Done in headless Chrome for the main screens, the Soundclash battle, the Mellow mood and the admin form (`visual_check.md`). Not seen: other browsers, keyboard-only use, screen readers, real phones, listening by ear | Walk the five-minute demo in README |
 | Audio in step across two browsers | Measured by reading both playheads (see above), never listened to by ear | Open two browsers on one lounge and listen |

@@ -661,6 +661,19 @@ Where [IMPLEMENTATION.md](IMPLEMENTATION.md#3-decision-register) and this file d
 
 **Consequences:** the RBAC matrix has 128 cells (was 124) and 11 signed-out routes (was 10). Evidence for the earlier runs is kept as it was.
 
+### D-70 A free provider for the live prompt check (development only)
+**Date:** 2026-12-19 · **Status:** Accepted · **Type:** Tooling, with a deliberate non-change to the locked stack
+
+**Context:** The Anthropic account has no credit (D-44), so the live check and the grounding review could not run. The owner asked for a free alternative.
+
+**Decision:** Add `backend/scripts/free_llm.py`, an adapter for OpenAI-compatible chat endpoints (Gemini, Groq and OpenRouter presets), behind the existing `LLMClient` protocol. Only `scripts/live_llm_check.py` picks it up, and only when `FREE_LLM_API_KEY` is set. `app/` is unchanged and Claude-only, the Claude API rules are unchanged, and no dependency was added (`httpx` is already a dev dependency; the scripts run in the dev image). The key goes in `.env` only.
+
+**What it can and cannot show:** it can show that the transition prompt, the grounding rule (cited IDs were all supplied) and the word limits hold on a real model. It cannot verify the Claude request shape, Claude's latency or Claude's wording. So D-44 stays open, the docs keep saying the Claude call is unverified, and the script prints `NOT Claude` in its header; the `generator` field still reads `claude` for any live model, so output files must state the provider. `transition_latency` measures the running app and is unchanged.
+
+**Tests:** 23 unit tests with a mock HTTP transport (parsing, a fenced reply, the retry without optional fields, auth, rate limit with Retry-After capped at 60 s, truncation, refusal, bad JSON, timeout, call spacing, model listing, provider presets, and that the key is not in the choice's text). No test calls a provider.
+
+**Not verified:** the adapter has not been run against a real provider (no key was available when it was written). Preset model names change; `python -m scripts.free_llm models` lists what a key can use.
+
 ### D-69 Motion upgrade: tokens, three levels, a beat clock, and no blur over live canvas
 **Date:** 2026-12-17 · **Status:** Accepted (all seven phases, M1 to M7, built and audited) · **Type:** Feature, with measured design changes
 
