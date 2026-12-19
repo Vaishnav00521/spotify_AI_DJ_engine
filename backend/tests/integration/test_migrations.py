@@ -16,12 +16,12 @@ def _dsn(url: str, database: str) -> str:
 
 
 @pytest.fixture
-async def scratch_url(migrated_url):
+async def scratch_url(owner_url):
     name = f"aidj_scratch_{uuid.uuid4().hex[:10]}"
-    admin = await asyncpg.connect(_dsn(migrated_url, "postgres"))
+    admin = await asyncpg.connect(_dsn(owner_url, "postgres"))
     await admin.execute(f'CREATE DATABASE "{name}"')
     try:
-        yield make_url(migrated_url).set(database=name).render_as_string(hide_password=False)
+        yield make_url(owner_url).set(database=name).render_as_string(hide_password=False)
     finally:
         await admin.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
         await admin.close()

@@ -25,12 +25,17 @@ def alembic_config(url: str) -> Config:
 
 
 @pytest.fixture(scope="session")
-def migrated_url() -> str:
+def owner_url() -> str:
     url = os.environ.get("TEST_DATABASE_URL")
     if not url:
         pytest.skip("TEST_DATABASE_URL not set; start the db service and export it")
     command.upgrade(alembic_config(url), "head")
     return url
+
+
+@pytest.fixture(scope="session")
+def migrated_url(owner_url: str) -> str:
+    return os.environ.get("TEST_APP_DATABASE_URL") or owner_url
 
 
 @pytest.fixture
