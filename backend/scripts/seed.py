@@ -20,13 +20,13 @@ from app.db.models import (
     User,
 )
 from app.db.session import create_engine, create_sessionmaker
+from app.domain.ids import new_invite_code
 from app.recommender import synthetic
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOGUE = ROOT / "data" / "tracks.json"
 
 DEMO_LOUNGE_ID = "lg_demo01"
-DEMO_INVITE_CODE = "SP-DM42"
 DEMO_SEED_TRACK = "t_2001"
 SYNTHETIC_USERS = 40
 SYNTHETIC_DOMAIN = "seed.example"
@@ -194,7 +194,7 @@ async def seed_demo_lounge(db: AsyncSession, accounts: dict[str, User]) -> None:
             DjLounge(
                 id=DEMO_LOUNGE_ID,
                 host_user_id=host.id,
-                invite_code=DEMO_INVITE_CODE,
+                invite_code=new_invite_code(),
                 vibe_profile="High-Energy EDM",
                 seed_track_id=DEMO_SEED_TRACK,
                 status="scheduled",
@@ -226,6 +226,8 @@ async def row_counts(db: AsyncSession) -> dict[str, int]:
 
 async def run(settings: Settings | None = None) -> dict[str, int]:
     settings = settings or get_settings()
+    if settings.app_env == "production":
+        raise SeedError("APP_ENV=production: the development seed never runs there.")
     engine = create_engine(settings)
     try:
         async with create_sessionmaker(engine)() as db:
@@ -235,7 +237,10 @@ async def run(settings: Settings | None = None) -> dict[str, int]:
             await seed_demo_lounge(db, accounts)
             await db.commit()
             counts = await row_counts(db)
+            demo = await db.get(DjLounge, DEMO_LOUNGE_ID)
         print(f"seeded {track_count} tracks from {CATALOGUE.name}")
+        if demo is not None:
+            print(f"demo lounge {DEMO_LOUNGE_ID}, invite code {demo.invite_code}")
         return counts
     finally:
         await engine.dispose()
@@ -249,7 +254,6 @@ def main() -> int:
         return 1
     for table, n in counts.items():
         print(f"  {table:24} {n}")
-    print(f"demo lounge {DEMO_LOUNGE_ID}, invite code {DEMO_INVITE_CODE}")
     return 0
 
 
