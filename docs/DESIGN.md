@@ -76,6 +76,12 @@ Self-hosted through `@fontsource-variable/*`, so the app makes no third-party fo
 - Animate only `transform` and `opacity`; per-frame work never goes through React state; never use `backdrop-filter` over an animating layer (it cost about a third of the frame rate when measured, D-69).
 - A background may follow the music only through the beat clock (`motion/beat.ts`): the playing track's BPM, energy and valence and the synced position. It never analyses the audio and never touches the audio element or the sync code.
 - Flash limit: nothing pulses more than three times a second; above 160 BPM the pulse runs at half rate.
+- Exceptions to "only `transform` and `opacity`" are small and recorded (MOTION_PLAN section 17.2): the mood and tally bar fills, the tug-of-war divider, field errors opening and the invite panel unfolding. Do not add more; if a new effect needs layout properties, measure it first.
+- Hover effects are written inside `@media (hover: hover)`; `pages/Polish.test.tsx` fails if a `:hover` rule is outside it.
+- Effects on items that were already in the room when the page loaded do not play; wait for the store's `loaded` flag (D-69).
+- Quiet screens: Admin is a work screen, so the console scene, the logo and the page hold still on it. A problem screen (not found, a lounge that cannot be opened, the admin refusal, a summary error) shows the calm scene and a logo mark that skips once.
+- A confirmation is shown twice on purpose: the inline words (for screen readers and for a person who looks away) and a toast with a different sentence, so a test or a reader never meets the same text twice.
+- Decorative drawings are `aria-hidden`; every animated number keeps its final value in the document; every chart keeps its description and table.
 
 ---
 
