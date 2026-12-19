@@ -56,6 +56,9 @@ class Settings(BaseSettings):
     seed_host_password: SecretStr | None = None
     seed_codj_password: SecretStr | None = None
     seed_listener_password: SecretStr | None = None
+    bootstrap_admin_email: str | None = None
+    bootstrap_admin_password: SecretStr | None = None
+    bootstrap_admin_name: str = "Administrator"
 
     web_concurrency: int = 1
 
