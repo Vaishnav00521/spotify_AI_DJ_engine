@@ -216,9 +216,9 @@ All failing fields are reported together in one 422.
 
 **Timeline entry:** `{ "ts": 45, "type": "trivia", "text": "The hi-hat pattern was recorded on a kitchen table." }` → returns the entry with its new `id`.
 
-**Audio:** multipart field `file`; WAV, OGG or MP3 up to 25 MB (exactly 25 MB is accepted). The type is read from the first bytes of the file, never from its name or the declared content type. The server picks the stored name (`{trackId}.{ogg|wav|mp3}`) and a new upload removes the track's earlier file of another type. Returns `{ "audioAssetUrl": "/media/tracks/t_2061.ogg" }`. Errors: 404 for an unknown track; 413 `FILE_TOO_LARGE`; 422 with `fields.file` for an empty file or one that is not WAV, OGG or MP3. Connected rooms learn the new URL on their next update (the catalogue is refreshed).
+**Audio:** multipart field `file`; WAV, OGG or MP3 up to 25 MB (exactly 25 MB is accepted). The type is read from the first bytes of the file, never from its name or the declared content type. The server picks the stored name (`{trackId}.{ogg|wav|mp3}`) and a new upload removes the track's earlier file of another type. Returns `{ "audioAssetUrl": "/media/tracks/t_2061.ogg" }`. Errors: 404 for an unknown track; 411 `LENGTH_REQUIRED` when the request has no `Content-Length`; 413 `FILE_TOO_LARGE` (decided from the header before the body is read); 422 with `fields.file` for an empty file or one that is not WAV, OGG or MP3. The caller is checked as an admin before the body is read, so a signed-out or non-admin caller is refused at once. Connected rooms learn the new URL on their next update (the catalogue is refreshed).
 
-**Cover:** multipart field `file`; PNG, JPEG or WebP up to 5 MB (exactly 5 MB is accepted). The type is read from the first bytes of the file, never from its name or the declared content type, so a GIF, an SVG (which can carry script) or a renamed audio file is refused. The server picks the stored name (`{trackId}.{png|jpg|webp}`) and a new upload removes the track's earlier file of another type. Returns `{ "coverAssetUrl": "/media/covers/t_2063.webp?v=e381a7497e" }`; the `v` value is the first 10 hex digits of the SHA-256 of the file, so a replaced cover has a new address and no browser or cache keeps the old picture. Errors: 404 for an unknown track; 413 `FILE_TOO_LARGE`; 422 with `fields.file` for an empty file or one that is not PNG, JPEG or WebP. `DELETE /admin/tracks/{id}/cover` clears the address and deletes the file; it answers `204` even when the track had no cover, and `404` for an unknown track. `coverAssetUrl` is `null` for a track with no upload, and then the app uses its built-in photograph for that id if there is one, or generated art. It appears on every track shape (`GET /tracks`, `GET /tracks/{id}`, liked tracks, compatible tracks) and as `coverUrl` in the track details of a room snapshot and its updates. Connected rooms learn the new address on their next update (the catalogue is refreshed). Deleting a track deletes its cover file too.
+**Cover:** multipart field `file`; PNG, JPEG or WebP up to 5 MB (exactly 5 MB is accepted). The type is read from the first bytes of the file, never from its name or the declared content type, so a GIF, an SVG (which can carry script) or a renamed audio file is refused. The server picks the stored name (`{trackId}.{png|jpg|webp}`) and a new upload removes the track's earlier file of another type. Returns `{ "coverAssetUrl": "/media/covers/t_2063.webp?v=e381a7497e" }`; the `v` value is the first 10 hex digits of the SHA-256 of the file, so a replaced cover has a new address and no browser or cache keeps the old picture. Errors: 404 for an unknown track; 411 `LENGTH_REQUIRED`; 413 `FILE_TOO_LARGE`; 422 with `fields.file` for an empty file or one that is not PNG, JPEG or WebP. `DELETE /admin/tracks/{id}/cover` clears the address and deletes the file; it answers `204` even when the track had no cover, and `404` for an unknown track. `coverAssetUrl` is `null` for a track with no upload, and then the app uses its built-in photograph for that id if there is one, or generated art. It appears on every track shape (`GET /tracks`, `GET /tracks/{id}`, liked tracks, compatible tracks) and as `coverUrl` in the track details of a room snapshot and its updates. Connected rooms learn the new address on their next update (the catalogue is refreshed). Deleting a track deletes its cover file too.
 
 **Retrain:** returns `202 { "status": "started" }`, or `202 { "status": "already_running" }` when a run is in progress (D-58).
 
@@ -397,7 +397,7 @@ Computed from `queue_events` ([definitions](DATABASE.md#reconciliation)). For a 
 new WebSocket(url, ["bearer", accessToken]); // the server replies with subprotocol "bearer"
 ```
 
-Fallback for tools that cannot set subprotocols: `?token=<accessToken>`. Prefer the header, because URLs end up in logs.
+The access token is accepted only in the subprotocol. A `?token=` query string is refused with 4401 (D-76), because URLs end up in logs.
 
 | Close code | Meaning | Client should |
 |---|---|---|
@@ -405,6 +405,8 @@ Fallback for tools that cannot set subprotocols: `?token=<accessToken>`. Prefer 
 | 4403 | Not a participant, removed, or lounge locked | Stop and show the reason |
 | 4409 | Lounge is full | Stop |
 | 4410 | Lounge has ended | Show analytics |
+| 4429 | This account has too many open connections; the oldest was closed | Do not reconnect that tab automatically |
+| 1009 | A frame was larger than 32 KiB | Do not send it again |
 | 1013 | Client too slow, or server restarting | Reconnect with backoff |
 
 Reconnecting with the same `sessionId` within 30 s resumes silently, with no second `joined` event.
@@ -516,7 +518,7 @@ Reconnecting with the same `sessionId` within 30 s resumes silently, with no sec
 | `TOKEN_EXPIRED` | Send `lounge.auth.refresh`, then retry |
 | `FORBIDDEN` | Role too low |
 | `MUTED` | Muted by the Host |
-| `RATE_LIMITED` | Chat: 5 per 5 s. Votes: 10 per 5 s |
+| `RATE_LIMITED` | Chat: 5 per 5 s. Votes: 10 per 5 s. Pings: 6 per 10 s. Every event together: 100 per 10 s per connection |
 | `ROOM_FROZEN` | Host disconnected; queue changes paused |
 | `ALREADY_QUEUED` | Track is already in Next Up |
 | `SEGUE_INCOMPATIBLE` | Soundclash entry breaks a rule; `message` says which |

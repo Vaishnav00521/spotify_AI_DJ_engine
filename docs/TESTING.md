@@ -162,6 +162,8 @@ Target: **≥ 80% coverage** on `ai_dj/` and `gateway/`. Integration tests use P
 
 `python -m scripts.rbac_matrix` runs 35 restricted REST and WebSocket actions as all four roles (140 cells) and compares with the [permission matrix](SECURITY.md#permission-matrix). It must match 100%. It also checks that signed-out requests to 14 REST routes get 401. Then complete the [pre-release checklist](SECURITY.md#9-pre-release-checklist); the result is in `docs/evidence/security_review.md`.
 
+`backend/tests/security/` holds the audit's exploit and negative tests (166, marked `security`; `pytest -m security`): the access matrix for every REST route and WebSocket event, token forgery, cross-lounge access, upload abuse, WebSocket abuse, prompt-injection cases against the fake model, and one test per finding SEC-001 to SEC-014. `scripts/security/ws_abuse.py` and `scripts/security/http_probe.py` repeat the live attacks against an isolated instance; the audit and its evidence are in [SECURITY_AUDIT.md](SECURITY_AUDIT.md) and `docs/evidence/security/`. The suite empties its tables, so `TEST_DATABASE_URL` must never name the development database.
+
 Other checks: the Postman collection (`docs/postman/`, run with Newman, includes a folder of RBAC rejections), `npm audit`, and `pip-audit` against the pinned requirements.
 
 ---

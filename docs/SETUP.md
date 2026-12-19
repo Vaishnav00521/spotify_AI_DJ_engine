@@ -36,7 +36,7 @@ Copy-Item .env.example .env
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-**3. Set a database password** in `.env` (`POSTGRES_PASSWORD`, and the same value in `DATABASE_URL`). Use letters and digits only, to avoid URL escaping.
+**3. Set database passwords** in `.env`: `POSTGRES_PASSWORD` (the owner, used for migrations, and the same value in `DATABASE_URL` outside Docker) and `APP_DB_PASSWORD` (the restricted role `aidj_app` that the API runs as, D-76). Use letters and digits only, to avoid URL escaping. On a fresh database volume the role is created on first start. On a volume that already exists, run `docker compose up -d db` and then `.\tasks.ps1 dbrole` once.
 
 **4. Port conflict?** If PostgreSQL already runs on this machine's port 5432, set `DB_HOST_PORT=5435` and change the port in `TEST_DATABASE_URL` to `5435`. `DATABASE_URL` keeps `db:5432`, because the containers reach each other directly. A clean clone was run this way (`docs/evidence/clean_clone.txt`).
 
@@ -85,19 +85,25 @@ To try two people at once, use a normal window and a private window. Two tabs of
 |---|---|---|
 | `POSTGRES_USER`, `POSTGRES_DB` | `aidj` | |
 | `DB_HOST_PORT` | `5432` | Port the database is published on. Change it if something else already uses 5432, and change the port in `TEST_DATABASE_URL` to match (D-28) |
-| `POSTGRES_PASSWORD` | none | **Required** |
+| `POSTGRES_PASSWORD` | none | **Required.** The database owner; used for migrations and tests |
+| `APP_DB_PASSWORD` | none | **Required.** Password of `aidj_app`, the role the API connects as: it can read and write rows and cannot create tables, roles or databases |
 | `DATABASE_URL` | none | **Required.** `postgresql+asyncpg://aidj:<password>@db:5432/aidj`; use `localhost` outside Docker |
-| `TEST_DATABASE_URL` | none | For tests; must point to a different database |
+| `TEST_DATABASE_URL` | none | For tests; must point to a different database. The owner, used for migrations and scratch databases |
+| `TEST_APP_DATABASE_URL` | none | Optional. The same test database as `aidj_app`; when set, the tests run the application as the restricted role (Docker sets it) |
+| `MIGRATION_DATABASE_URL` | none | Optional owner URL for migrations; blank uses `DATABASE_URL` (Docker sets both) |
+| `APP_ENV` | `development` | `production` turns the API docs off, makes cookies secure and stops the seed script |
+| `DOCS_ENABLED` | follows `APP_ENV` | `true` or `false` forces `/docs` and `/openapi.json` on or off |
 | `JWT_SECRET` | none | **Required**, at least 32 bytes |
 | `ACCESS_TOKEN_MINUTES` | `15` | Maximum 60 |
 | `REFRESH_TOKEN_DAYS` | `7` | |
-| `COOKIE_SECURE` | `false` | `true` when served over HTTPS |
+| `COOKIE_SECURE` | blank | Blank means secure when `FRONTEND_ORIGIN` is https or `APP_ENV` is production. `false` with an https origin is refused at start |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | CORS and WebSocket origin check |
 | `LLM_API_KEY` | empty | Optional; without it, templates |
 | `LLM_PROVIDER` | `gemini` | `gemini`, `groq`, `openrouter` or a custom name |
 | `LLM_MODEL` | provider default | `gemini-3.5-flash-lite` for Gemini; transitions and Q&A |
 | `LLM_BASE_URL` | provider default | Needed only for a custom provider |
 | `LLM_TIMEOUT_SECONDS` | `2.5` | Transitions |
+| `LLM_LOUNGE_CALLS_PER_HOUR`, `LLM_DAILY_CALLS` | `120`, `2000` | Model-call budgets per lounge and for the whole server; over budget, templates are used |
 | `OUTRO_WINDOW_SECONDS` | `20` | |
 | `HOST_GRACE_SECONDS` | `30` | |
 | `SENTIMENT_WINDOW_SECONDS` | `60` | |
