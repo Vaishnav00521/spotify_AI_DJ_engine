@@ -36,6 +36,16 @@ for _ext, _type in (
     mimetypes.add_type(_type, _ext)
 
 
+API_SECURITY_HEADERS = {
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+}
+HSTS = "max-age=31536000; includeSubDomains"
+_DOCS_PATHS = frozenset({"/docs", "/redoc", "/openapi.json"})
+
+
 class MediaFiles(StaticFiles):
     async def check_config(self) -> None:
         return None
@@ -70,7 +80,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await engine.dispose()
         log.info("shutdown")
 
-    app = FastAPI(title="AI DJ Studio", version="0.1.0", lifespan=lifespan)
+    docs_on = settings.api_docs_enabled
+    app = FastAPI(
+        title="AI DJ Studio",
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url="/docs" if docs_on else None,
+        redoc_url="/redoc" if docs_on else None,
+        openapi_url="/openapi.json" if docs_on else None,
+    )
     app.state.settings = settings
     app.state.engine = engine
     app.state.sessionmaker = create_sessionmaker(engine)
@@ -114,14 +132,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response = await call_next(request)
         response.headers["X-Request-ID"] = request_id
         response.headers["X-Content-Type-Options"] = "nosniff"
-        if request.url.path != "/api/v1/health":
-            log.info(
-                "request",
-                method=request.method,
-                path=request.url.path,
-                status=response.status_code,
-                ms=round((time.perf_counter() - started) * 1000, 1),
-            )
+        if request.url.path not in _DOCS_PATHS:
+            for name, value in API_SECURITY_HEADERS.items():
+                response.headers.setdefault(name, value)
+        if settings.secure_cookies:
+            response.headers.setdefault("Strict-Transport-Security", HSTS)
+        fields: dict[str, object] = {
+            "method": request.method,
+            "path": request.url.path,
+            "status": response.status_code,
+            "ms": round((time.perf_counter() - started) * 1000, 1),
+        }
+        user_id = getattr(request.state, "user_id", None)
+        if user_id:
+            fields["user_id"] = user_id
+        lounge_id = request.scope.get("path_params", {}).get("lounge_id")
+        if lounge_id:
+            fields["lounge_id"] = lounge_id
+        if response.status_code in (401, 403):
+            log.warning("access_denied", **fields)
+        elif request.url.path != "/api/v1/health":
+            log.info("request", **fields)
         return response
 
     for router in ROUTERS:
