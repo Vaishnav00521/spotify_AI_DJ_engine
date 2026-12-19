@@ -132,7 +132,7 @@ class Social:
         async with hold_lock(room.lock, room.lounge_id):
             if p.muted:
                 raise self._error("MUTED", "The host has muted you in this lounge")
-            room.sentiment_window.add(self.gw.clock.mono(), scored.compound)
+            room.sentiment_window.add(self.gw.clock.mono(), scored.compound, user_id=p.user_id)
             self.add_chat_message(
                 room,
                 message_id=message_id,
@@ -180,7 +180,10 @@ class Social:
             if on:
                 users.add(p.user_id)
                 room.sentiment_window.add(
-                    self.gw.clock.mono(), score_sentiment(payload.emoji).compound, reaction=True
+                    self.gw.clock.mono(),
+                    score_sentiment(payload.emoji).compound,
+                    reaction=True,
+                    user_id=p.user_id,
                 )
             else:
                 users.discard(p.user_id)

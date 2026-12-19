@@ -17,6 +17,7 @@ BUCKET_SECONDS = 20.0
 ENERGY_STEP = 0.05
 ENERGY_CAP = 0.20
 REACTION_WEIGHT = 0.5
+USER_WEIGHT_CAP = 3.0
 
 _REPEATS = re.compile(r"(.)\1{2,}")
 _analyzer = SentimentIntensityAnalyzer()
@@ -58,6 +59,7 @@ class _Sample:
     at: float
     compound: float
     weight: float
+    user_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -76,10 +78,19 @@ class SentimentWindow:
         self._samples: list[_Sample] = []
         self._energy: dict[str, tuple[float, int]] = {}
 
-    def add(self, now: float, compound: float, *, reaction: bool = False) -> None:
+    def add(
+        self, now: float, compound: float, *, reaction: bool = False, user_id: str | None = None
+    ) -> None:
         weight = REACTION_WEIGHT if reaction else 1.0
-        self._samples.append(_Sample(now, _clamp(compound, -1.0, 1.0), weight))
+        self._samples.append(_Sample(now, _clamp(compound, -1.0, 1.0), weight, user_id))
         self._prune(now)
+
+    def _shares(self) -> dict[str, float]:
+        held: dict[str, float] = {}
+        for s in self._samples:
+            if s.user_id is not None:
+                held[s.user_id] = held.get(s.user_id, 0.0) + s.weight
+        return {u: min(1.0, USER_WEIGHT_CAP / w) for u, w in held.items()}
 
     def energy_vote(self, now: float, user_id: str, direction: int) -> None:
         if direction == 0:
@@ -100,15 +111,24 @@ class SentimentWindow:
         low = now - BUCKET_SECONDS * (newest_first_index + 1)
         high = now - BUCKET_SECONDS * newest_first_index
         chosen = [s for s in self._samples if low < s.at <= high]
-        total = sum(s.weight for s in chosen)
+        shares = self._shares()
+        weights = [s.weight * shares.get(s.user_id or "", 1.0) for s in chosen]
+        total = sum(weights)
         if total == 0:
             return None
-        return sum(s.compound * s.weight for s in chosen) / total
+        return sum(s.compound * w for s, w in zip(chosen, weights, strict=True)) / total
 
     def current(self, now: float) -> RoomScore:
         self._prune(now)
+        shares = self._shares()
         weighted = [
-            (s, s.weight * 0.5 ** ((now - s.at) / HALF_LIFE_SECONDS)) for s in self._samples
+            (
+                s,
+                s.weight
+                * shares.get(s.user_id or "", 1.0)
+                * 0.5 ** ((now - s.at) / HALF_LIFE_SECONDS),
+            )
+            for s in self._samples
         ]
         total = sum(w for _, w in weighted)
         mean = sum(s.compound * w for s, w in weighted) / total if total > 0 else 0.0
