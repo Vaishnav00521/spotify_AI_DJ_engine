@@ -208,7 +208,9 @@ class _ModelAnswer(BaseModel):
 
 
 def clean_question(raw: str) -> str:
-    return sanitize_line(raw)[:MAX_QUESTION_CHARS]
+    return " ".join(sanitize_line(raw).replace("<", " ").replace(">", " ").split())[
+        :MAX_QUESTION_CHARS
+    ]
 
 
 def no_data(started: float, clock: Callable[[], float], why: str) -> QaAnswer:
