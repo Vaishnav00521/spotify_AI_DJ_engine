@@ -2,7 +2,7 @@
 
 A listening room where the queue is alive. People vote tracks up and battle them head to head, while an AI DJ picks a next track that really mixes with the current one, says why, and reads the mood of the chat.
 
-> **Status: all four phases are complete, followed by three rounds of product work** (admin forms, a motion upgrade, and making every control do something), then track deletion and an animated lounge journey. Backend 976 tests and frontend 783 pass; the RBAC matrix is 132 of 132. Results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/PERFORMANCE.md](docs/PERFORMANCE.md); an honest look back is in [docs/RETROSPECTIVE.md](docs/RETROSPECTIVE.md); progress and every recorded decision are in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
+> **Status: all four phases are complete, followed by three rounds of product work** (admin forms, a motion upgrade, and making every control do something), then track deletion and an animated lounge journey. Backend 976 tests and frontend 827 pass; the RBAC matrix is 132 of 132. Results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/PERFORMANCE.md](docs/PERFORMANCE.md); an honest look back is in [docs/RETROSPECTIVE.md](docs/RETROSPECTIVE.md); progress and every recorded decision are in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
 
 | | |
 |---|---|
@@ -45,6 +45,10 @@ A listening room where the queue is alive. People vote tracks up and battle them
 - Animated backgrounds on every page, an animated sign-in and create-account scene, a shared header with an account menu, and motion in the dashboard, the lounge (a beat-driven room scene, generated cover art, Soundclash and chat effects), the summary and Admin.
 - **Motion setting in the account menu:** Auto (follows the device), Full, Reduced or Off. Reduced and Off remove every loop and make every state instant.
 - Measured on the production build: 60 fps and no long task. The motion code loads lazily (22.8 kB gzip).
+
+**Cover photographs** ([D-74](docs/DECISIONS.md), [credits](docs/CREDITS.md))
+- Every track has a real photograph as its cover (60 CC0 or public-domain photos from Wikimedia Commons): in the library, suggestions, queue, Soundclash, as the spinning vinyl label, and as a soft glow behind the now-playing panel. The sign-in page, home, library, waiting room and empty Liked page carry a photograph too.
+- Text over any photograph reaches 4.5:1 contrast, measured on the encoded files and checked by tests. A track with no photo falls back to the generated art.
 
 **Creating a lounge, then going live** ([D-72](docs/DECISIONS.md), [plan §18](docs/MOTION_PLAN.md))
 - A short **"Lounge created" ceremony** with the invite code (skippable), then an animated **waiting room**: people orbit a logo as they join, a Share button, and a checklist that ticks itself.
@@ -91,7 +95,7 @@ Run the tests (Windows: `.\tasks.ps1 test`):
 
 ```powershell
 docker compose exec backend python -m pytest -q          # 976 tests
-cd frontend; npx vitest run                              # 783 tests
+cd frontend; npx vitest run                              # 827 tests
 ```
 
 ---
@@ -117,12 +121,13 @@ Use a normal window as **Host** and a private window as **Listener**.
 |---|---|
 | [PRD](docs/PRD.md) | Requirements and grading criteria |
 | [Implementation plan](docs/IMPLEMENTATION.md) | Phases, decisions, risks, progress |
-| [Decisions](docs/DECISIONS.md) | Every recorded decision and deviation (D-1 to D-72) |
+| [Decisions](docs/DECISIONS.md) | Every recorded decision and deviation (D-1 to D-74) |
 | [Setup](docs/SETUP.md) | Installing and running |
 | [Architecture](docs/ARCHITECTURE.md) | How the system fits together |
 | [Feature development](docs/FEATURE_DEVELOPMENT.md) | Exact rules, and how to add a feature |
 | [Design](docs/DESIGN.md) | Screens, colours, interaction |
 | [Motion plan](docs/MOTION_PLAN.md) | Motion system, backgrounds, the lounge journey, and the audit |
+| [Image credits](docs/CREDITS.md) | Source, creator and licence of every photograph |
 | [Functionality plan](docs/FUNCTIONALITY_PLAN.md) | The "every control does something" rule and what it built |
 | [API](docs/API.md) | REST endpoints and WebSocket events |
 | [Database](docs/DATABASE.md) | Schema and ER diagram |
