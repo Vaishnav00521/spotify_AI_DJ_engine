@@ -189,4 +189,4 @@ async def generate_transition(
     kept = tuple(dict.fromkeys(s for s in answer.sourceEvents if s in supplied))
     if len(kept) != len(set(answer.sourceEvents)):
         log.warning("unknown_source_ids_removed", removed=len(set(answer.sourceEvents)) - len(kept))
-    return finish(script, kept, "claude", None)
+    return finish(script, kept, "llm", None)

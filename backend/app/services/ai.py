@@ -111,7 +111,7 @@ async def decide_segue(
             verbosity=lounge.ai_verbosity,
         ),
         gw.llm,
-        model=gw.settings.anthropic_model,
+        model=gw.settings.llm_model_name,
         timeout_seconds=gw.settings.llm_timeout_seconds,
     )
     reason = match_reason_dict(selected.reason)

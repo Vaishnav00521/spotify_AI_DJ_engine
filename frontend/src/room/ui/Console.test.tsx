@@ -222,7 +222,7 @@ describe("the lounge console", () => {
   });
 
   describe("the AI DJ", () => {
-    const line = { text: "Smooth step up into Afterglow Run.", relatedTrackId: "t_2003", sourceEvents: ["evt_5561"], generator: "claude", selectionSource: "ai", ts: 1,
+    const line = { text: "Smooth step up into Afterglow Run.", relatedTrackId: "t_2003", sourceEvents: ["evt_5561"], generator: "llm", selectionSource: "ai", ts: 1,
       matchReason: { bpmDeltaPct: 3.2, camelotRelation: "adjacent", energyFit: 0.81, bpmRelation: "same tempo", score: 0.82 } };
 
     it("announces new lines and explains the choice on request", async () => {

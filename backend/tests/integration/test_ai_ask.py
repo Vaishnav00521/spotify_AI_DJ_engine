@@ -29,7 +29,7 @@ async def test_a_question_is_answered_from_the_notes_and_everyone_sees_it(
     for who in c.values():
         answer = (await who.wait_for("lounge.ai.answer"))["payload"]
         assert answer["answer"] == "On a train between two fictional cities."
-        assert answer["confidence"] == "grounded" and answer["generator"] == "claude"
+        assert answer["confidence"] == "grounded" and answer["generator"] == "llm"
         assert answer["sourceEvents"] == ["evt_5542"] and answer["question"] == QUESTION
         assert answer["askedBy"] == t.listeners[0].id and answer["questionId"] == sent["questionId"]
     assert "evt_5542" in gw.llm.calls[0]["user"]
@@ -151,7 +151,7 @@ async def test_the_rest_endpoint_answers_and_tells_the_room(team, connect, harne
     body = r.json()
     assert body["answer"] == "On a train between two fictional cities."
     assert body["confidence"] == "grounded" and body["sourceEvents"] == ["evt_5542"]
-    assert body["generator"] == "claude" and body["questionId"]
+    assert body["generator"] == "llm" and body["questionId"]
     seen = (await c["host"].wait_for("lounge.ai.answer"))["payload"]
     assert seen["questionId"] == body["questionId"]
 

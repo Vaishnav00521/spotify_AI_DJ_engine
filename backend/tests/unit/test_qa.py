@@ -7,7 +7,7 @@ from app.ai_dj.llm import LLMFailure
 from app.ai_dj.matcher import TrackFacts
 from tests.fakes import FakeLLM
 
-MODEL, TIMEOUT = "claude-haiku-5-5", 3.0
+MODEL, TIMEOUT = "gemini-3.5-flash-lite", 3.0
 
 
 def facts(id_, title, artist="Nova Circuit", bpm=124, key="8A"):
@@ -120,7 +120,7 @@ class TestAnswering:
         out = await ask(llm)
         assert (out.confidence, out.generator, out.source_events) == (
             "grounded",
-            "claude",
+            "llm",
             ("evt_1",),
         )
         assert out.text == "A vocal chop from a 1981 soul record."

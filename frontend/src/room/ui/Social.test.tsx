@@ -290,7 +290,7 @@ describe("Ask the DJ", () => {
     act(() => socket.ack(sent.clientMsgId, { questionId: "q_7" }));
     push(socket, "lounge.ai.answer", {
       questionId: "q_7", question: "Who made this?", askedBy: ME, askedByName: "Sam",
-      answer: "Neon Harbor made Night Drive.", confidence: "grounded", sourceEvents: ["facts_t_2001"], generator: "claude", ts: Date.now(),
+      answer: "Neon Harbor made Night Drive.", confidence: "grounded", sourceEvents: ["facts_t_2001"], generator: "llm", ts: Date.now(),
     });
     const card = screen.getByTestId("answer-q_7");
     expect(card).toHaveTextContent("Neon Harbor made Night Drive.");

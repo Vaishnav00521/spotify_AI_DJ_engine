@@ -405,7 +405,7 @@ async def test_unanswered_approval_is_granted_at_the_end_of_the_track(
     assert host.closed is None
 
 
-async def test_a_grounded_claude_answer_is_announced_with_only_the_ids_it_was_given(
+async def test_a_grounded_model_answer_is_announced_with_only_the_ids_it_was_given(
     team, connect, harness, gw, clock
 ):
     gw.llm = FakeLLM(grounded("Smooth step up into Afterglow Run.", "evt_5561", "evt_0000"))
@@ -416,9 +416,9 @@ async def test_a_grounded_claude_answer_is_announced_with_only_the_ids_it_was_gi
     await add(host, "t_2003")
     await to_outro(gw, room, clock)
     say = (await host.wait_for("lounge.ai.dj_announcement"))["payload"]
-    assert say["generator"] == "claude" and say["sourceEvents"] == ["evt_5561"]
+    assert say["generator"] == "llm" and say["sourceEvents"] == ["evt_5561"]
     call = gw.llm.calls[0]
-    assert call["model"] == harness.settings.anthropic_model
+    assert call["model"] == harness.settings.llm_model_name
     assert "[evt_5561]" in call["user"] and "Afterglow Run" in call["user"]
 
 
