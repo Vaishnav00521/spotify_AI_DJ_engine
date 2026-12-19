@@ -43,10 +43,15 @@ export function useHandoff(canManage: boolean): void {
     if (done.current === marker) return;
     done.current = marker;
     const clear = () => {
-      const next = new URLSearchParams(params);
-      next.delete("add");
-      next.delete("challenge");
-      setParams(next, { replace: true });
+      setParams(
+        (previous) => {
+          const next = new URLSearchParams(previous);
+          next.delete("add");
+          next.delete("challenge");
+          return next;
+        },
+        { replace: true },
+      );
     };
     void (async () => {
       let title = "that track";
@@ -74,5 +79,5 @@ export function useHandoff(canManage: boolean): void {
       }
       clear();
     })();
-  }, [add, challenge, actions, loaded, live, canManage, params, setParams]);
+  }, [add, challenge, actions, loaded, live, canManage, setParams]);
 }

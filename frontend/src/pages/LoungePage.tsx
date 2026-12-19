@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 
 import { endLounge, fetchLounge, startLounge } from "../api/endpoints";
 import { ApiError } from "../api/http";
@@ -13,14 +13,17 @@ import { ChatPanel } from "../room/ui/ChatPanel";
 import { MoodPanel } from "../room/ui/MoodPanel";
 import { SoundclashPanel } from "../room/ui/SoundclashPanel";
 import { NowPlayingPanel } from "../room/ui/NowPlayingPanel";
+import { CreatedCeremony } from "../room/ui/CreatedCeremony";
 import { LoungeSettingsPanel } from "../room/ui/LoungeSettingsPanel";
 import { PeoplePanel } from "../room/ui/PeoplePanel";
 import { QueuePanel } from "../room/ui/QueuePanel";
 import { RoomBanner } from "../room/ui/RoomBanner";
 import { useHandoff } from "../room/ui/useHandoff";
+import { WaitingRoom } from "../room/ui/WaitingRoom";
 import { useAuth } from "../state/auth";
 import { LogoMark } from "../motion/LogoMark";
 import { useMotionLevel } from "../motion/level";
+import { Presence } from "../motion/Presence";
 import { emit } from "../motion/signals";
 import { Skeleton } from "../motion/Skeleton";
 import { SplitText } from "../motion/SplitText";
@@ -120,6 +123,23 @@ function Console({ lounge, onLoungeChange }: { lounge: Lounge; onLoungeChange: (
   const isHost = atLeast(myRole, "host");
   const live = useRoom((s) => s.settings);
   useHandoff(canManage);
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("new") === "1";
+  const [ceremony, setCeremony] = useState(() => asked && myRole === "host" && lounge.status === "scheduled");
+  const finishCeremony = useCallback(() => {
+    setCeremony(false);
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete("new");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [setParams]);
+  useEffect(() => {
+    if (asked && !ceremony) finishCeremony();
+  }, [asked, ceremony, finishCeremony]);
   const [busy, setBusy] = useState<"start" | "end" | null>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -129,6 +149,23 @@ function Console({ lounge, onLoungeChange }: { lounge: Lounge; onLoungeChange: (
   const [inviteOpen, setInviteOpen] = useState(false);
   const ended = status === "ended" || closed === "ended";
   const loaded = useRoom((s) => s.loaded);
+  const nowPlaying = useRoom((s) => s.nowPlaying);
+  const waiting = loaded && status === "scheduled" && !nowPlaying && !closed;
+  const wasPlaying = useRef(false);
+  const armedLive = useRef(false);
+  const playing = nowPlaying !== null;
+  useEffect(() => {
+    if (!armedLive.current) {
+      wasPlaying.current = playing;
+      armedLive.current = loaded;
+      return;
+    }
+    if (playing && !wasPlaying.current) {
+      emit("success");
+      showToast("The lounge is live", "success");
+    }
+    wasPlaying.current = playing;
+  }, [playing, loaded]);
   const wasEnded = useRef(ended);
   const armed = useRef(false);
   useEffect(() => {
@@ -202,7 +239,9 @@ function Console({ lounge, onLoungeChange }: { lounge: Lounge; onLoungeChange: (
         )}
       </header>
 
+      {ceremony && <CreatedCeremony code={lounge.inviteCode} onDone={finishCeremony} />}
       <RoomBanner myRole={myRole} />
+      <Presence>{waiting && <WaitingRoom key="waiting" inviteCode={lounge.inviteCode} inviteLink={inviteLink} vibe={lounge.vibeProfile} isHost={isHost} />}</Presence>
       {problem && (
         <p role="alert" className="text-coral">
           {problem}

@@ -13,6 +13,7 @@ import { Roll } from "../../motion/Roll";
 import { RoomError } from "../client";
 import { useRoom } from "../store";
 import { useRoomActions } from "../useRoomClient";
+import { Panel } from "../../motion/Panel";
 
 interface Props {
   canManage: boolean;
@@ -115,7 +116,7 @@ export function QueuePanel({ canManage }: Props) {
   }
 
   return (
-    <section aria-labelledby="queue-heading" className="space-y-4 rounded-(--radius-panel) bg-surface p-5">
+    <Panel labelledBy="queue-heading" className="space-y-4" delay={0.06}>
       <h2 id="queue-heading" className="text-sm font-medium text-muted">Next up</h2>
       {queue.length === 0 ? (
         <div className="flex items-center gap-4">
@@ -216,6 +217,6 @@ export function QueuePanel({ canManage }: Props) {
           </p>
         </div>
       )}
-    </section>
+    </Panel>
   );
 }

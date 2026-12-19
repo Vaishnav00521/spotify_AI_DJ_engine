@@ -60,8 +60,8 @@ export default function LikedPage() {
       )}
       {shown.length > 0 && (
         <ul className="space-y-2">
-          {shown.map((track) => (
-            <TrackCard key={track.trackId} track={track} />
+          {shown.map((track, index) => (
+            <TrackCard key={track.trackId} track={track} index={index} />
           ))}
         </ul>
       )}

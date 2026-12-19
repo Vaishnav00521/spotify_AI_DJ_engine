@@ -14,6 +14,7 @@ import { useMotionLevel } from "../../motion/level";
 import { Ticker } from "../../motion/Ticker";
 import { CoverArt } from "./CoverArt";
 import { HeartBurst } from "./HeartBurst";
+import { Panel } from "../../motion/Panel";
 
 export function NowPlayingPanel({ canStart, onStart, starting }: { canStart: boolean; onStart: () => void; starting: boolean }) {
   const nowPlaying = useRoom((s) => s.nowPlaying);
@@ -32,7 +33,7 @@ export function NowPlayingPanel({ canStart, onStart, starting }: { canStart: boo
 
   if (!nowPlaying || !track) {
     return (
-      <section aria-labelledby="np-heading" className="space-y-3 rounded-(--radius-panel) bg-surface p-5">
+      <Panel labelledBy="np-heading" className="space-y-3">
         <h2 id="np-heading" className="text-sm font-medium text-muted">Now playing</h2>
         <p>{status === "ended" ? "This lounge has ended." : "Nothing is playing yet."}</p>
         {canStart && status !== "ended" ? (
@@ -42,7 +43,7 @@ export function NowPlayingPanel({ canStart, onStart, starting }: { canStart: boo
         ) : (
           status !== "ended" && <p className="text-sm text-muted">The host will start the music.</p>
         )}
-      </section>
+      </Panel>
     );
   }
 
@@ -53,7 +54,7 @@ export function NowPlayingPanel({ canStart, onStart, starting }: { canStart: boo
   const a = track.acoustic;
 
   return (
-    <section aria-labelledby="np-heading" className="space-y-4 rounded-(--radius-panel) bg-surface/85 p-5">
+    <Panel labelledBy="np-heading" className="space-y-4" translucent>
       <div className="flex items-center justify-between">
         <h2 id="np-heading" className="text-sm font-medium text-muted">Now playing</h2>
         <Equaliser moving={audio.enabled && !audio.blocked && !waiting} bpm={track.acoustic.bpm} />
@@ -130,6 +131,6 @@ export function NowPlayingPanel({ canStart, onStart, starting }: { canStart: boo
           Join audio
         </button>
       ) : null}
-    </section>
+    </Panel>
   );
 }

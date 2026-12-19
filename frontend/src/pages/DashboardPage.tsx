@@ -161,7 +161,7 @@ function PastLounge({ lounge, index }: { lounge: Dashboard["pastLounges"][number
     try {
       const id = await runItBack(lounge.loungeId);
       showToast(`Started a new lounge like ${lounge.vibeProfile}`, "success");
-      navigate(`/lounge/${id}`);
+      navigate(`/lounge/${id}?new=1`);
     } catch (error) {
       setProblem(error instanceof ApiError ? error.message : "Couldn't start it again. Try again.");
       setBusy(false);

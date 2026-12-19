@@ -12,6 +12,7 @@ import { useRoomActions } from "../useRoomClient";
 import { describeError } from "./errors";
 import { moodBadge, REACTIONS } from "./mood";
 import { ReactionFloat } from "./ReactionFloat";
+import { Panel } from "../../motion/Panel";
 
 const MAX_CHARS = 500;
 const TYPING_EVERY_MS = 2500;
@@ -176,7 +177,7 @@ export function ChatPanel({ loungeId }: { loungeId: string }) {
   }
 
   return (
-    <section aria-labelledby="chat-heading" className="relative space-y-3 rounded-(--radius-panel) bg-surface p-5">
+    <Panel labelledBy="chat-heading" className="relative space-y-3" delay={0.18}>
       <ReactionFloat messages={live} />
       <h2 id="chat-heading" className="text-sm font-medium text-muted">Chat</h2>
       <div ref={list} className="max-h-72 overflow-y-auto pr-1" tabIndex={0} aria-label="Chat messages">
@@ -230,6 +231,6 @@ export function ChatPanel({ loungeId }: { loungeId: string }) {
       </form>
       {text.length > 400 && <p className="text-xs text-muted">{text.length}/{MAX_CHARS}</p>}
       {problem && <p role="alert" className="text-sm text-coral">{problem}</p>}
-    </section>
+    </Panel>
   );
 }

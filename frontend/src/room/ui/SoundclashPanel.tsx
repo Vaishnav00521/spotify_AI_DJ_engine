@@ -13,6 +13,7 @@ import { useRoom } from "../store";
 import { useNow } from "../useNow";
 import { useRoomActions } from "../useRoomClient";
 import { describeError } from "./errors";
+import { Panel } from "../../motion/Panel";
 
 const TIEBREAK_LABEL = { host: "the host", ai: "the AI DJ" } as const;
 
@@ -117,10 +118,10 @@ export function SoundclashPanel({ canManage, isHost }: { canManage: boolean; isH
 
   if (!enabled) {
     return (
-      <section aria-labelledby="clash-heading" className="space-y-2 rounded-(--radius-panel) bg-surface p-5">
+      <Panel labelledBy="clash-heading" className="space-y-2" delay={0.12}>
         <h2 id="clash-heading" className="text-sm font-medium text-muted">Soundclash</h2>
         <p className="text-sm text-muted">Soundclash is turned off in this lounge.</p>
-      </section>
+      </Panel>
     );
   }
 
@@ -128,7 +129,7 @@ export function SoundclashPanel({ canManage, isHost }: { canManage: boolean; isH
   const total = Object.values(clash?.tallies ?? {}).reduce((a, b) => a + b, 0);
 
   return (
-    <section aria-labelledby="clash-heading" className="space-y-3 rounded-(--radius-panel) bg-surface p-5">
+    <Panel labelledBy="clash-heading" className="space-y-3" delay={0.12}>
       <h2 id="clash-heading" className="text-sm font-medium text-muted">Soundclash</h2>
 
       {result && !open && (
@@ -267,6 +268,6 @@ export function SoundclashPanel({ canManage, isHost }: { canManage: boolean; isH
         </div>
       )}
       {problem && <p role="alert" className="text-sm text-coral">{problem}</p>}
-    </section>
+    </Panel>
   );
 }

@@ -162,7 +162,7 @@ function RunItBack({ loungeId }: { loungeId: string }) {
     try {
       const id = await runItBack(loungeId);
       showToast("Started a new lounge with the same settings", "success");
-      navigate(`/lounge/${id}`);
+      navigate(`/lounge/${id}?new=1`);
     } catch (error) {
       setProblem(error instanceof ApiError ? error.message : "Couldn't start it again. Try again.");
       setBusy(false);

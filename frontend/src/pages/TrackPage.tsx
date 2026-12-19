@@ -245,8 +245,8 @@ export default function TrackPage() {
         {mixes.kind === "ready" && mixes.value.length === 0 && <p className="text-sm text-muted">No track in the library fits after this one.</p>}
         {mixes.kind === "ready" && mixes.value.length > 0 && (
           <ul className="space-y-2">
-            {mixes.value.map((m) => (
-              <TrackCard key={m.trackId} track={m}>
+            {mixes.value.map((m, index) => (
+              <TrackCard key={m.trackId} track={m} index={index}>
                 <p className="text-xs text-cyan">{compatibleDetail(m)}</p>
               </TrackCard>
             ))}

@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { useMotionLevel } from "../../motion/level";
+import { Panel } from "../../motion/Panel";
 import { SpringFill } from "../../motion/SpringFill";
 import { useRoom } from "../store";
 import { useRoomActions } from "../useRoomClient";
@@ -65,10 +66,11 @@ export function MoodPanel() {
   }
 
   return (
-    <section
-      aria-labelledby="mood-heading"
-      className="space-y-3 rounded-(--radius-panel) bg-surface p-5 transition-shadow duration-[2000ms]"
-      style={level === "off" ? undefined : { boxShadow: `0 0 36px -14px ${halo}` }}
+    <Panel
+      labelledBy="mood-heading"
+      className="space-y-3 transition-shadow duration-[2000ms]"
+      delay={0.1}
+      {...(level === "off" ? {} : { style: { boxShadow: `0 0 36px -14px ${halo}` } })}
     >
       <h2 id="mood-heading" className="text-sm font-medium text-muted">Room mood</h2>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -120,6 +122,6 @@ export function MoodPanel() {
         </button>
       </div>
       {problem && <p role="alert" className="text-sm text-coral">{problem}</p>}
-    </section>
+    </Panel>
   );
 }
