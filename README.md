@@ -2,7 +2,7 @@
 
 A listening room where the queue is alive. People vote tracks up and battle them head to head, while an AI DJ picks a next track that really mixes with the current one, says why, and reads the mood of the chat.
 
-> **Status: all four phases are complete, followed by three rounds of product work** (admin forms, a motion upgrade, and making every control do something), then track deletion and an animated lounge journey. Backend 1010 tests and frontend 855 pass; the RBAC matrix is 140 of 140. Results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/PERFORMANCE.md](docs/PERFORMANCE.md); an honest look back is in [docs/RETROSPECTIVE.md](docs/RETROSPECTIVE.md); progress and every recorded decision are in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
+> **Status: all four phases are complete, followed by three rounds of product work** (admin forms, a motion upgrade, and making every control do something), then track deletion, an animated lounge journey, photograph covers for every track and an admin cover upload. Backend 1010 tests and frontend 855 pass; the RBAC matrix is 140 of 140. Results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/PERFORMANCE.md](docs/PERFORMANCE.md); an honest look back is in [docs/RETROSPECTIVE.md](docs/RETROSPECTIVE.md); progress and every recorded decision are in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
 
 | | |
 |---|---|
@@ -15,6 +15,7 @@ A listening room where the queue is alive. People vote tracks up and battle them
 - **Two targets are missed and reported:** sentiment accuracy 76.7% against 85% (D-53), and recommender Precision@5 0.543 against 0.6 (D-58).
 - **The PRD names the Claude API; the product uses Gemini.** The Anthropic account never had credit, so Claude was removed and the AI DJ moved to Gemini (D-73, a recorded deviation). The PRD itself is unchanged.
 - **The live model path is verified on one machine and a free tier:** 28 of 30 direct calls and 6 of 6 lines in real lounges came from the model (median about 600 ms, P95 900 ms; [evidence](docs/evidence/live_llm_gemini.txt)). The free tier is rate limited, so the app falls back to templates while a limit is in force, and it may use what it receives to improve Google's products. Nobody other than the author has read the lines against their notes.
+- **Cover upload limits (D-75):** the server cannot decode images (no Pillow in the locked stack), so the browser does the resizing and the server only checks the type and the 5 MB ceiling. Nothing checks that an uploaded picture is free to use; only the seeded photographs are credited.
 - **Nobody has watched the app on real screens.** Pages were driven by headless Chrome (two windows, which found and fixed one bug, D-67). No phone, no Safari or Firefox, no headed browser, and no walkthrough recording yet.
 
 ---
@@ -49,7 +50,11 @@ A listening room where the queue is alive. People vote tracks up and battle them
 **Cover photographs** ([D-74](docs/DECISIONS.md), [credits](docs/CREDITS.md))
 - Every track has a real photograph as its cover (60 CC0 or public-domain photos from Wikimedia Commons): in the library, suggestions, queue, Soundclash, as the spinning vinyl label, and as a soft glow behind the now-playing panel. The sign-in page, home, library, waiting room and empty Liked page carry a photograph too.
 - Text over any photograph reaches 4.5:1 contrast, measured on the encoded files and checked by tests. A track with no photo falls back to the generated art.
-- **Admins can upload a cover** for any track ([D-75](docs/DECISIONS.md)): PNG, JPEG or WebP up to 5 MB, checked by content. The browser crops it to a square and shrinks it first, and the picture shows everywhere the built-in covers do. Remove it to go back to the built-in one.
+
+**Admin cover upload** ([D-75](docs/DECISIONS.md), [how to use it](#using-the-cover-upload))
+- An admin can give any track its own cover, which matters most for tracks created after the seeded 60. PNG, JPEG or WebP up to 5 MB, checked by content, not by name.
+- The browser crops it to the centre square and shrinks it before sending (a 3 MB photo went up as 212 kB), and the picture shows everywhere the built-in covers do. Removing it brings the built-in cover, or generated art, back.
+- A new column on tracks (migration `0002`), two admin-only routes, and the cover address in every track shape and in the room's track details. The RBAC matrix grew to 140 cells.
 
 **Creating a lounge, then going live** ([D-72](docs/DECISIONS.md), [plan §18](docs/MOTION_PLAN.md))
 - A short **"Lounge created" ceremony** with the invite code (skippable), then an animated **waiting room**: people orbit a logo as they join, a Share button, and a checklist that ticks itself.
@@ -60,6 +65,8 @@ A listening room where the queue is alive. People vote tracks up and battle them
 **The language model** ([D-73](docs/DECISIONS.md)): Claude was removed. The AI DJ's lines and answers come from Gemini by default, or Groq or OpenRouter, or any OpenAI-compatible service, chosen with `LLM_PROVIDER` and `LLM_API_KEY` in `.env`. Every line is still checked for grounding and length, and the app works without a key.
 
 **Smaller things:** an SVG favicon.
+
+**Numbers now:** backend 1010 tests, frontend 855, RBAC matrix 140 of 140, 60 built-in covers and 5 page photographs (1.7 MB in all), decisions D-1 to D-75.
 
 ```mermaid
 flowchart LR
@@ -113,6 +120,42 @@ Use a normal window as **Host** and a private window as **Listener**.
 6. **Ask.** On "Night Drive", "Where was the vocal chop sampled from?" gives a sourced answer with its note id. "Where's this sample from?" also works, and "Who won the 1998 World Cup?" is politely declined. Retrieval matches keywords, so a question with several words that no note contains can be refused; rephrase it with the thing you mean (D-66).
 7. **Explore.** Open the Library, filter by tempo, like a track, and open "Mixes well with". Try the motion setting in the account menu.
 8. **Afterwards.** Host ends the session, opens its analytics, and uses Run it back.
+9. **Covers.** Sign in as the admin seed account, create a track in Admin, give it a cover (see below), then find it in the Library and start a lounge with it.
+
+---
+
+## Using the cover upload
+
+Every seeded track already has a photograph. The upload is for tracks you create yourself, or to replace a seeded cover with your own picture.
+
+**Before you start:** you need the admin account (`admin@example.com`, with the `SEED_ADMIN_PASSWORD` you set in `.env`). Only an admin sees the Admin page; a host or listener gets a refusal if they call the routes directly.
+
+**Add or replace a cover**
+1. Sign in as the admin and press **Admin** in the main navigation (next to Home, Library and Liked). Other roles do not see that link.
+2. Under **Tracks**, choose the track in the **Track** box. (A new track appears there as soon as you create it.)
+3. Find the **Cover** form, below the audio form. It shows the cover the track has now, and says whether it is an uploaded one.
+4. Press **Cover image** and pick a PNG, JPEG or WebP file.
+5. Press **Upload cover**. You see "Cover saved." and a toast, and the preview changes.
+
+A photo of several MB is fine: the browser crops it to the centre square, shrinks it to at most 800 px and sends it as WebP before it leaves your machine. Choose a picture where the part you care about is in the middle.
+
+**Remove a cover:** press **Remove cover** (it appears only when the track has an uploaded one). The built-in photograph comes back, or generated art if the track has none.
+
+**Where it appears:** the track's row in the Library, Liked and "Suggested for you", the queue and Soundclash in a lounge, the vinyl label and the glow behind the player in a lounge and on the track page. People already in a lounge see the new cover on the lounge's next update; a page reload always shows it.
+
+**If something goes wrong**
+
+| You see | Why | What to do |
+|---|---|---|
+| "Choose an image first." | You pressed Upload cover with no file | Pick a file |
+| "Use a PNG, JPEG or WebP image." | The file's content is not one of the three (a GIF, an SVG, audio, or text renamed to .png) | Export it as PNG, JPEG or WebP |
+| "That image is over 5 MB." | Still over 5 MB after the browser's resize, or the browser could not resize it | Use a smaller picture |
+| "The file is empty." | A zero-byte file | Pick another |
+| "Couldn't upload the cover. Try again." under the buttons | The API is down or your session ended | Sign in again and retry |
+
+**Through the API** (for scripts): `POST /api/v1/admin/tracks/{id}/cover` with a multipart field named `file`, and `DELETE` on the same path to remove it. Both need an admin token. The answer to the upload is `{ "coverAssetUrl": "/media/covers/t_2063.webp?v=..." }`. Details and error codes are in [docs/API.md](docs/API.md); the decision and its limits are in [D-75](docs/DECISIONS.md).
+
+**Good to know:** the uploaded file is stored in the server's media folder (`media/covers/`), not in the repository, so it is not in git and is not listed in [docs/CREDITS.md](docs/CREDITS.md). Deleting the track deletes its cover file too.
 
 ---
 
