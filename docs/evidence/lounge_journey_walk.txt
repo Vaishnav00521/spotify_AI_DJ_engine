@@ -1,0 +1,26 @@
+# Browser walk of the create-to-live journey (D-72)
+# Date: 2026-12-19 · Commit: 0ef165c (+ uncommitted D-72 work) · Headless Chrome via DevTools protocol, dev stack in Docker on Windows, localhost, seeded accounts
+# Two windows: host (motion Full) and listener (motion Off). Script is throwaway and outside the repository. Frame rate is measured with requestAnimationFrame over the stated window.
+# Run 3 of 3; runs 1 and 2 had a script bug (invite code selector) so the listener never joined; their host-side figures were the same.
+
+url after create: /lounge/lg_671b23fd?new=1
+ceremony present: true | fps during it: avg 56.6 fps, p95 33.3 ms
+ceremony gone after a few seconds: true | url: /lounge/lg_671b23fd
+waiting room heading: Your lounge is ready | waiting room fps: avg 60.0 fps, p95 16.7 ms | infinite animations: 22
+invite code: SP-RW2B
+listener sees: You're in the waiting room
+people in orbit (host): 2 people are in the room: Demo Host, Demo Listener.
+checklist: ["true","true","false"]
+waiting room gone after start: true | toast: The lounge is live | The lounge is live
+live room fps: avg 60.0 fps, p95 16.8 ms
+nav pill under: Library
+back navigation url: /lounge/lg_671b23fd
+problems: []
+LID lg_671b23fd
+
+# Delete check against the live API (admin): create scratch track, delete it, then try an in-use track
+created 201 trackId t_2064
+delete 200 {"trackId":"t_2064","removedInteractions":0}
+fetch after delete: 404
+delete again: 404
+in-use delete (t_2001, Night Drive): 409 TRACK_IN_USE (62 lounges)

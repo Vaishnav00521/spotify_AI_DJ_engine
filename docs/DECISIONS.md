@@ -661,6 +661,21 @@ Where [IMPLEMENTATION.md](IMPLEMENTATION.md#3-decision-register) and this file d
 
 **Consequences:** the RBAC matrix has 128 cells (was 124) and 11 signed-out routes (was 10). Evidence for the earlier runs is kept as it was.
 
+### D-72 Delete tracks, and a motion journey from creating a lounge to going live
+**Date:** 2026-12-19 · **Status:** Accepted · **Type:** Feature, with a deviation from D-71
+
+**Context:** D-71 listed "no deleting tracks" as a deviation. The owner asked for a way to delete tracks, and for the screens after creating a lounge to feel animated, with transitions everywhere.
+
+**Decision, deleting:** `DELETE /admin/tracks/{id}` (admin only) and a two-step confirm in Admin. A track is refused with `409 TRACK_IN_USE` when any lounge has used it (starting track, queue entry, Soundclash candidate or winner) in the database, or holds it in a running room's memory (`Gateway.rooms_using_track`, checked outside any room lock). Refusing keeps old lounges, summaries and battles readable; the alternative, cascading, would have rewritten history. Otherwise the track, its notes, its likes and plays, and its audio file are removed, the catalogue refreshes and the recommender retrains. The audio file is removed only after the commit succeeds.
+
+**Decision, motion:** creating a lounge now opens `/lounge/{id}?new=1`. The host sees a 2.8 s ceremony (rings, logo, the invite code flipping in; Continue, Escape or a click skips it), then a waiting room until music starts: an orbit of the people in the room, the invite code, a Share button (the share sheet where there is one, otherwise the clipboard), and a checklist that ticks itself. Starting the lounge plays a burst and a toast. In Reduced and Off the ceremony is a toast and the waiting room has no loops. Page changes are direction aware (forward rises, Back slides), the navigation highlight slides between links, the lounge panels and track lists arrive in a stagger, and links and buttons share one base transition. No new dependency.
+
+**Deviations:** the going-live moment is detected from the first playing track, not the lounge status, because the room store only reports the status from the first snapshot; a deleted track's id can be reused if it was the highest id; the Admin list does not say which tracks are in use, so a refusal arrives from the server after the confirm and is shown in the form.
+
+**Tests:** backend 996 (11 new in `test_track_delete.py`, including both running-room cases, checked by removing the memory check and watching them fail; the matrix row and route-audit entry); frontend 783 (45 new: six for the delete form, 28 for the journey, 11 for transitions); also run in Reduced (780, the three tests that assert the Off default fail there by design). RBAC matrix 132/132, signed-out 12 routes.
+
+**Browser run:** `docs/evidence/lounge_journey_walk.txt` and `docs/evidence/lounge_journey/`: create, ceremony, waiting room, a second person joining by code, the orbit and checklist updating, going live, a page change and Back; 56 to 58 fps during the ceremony (95th-percentile frame 17 to 33 ms), 60 fps in the waiting room and the live room, no console errors; the slide of a Back navigation was checked by unit tests only (the browser run confirmed where Back lands, and that the navigation highlight moved to Library). The waiting room keeps 22 looping animations running (rings, orbit, checks); Off and Reduced stop them. Bundle: main script 150.09 to 152.61 kB gzip, stylesheet 16.40 kB.
+
 ### D-71 Every control does something: Library, Track page, Liked, Profile, and working suggestions
 **Date:** 2026-12-19 · **Status:** Accepted · **Type:** Feature, with a stricter rule for the interface
 
@@ -670,7 +685,7 @@ Where [IMPLEMENTATION.md](IMPLEMENTATION.md#3-decision-register) and this file d
 
 **What changed in existing screens:** suggestions are real cards (title opens the track, play, like, start a lounge); taste tiles link to the Library filtered to that taste, and the mood tile was replaced by liked tracks (the library API has no valence filter); live lounge cards are one link; past lounges and the summary gain Run it back; the time-of-day line became a summary of your lounges; the system status moved to Admin; track names, chips and covers in the lounge open the track or library in a new tab (so the lounge connection is not dropped); the host gets a Lounge settings panel; the sign-in preview no longer has bordered chips that look like buttons; a track page can send a track to a lounge (`?add=` for host and Co-DJ, `?challenge=` for a listener), which the lounge performs over its own connection so every existing rule and permission applies.
 
-**Deviations:** the suggestions API keeps its PRD shape (a test pins it), so the page looks each track up separately; likes made outside a lounge are not shown to a running room; the lounge's own like button is written when the room flushes; no password change, no deleting tracks, no valence filter.
+**Deviations:** the suggestions API keeps its PRD shape (a test pins it), so the page looks each track up separately; likes made outside a lounge are not shown to a running room; the lounge's own like button is written when the room flushes; no password change, no valence filter (deleting tracks was added later, D-72).
 
 **Tests:** backend 984 (23 new: likes, compatible tracks checked against the matcher independently, profile name, live settings reaching a running room, the played list, the 401 list); frontend 738 (99 new: filters, every page, suggestions, run it back, settings, handoff, links, preview player, likes). Each new route is in the 401 list; the RBAC matrix stays at 128 because these routes need only a sign-in (SECURITY.md).
 

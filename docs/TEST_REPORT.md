@@ -10,12 +10,12 @@ What was run, what it showed, and what was **not** shown. Raw output for every l
 
 | Area | Result | Target | Verdict |
 |---|---|---|---|
-| Backend tests | 984 passed (936, plus 25 for the free-provider adapter D-70, plus 23 for the new routes D-71) | all pass | Pass |
-| Frontend tests | 738 passed (36 files) | all pass | Pass |
+| Backend tests | 996 passed (936, plus 25 for the free-provider adapter D-70, plus 23 for the new routes D-71, plus 12 for deleting tracks D-72) | all pass | Pass |
+| Frontend tests | 783 passed (38 files) | all pass | Pass |
 | Type check and lint | `tsc --noEmit` clean; `ruff check` and `ruff format --check` clean (144 files) | clean | Pass |
 | Coverage, `ai_dj` + `gateway` | 95% (lowest module `gateway/handlers.py` 86%), re-measured after D-66 | ≥ 80% | Pass |
 | Harmonic validity (KPI-5) | Boundary tests and 1,200 randomised cases: every chosen segue satisfies the BPM and Camelot rules | 100% | Pass |
-| RBAC matrix | 128 of 128 cells match SECURITY.md; signed-out requests to 11 routes all 401 | 100% | Pass |
+| RBAC matrix | 132 of 132 cells match SECURITY.md; signed-out requests to 12 routes all 401 | 100% | Pass |
 | Live room check, Phase 2 | 18 of 18 | all | Pass |
 | Live social check, Phase 3 | 24 of 24 (re-run after D-66) | all | Pass |
 | Load test | 10 of 10 checks | all | Pass (one machine) |
@@ -68,7 +68,7 @@ These drive the running server with real WebSocket clients.
 |---|---|---|
 | `live_room_check` | 18 of 18 | Three clients; snapshot first and under 2 s; concurrent votes converge to identical order and counts; a listener cannot promote; ending the lounge closes every socket with 4410 |
 | `live_social_check` | 24 of 24 | Chat, typing, reactions, sentiment, moderation, Soundclash open → vote → resolve, grounded Q&A, analytics permissions |
-| `rbac_matrix` | 128 of 128 | Every restricted action as listener, co-DJ, host and admin |
+| `rbac_matrix` | 132 of 132 | Every restricted action as listener, co-DJ, host and admin |
 | `load_test` | 10 of 10 | See PERFORMANCE.md |
 | `demo_chat_burst` | gauge 0.93 before; below 0.5 within 8.4 s and below 0.4 within 14.4 s of the first complaint | AC-2.3 (the room mood moves within the PRD's window) |
 | `live_llm_check` | `fallback=billing`, 6 calls, 0 Claude, 6 template | The fallback works; the live call is unverified |

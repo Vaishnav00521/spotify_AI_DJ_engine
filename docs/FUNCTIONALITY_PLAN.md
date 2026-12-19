@@ -108,7 +108,7 @@ Password change, deleting tracks, user-to-user messages, playlists, editing a lo
 
 ## 9. Built, and where it differs
 
-All seven phases are built (2026-12-19). Backend 984 tests (23 new), frontend 738 (99 new). The browser walk found no inert control and no broken link (139 links).
+All seven phases are built (2026-12-19). Backend 984 tests (23 new), frontend 738 (99 new). Deleting tracks was added afterwards (D-72): backend 996, frontend 783. The browser walk found no inert control and no broken link (139 links).
 
 | Phase | What exists |
 |---|---|
