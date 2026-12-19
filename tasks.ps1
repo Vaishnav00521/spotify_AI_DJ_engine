@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("dev", "down", "test", "test-backend", "test-frontend", "lint", "seed", "eval", "loadtest", "help")]
+    [ValidateSet("dev", "down", "test", "test-backend", "test-frontend", "lint", "seed", "eval", "loadtest", "dbrole", "help")]
     [string]$Task = "help"
 )
 
@@ -40,6 +40,7 @@ switch ($Task) {
         Invoke-Step "recommender eval" { docker compose exec -T backend python -m scripts.recsys_eval }
     }
     "loadtest" { Invoke-Step "load test" { docker compose exec -T backend python -m scripts.load_test } }
+    "dbrole"   { Invoke-Step "create the application database role" { docker compose exec -T db bash /docker-entrypoint-initdb.d/02-app-role.sh } }
     default {
         Get-Content $PSCommandPath -TotalCount 3 | Select-Object -Skip 1
     }
