@@ -678,3 +678,78 @@ describe("likes", () => {
     expect(screen.getByRole("button", { name: "Like Afterglow Run" })).toBeInTheDocument();
   });
 });
+
+describe("deleting a track (admin)", () => {
+  const routes = (over: Record<string, unknown> = {}) => ({ ...HEALTH, ...signedIn("admin"), ...catalogue(NIGHT, AFTER), ...(over as Record<string, never>) });
+
+  async function pick(id: string) {
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Track" }), id);
+  }
+
+  it("asks first, and Keep it changes nothing", async () => {
+    const api = mockApi(routes());
+    renderAt("/admin");
+    await pick("t_2001");
+    await userEvent.click(screen.getByRole("button", { name: "Delete this track" }));
+    const confirm = screen.getByRole("alertdialog", { name: "Confirm delete" });
+    expect(confirm).toHaveTextContent("Night Drive");
+    expect(confirm).toHaveTextContent("can't be undone");
+    await userEvent.click(within(confirm).getByRole("button", { name: "Keep it" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "Delete this track" })).toBeInTheDocument();
+    expect(api.calls.some((c) => c.method === "DELETE")).toBe(false);
+  });
+
+  it("deletes the track, drops it from the list and says so", async () => {
+    const api = mockApi(routes({ "DELETE /admin/tracks/t_2001": () => ({ json: { trackId: "t_2001", removedInteractions: 0 } }) }));
+    renderAt("/admin");
+    await pick("t_2001");
+    await userEvent.click(screen.getByRole("button", { name: "Delete this track" }));
+    await userEvent.click(within(screen.getByRole("alertdialog", { name: "Confirm delete" })).getByRole("button", { name: "Yes, delete it" }));
+    await waitFor(() => expect(api.count("DELETE /admin/tracks/t_2001")).toBe(1));
+    await waitFor(() => expect(screen.queryByRole("option", { name: /Night Drive/ })).toBeNull());
+    expect(screen.getByRole("option", { name: /Afterglow Run/ })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Track" })).toHaveValue("");
+    expect(screen.queryByRole("button", { name: "Delete this track" })).toBeNull();
+    expect(toasts()).toContain("Deleted Night Drive");
+  });
+
+  it("tells you how many likes and plays went with it", async () => {
+    mockApi(routes({ "DELETE /admin/tracks/t_2001": () => ({ json: { trackId: "t_2001", removedInteractions: 3 } }) }));
+    renderAt("/admin");
+    await pick("t_2001");
+    await userEvent.click(screen.getByRole("button", { name: "Delete this track" }));
+    await userEvent.click(screen.getByRole("button", { name: "Yes, delete it" }));
+    await waitFor(() => expect(toasts()).toContain("3 likes and plays of it were removed too"));
+  });
+
+  it("explains why a track in use stays, and keeps it", async () => {
+    mockApi(routes({ "DELETE /admin/tracks/t_2001": () => apiError(409, "TRACK_IN_USE", "Night Drive appears in the history of 2 lounges (as a starting track, in a queue or in a battle), so it can't be deleted.") }));
+    renderAt("/admin");
+    await pick("t_2001");
+    await userEvent.click(screen.getByRole("button", { name: "Delete this track" }));
+    await userEvent.click(screen.getByRole("button", { name: "Yes, delete it" }));
+    expect(await screen.findByText(/appears in the history of 2 lounges/)).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /Night Drive/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete this track" })).toBeEnabled();
+    expect(toasts().some((t) => t.startsWith("Deleted"))).toBe(false);
+  });
+
+  it("starts from a fresh question for another track", async () => {
+    mockApi(routes());
+    renderAt("/admin");
+    await pick("t_2001");
+    await userEvent.click(screen.getByRole("button", { name: "Delete this track" }));
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    await pick("t_2003");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByRole("group", { name: "Delete Afterglow Run" })).toBeInTheDocument();
+  });
+
+  it("is not offered to anyone but an admin", async () => {
+    mockApi({ ...HEALTH, ...signedIn("listener") });
+    renderAt("/admin");
+    expect(await screen.findByRole("alert")).toHaveTextContent("You don't have access to this page.");
+    expect(screen.queryByRole("button", { name: "Delete this track" })).toBeNull();
+  });
+});

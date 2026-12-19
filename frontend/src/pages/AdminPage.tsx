@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import {
   addTimelineEntry,
   createTrack,
+  deleteTrack,
   listTracks,
   replaceAcousticProfile,
   retrainRecommender,
@@ -222,6 +223,54 @@ function AudioForm({ track, onUploaded }: { track: Track; onUploaded: (url: stri
   );
 }
 
+function DeleteTrackForm({ track, onDeleted }: { track: Track; onDeleted: (trackId: string) => void }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  async function remove() {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const result = await deleteTrack(track.trackId);
+      showToast(`Deleted ${track.title}`, "success");
+      if (result.removedInteractions > 0) {
+        showToast(`${result.removedInteractions} ${result.removedInteractions === 1 ? "like or play" : "likes and plays"} of it were removed too`, "info");
+      }
+      onDeleted(track.trackId);
+    } catch (error) {
+      setProblem(say(error, "Couldn't delete the track. Try again."));
+      setAsking(false);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-3 border-t border-control pt-4" aria-label={`Delete ${track.title}`} role="group">
+      {asking ? (
+        <div role="alertdialog" aria-label="Confirm delete" className="pop-in space-y-3 rounded-(--radius-control) border border-coral p-3">
+          <p className="text-sm">
+            Delete <strong>{track.title}</strong>? Its notes and audio file are removed, and so are the likes and plays people have of it. This can&apos;t be undone.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" className={`${buttonSecondary} border-coral text-coral`} disabled={busy} onClick={() => void remove()}>
+              {busy ? "Deleting..." : "Yes, delete it"}
+            </button>
+            <button type="button" className={buttonSecondary} disabled={busy} onClick={() => setAsking(false)}>
+              Keep it
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className={`${buttonSecondary} border-coral text-coral`} onClick={() => { setProblem(null); setAsking(true); }}>
+          Delete this track
+        </button>
+      )}
+      {problem && <p role="alert" className="rise-in text-sm text-coral">{problem}</p>}
+    </div>
+  );
+}
+
 function TimelineForm({ track }: { track: Track }) {
   const [ts, setTs] = useState("0");
   const [type, setType] = useState<TimelineInput["type"]>("trivia");
@@ -372,6 +421,14 @@ export default function AdminPage() {
                   onUploaded={(url) => setTracks((list) => list?.map((x) => (x.trackId === track.trackId ? { ...x, audioAssetUrl: url } : x)) ?? null)}
                 />
                 <TimelineForm key={`t-${track.trackId}`} track={track} />
+                <DeleteTrackForm
+                  key={`d-${track.trackId}`}
+                  track={track}
+                  onDeleted={(id) => {
+                    setTracks((list) => list?.filter((x) => x.trackId !== id) ?? null);
+                    setSelected("");
+                  }}
+                />
               </div>
             )}
           </>

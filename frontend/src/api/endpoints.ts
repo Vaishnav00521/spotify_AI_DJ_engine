@@ -177,3 +177,6 @@ export const updateProfile = (displayName: string) =>
 
 export const updateLoungeSettings = (loungeId: string, body: LoungeSettingsPatch) =>
   request<Lounge>(`/lounges/${encodeURIComponent(loungeId)}/settings`, { method: "PATCH", json: body });
+
+export const deleteTrack = (trackId: string) =>
+  request<{ trackId: string; removedInteractions: number }>(`/admin/tracks/${encodeURIComponent(trackId)}`, { method: "DELETE" });
