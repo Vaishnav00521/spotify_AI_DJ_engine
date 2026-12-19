@@ -661,6 +661,21 @@ Where [IMPLEMENTATION.md](IMPLEMENTATION.md#3-decision-register) and this file d
 
 **Consequences:** the RBAC matrix has 128 cells (was 124) and 11 signed-out routes (was 10). Evidence for the earlier runs is kept as it was.
 
+### D-77 Production deployment on one host with Caddy
+**Date:** 2026-12-19 · **Status:** Accepted · **Type:** New deployment files, one new script, one bug fixed; no change to the locked stack (Caddy is a web server image, not an application framework)
+
+**Context:** The repository ran only as a development stack: Vite as the web server, source mounted into the containers, the seed script (which refuses `APP_ENV=production`) as the only way to load tracks, and published database and API ports.
+
+**Decision:** `docker-compose.prod.yml` runs `db`, a one-shot `migrate` (owner password), `backend` (restricted role, `--forwarded-allow-ips '*'` and `--no-access-log`, no published port), `web` (Caddy, serving `frontend/dist` and proxying `/api`, `/ws` and `/media`) and a `bootstrap` tool service. Caddy also gets and renews the certificate. `backend/scripts/bootstrap.py` imports the catalogue and creates one admin from `BOOTSTRAP_ADMIN_*`; it creates no demo accounts, no synthetic listening history and no demo lounge, never overwrites a password, never promotes an existing non-admin account and refuses to import tracks until audio files exist. `deploy/backup.sh` and `deploy/restore.sh` cover the database and the media volume. The backend `Dockerfile` takes an `EXTRAS` build argument (default `dev,audio`; production uses `audio`), so the production image has no test tools. See [DEPLOYMENT.md](DEPLOYMENT.md).
+
+**Rehearsal (local, `DOMAIN=localhost`, separate project name and volumes):** fresh database, migration, audio generation (60 files), bootstrap (twice: second run changed nothing), http redirects to https (308), health ok, `/api/docs` and the OpenAPI document are 404, the refresh cookie is `Secure; HttpOnly; SameSite=strict`, the sign-in, a live lounge over `wss://`, audio with range requests (206) and 25 of 25 covers load in a headless browser with no console error. A forged `X-Forwarded-For` is overwritten by Caddy (30 attempts of 40 answered 401, then 429), the limiter counts per forwarded address when the proxy is trusted, the API connects as `aidj_app` and cannot create a table, the database is unreachable from `web`, and the recommender works with no listening history. A backup and a restore were run and the data came back.
+
+**Bug found by the rehearsal:** `generate_audio.py` read its own docstring for the help text, and the comment-removal pass had deleted the docstring, so the script crashed on start. It now has a literal description and a test runs `--help` on both operational scripts.
+
+**Not verified:** the Let's Encrypt exchange (needs a public domain), real phones, and the response to a real denial-of-service load.
+
+**Tests:** backend 1,190 (11 bootstrap tests and 2 script tests added); all pass.
+
 ### D-76 Security audit remediation: fourteen findings fixed
 **Date:** 2026-12-19 · **Status:** Accepted · **Type:** Hardening across the API, the gateway, the AI layer and the containers; one new database role; one small deviation from DATABASE.md
 

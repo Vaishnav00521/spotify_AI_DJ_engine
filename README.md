@@ -169,6 +169,7 @@ A photo of several MB is fine: the browser crops it to the centre square, shrink
 | [Implementation plan](docs/IMPLEMENTATION.md) | Phases, decisions, risks, progress |
 | [Decisions](docs/DECISIONS.md) | Every recorded decision and deviation (D-1 to D-75) |
 | [Setup](docs/SETUP.md) | Installing and running |
+| [Deployment](docs/DEPLOYMENT.md) | Putting it on a server with HTTPS |
 | [Architecture](docs/ARCHITECTURE.md) | How the system fits together |
 | [Feature development](docs/FEATURE_DEVELOPMENT.md) | Exact rules, and how to add a feature |
 | [Design](docs/DESIGN.md) | Screens, colours, interaction |
