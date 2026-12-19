@@ -1,0 +1,283 @@
+# Live prompt check with a FREE provider (Gemini), not Claude (D-70)
+# Command: docker compose exec -T backend python -m scripts.live_llm_check 30
+# Date: 2026-12-19 · Commit: 67c19a8 (+ uncommitted changes to scripts/free_llm.py and scripts/live_llm_check.py: call spacing moved out of the timed call, facts and notes printed with each line) · Windows 11, Docker dev stack, one machine, home network
+# Provider: Google Gemini through its OpenAI-compatible endpoint, model gemini-3.5-flash-lite (the earlier default, gemini-2.5-flash, answered 404 'no longer available to new users'). Calls spaced 6.5 s apart to stay under the free rate limit; the spacing is outside the timed call. The app's 2.5 s timeout was kept.
+# What this shows: the transition prompt, the grounding rule and the word limits on a real model. What it does NOT show: that the Claude request works, or Claude's latency or wording. The generator field reads 'claude' for any live model; here it means Gemini.
+# An earlier 30-call run of the same command, before the facts were printed, gave 28 live and 2 template lines, median 625 ms, max 877 ms, all grounded, all within the word limit; its output was replaced by this run.
+# The lines are read against their facts and notes in docs/evidence/grounding_review_free.md.
+
+provider=gemini (NOT Claude: this does not verify the Claude call) model=gemini-3.5-flash-lite timeout=2.5s pairs=30
+t_2018->t_2023 generator=claude latency=564ms words=18/25 cited=0 grounded=True fallback=None
+    Keeping that exact tempo and shifting to a relative key, get ready for Amber Relay by Lumen Park!
+    facts: Lunar Avenue 123.00 BPM 10A -> Amber Relay 123.00 BPM 10B
+    rules: tempo changes by 0.0%; key relation: relative (10A to 10B); energy 0.85 to 0.94, fit 0.97
+    note evt_5761: Started as a voice memo hummed on a walk home.
+    note evt_5762: Vocal fragment taken from a fictional 1970s radio jingle.
+    note evt_5763: Lumen Park is a fictional act created for this project.
+    note bio_t_2023: A fictional DJ who builds long, euphoric club sets from short loops.
+    cited: none
+t_2020->t_2023 generator=claude latency=683ms words=16/25 cited=2 grounded=True fallback=None
+    Keeping that same key, get ready for Lumen Park with Amber Relay, built from short loops!
+    facts: Midnight Parade 128.00 BPM 10B -> Amber Relay 123.00 BPM 10B
+    rules: tempo changes by 3.9%; key relation: identical (10B to 10B); energy 0.83 to 0.94, fit 0.95
+    note evt_5761: Started as a voice memo hummed on a walk home.
+    note evt_5762: Vocal fragment taken from a fictional 1970s radio jingle.
+    note evt_5763: Lumen Park is a fictional act created for this project.
+    note bio_t_2023: A fictional DJ who builds long, euphoric club sets from short loops.
+    cited: evt_5763, bio_t_2023
+t_2022->t_2017 generator=claude latency=503ms words=16/25 cited=0 grounded=True fallback=None
+    Keeping the energy high and staying in the exact same key, get ready for Nova Circuit!
+    facts: Salt Frequency 125.00 BPM 9A -> Bright Atlas 124.00 BPM 9A
+    rules: tempo changes by 0.8%; key relation: identical (9A to 9A); energy 0.85 to 0.89, fit 0.98
+    note evt_5701: The drums were built from sounds of kitchen objects.
+    note evt_5702: Nova Circuit is a fictional act created for this project.
+    note evt_5703: Background texture recorded from a busy street at night.
+    note bio_t_2017: A fictional electronic duo invented for this project. Known, in this world, for late-night synth arpeggios and tight four-on-the-floor drums.
+    cited: none
+t_2032->t_2029 generator=claude latency=728ms words=13/25 cited=1 grounded=True fallback=None
+    Keeping that exact key, let's flow straight into Open Season by Quiet Orchard!
+    facts: Lunar Signal 78.00 BPM 1B -> Open Season 80.00 BPM 1B
+    rules: tempo changes by 2.6%; key relation: identical (1B to 1B); energy 0.37 to 0.42, fit 0.99
+    note evt_5821: Quiet Orchard is a fictional act created for this project.
+    note evt_5822: Background texture recorded from a busy street at night.
+    note evt_5823: The title came from a street sign the artist passed daily.
+    note bio_t_2029: A fictional ambient act recording slow, spacious pieces for late evenings.
+    cited: evt_5821
+t_2034->t_2038 generator=claude latency=615ms words=18/25 cited=2 grounded=True fallback=None
+    Keeping that exact same tempo, get ready for Hollow Parade, a fictional act bringing us brooding, minor-key sounds!
+    facts: Marble Current 98.00 BPM 4A -> Wild Atlas 98.00 BPM 4A
+    rules: tempo changes by 0.0%; key relation: identical (4A to 4A); energy 0.64 to 0.51, fit 0.81
+    note evt_5911: The main riff was first played on a toy keyboard.
+    note evt_5912: Hollow Parade is a fictional act created for this project.
+    note evt_5913: Started as a voice memo hummed on a walk home.
+    note bio_t_2038: A fictional band writing brooding, minor-key songs with sparse arrangements.
+    cited: evt_5912, bio_t_2038
+t_2036->t_2040 generator=claude latency=631ms words=16/25 cited=1 grounded=True fallback=None
+    Keeping that exact key from Hollow Skyline, let's roll right into Marble Circuit by Pale Harbour!
+    facts: Hollow Skyline 101.00 BPM 6A -> Marble Circuit 102.00 BPM 6A
+    rules: tempo changes by 1.0%; key relation: identical (6A to 6A); energy 0.52 to 0.61, fit 0.97
+    note evt_5931: Pale Harbour is a fictional act created for this project.
+    note evt_5932: The bass part was played in one take and never edited.
+    note evt_5933: A bar is a group of beats; most dance music counts in bars of four.
+    note bio_t_2040: A fictional songwriter working in slow, moody electronica.
+    cited: evt_5931
+t_2038->t_2034 generator=claude latency=583ms words=14/25 cited=1 grounded=True fallback=None
+    Keeping that exact tempo and key, get ready for Velvet Static with Marble Current!
+    facts: Wild Atlas 98.00 BPM 4A -> Marble Current 98.00 BPM 4A
+    rules: tempo changes by 0.0%; key relation: identical (4A to 4A); energy 0.51 to 0.64, fit 0.93
+    note evt_5871: Vocal fragment taken from a fictional 1970s radio jingle.
+    note evt_5872: Velvet Static is a fictional act created for this project.
+    note evt_5873: The main riff was first played on a toy keyboard.
+    note bio_t_2034: A fictional producer who layers distorted textures over club rhythms.
+    cited: evt_5872
+t_2046->t_2044 generator=claude latency=683ms words=16/25 cited=3 grounded=True fallback=None
+    Keeping that same high energy, we're moving from one window to the next with Mirror Mile!
+    facts: Fading Window 125.00 BPM 3A -> Bright Window 119.00 BPM 3B
+    rules: tempo changes by 4.8%; key relation: relative (3A to 3B); energy 0.80 to 0.80, fit 0.94
+    note evt_5971: The bass part was played in one take and never edited.
+    note evt_5972: The drums were built from sounds of kitchen objects.
+    note evt_5973: A transition is how one track blends into the next.
+    note bio_t_2044: A fictional duo making glossy disco-funk with live-sounding horns.
+    cited: evt_5971, evt_5972, bio_t_2044
+t_2048->t_2043 generator=claude latency=570ms words=14/25 cited=1 grounded=True fallback=None
+    Keeping that energy high at 0.78, get ready for Mirror Mile with Electric Engine!
+    facts: Slow Season 121.00 BPM 2A -> Electric Engine 118.00 BPM 2B
+    rules: tempo changes by 2.5%; key relation: relative (2A to 2B); energy 0.81 to 0.78, fit 0.91
+    note evt_5961: Mirror Mile is a fictional act created for this project.
+    note evt_5962: The title came from a street sign the artist passed daily.
+    note evt_5963: Tape-saturated drum loop from a fictional rehearsal room.
+    note bio_t_2043: A fictional duo making glossy disco-funk with live-sounding horns.
+    cited: evt_5961
+t_2050->t_2043 generator=claude latency=525ms words=14/25 cited=1 grounded=True fallback=None
+    Keeping that exact same key of 2B, let's turn it up with Mirror Mile!
+    facts: Northern Current 126.00 BPM 2B -> Electric Engine 118.00 BPM 2B
+    rules: tempo changes by 6.3%; key relation: identical (2B to 2B); energy 0.67 to 0.78, fit 0.95
+    note evt_5961: Mirror Mile is a fictional act created for this project.
+    note evt_5962: The title came from a street sign the artist passed daily.
+    note evt_5963: Tape-saturated drum loop from a fictional rehearsal room.
+    note bio_t_2043: A fictional duo making glossy disco-funk with live-sounding horns.
+    cited: evt_5961
+t_2052->t_2012 generator=claude latency=927ms words=16/25 cited=0 grounded=True fallback=None
+    Keeping that exact key and energy flowing at 0.88, get ready for Breakpoint by Ember Lines!
+    facts: Crimson Relay 139.00 BPM 5A -> Breakpoint 140.00 BPM 5A
+    rules: tempo changes by 0.7%; key relation: identical (5A to 5A); energy 0.89 to 0.88, fit 0.93
+    note evt_5651: The drum break is chopped from a fictional rehearsal recording.
+    note evt_5652: A breakbeat is a looped drum pattern pulled from a short drum solo.
+    note evt_5653: Bass stab recorded from a detuned practice amplifier.
+    note bio_t_2012: A fictional breakbeat trio that favours fast, syncopated drum programming.
+    cited: none
+t_2054->t_2059 generator=claude latency=616ms words=17/25 cited=0 grounded=True fallback=None
+    Keeping that exact tempo and key, we're shifting the energy up with Salt Skyline by Velvet Static!
+    facts: Velvet Lanterns 139.00 BPM 7A -> Salt Skyline 139.00 BPM 7A
+    rules: tempo changes by 0.0%; key relation: identical (7A to 7A); energy 0.81 to 0.91, fit 0.96
+    note evt_6121: A short horn stab recorded in a school hall.
+    note evt_6122: A breakdown strips a track back to a few elements before it builds again.
+    note evt_6123: Started as a voice memo hummed on a walk home.
+    note bio_t_2059: A fictional producer who layers distorted textures over club rhythms.
+    cited: none
+t_2056->t_2004 generator=claude latency=728ms words=17/25 cited=4 grounded=True fallback=None
+    Keeping the energy high, we slide seamlessly into Redline by Velvet Static with an adjacent key change!
+    facts: Northern Atlas 144.00 BPM 9A -> Redline 140.00 BPM 8A
+    rules: tempo changes by 2.8%; key relation: adjacent (9A to 8A); energy 0.83 to 0.90, fit 0.99
+    note evt_5571: The distorted lead is an overdriven recording of a bicycle bell.
+    note evt_5572: BPM, beats per minute, measures a track's tempo.
+    note evt_5573: Crowd shout sampled from a fictional stadium recording.
+    note bio_t_2004: A fictional producer who layers distorted textures over club rhythms.
+    cited: evt_5571, evt_5572, evt_5573, bio_t_2004
+t_2058->t_2052 generator=claude latency=567ms words=18/25 cited=1 grounded=True fallback=None
+    Keeping that same high energy, get ready for Ember Lines with Crimson Relay, recorded in a single evening!
+    facts: Violet Satellite 141.00 BPM 5B -> Crimson Relay 139.00 BPM 5A
+    rules: tempo changes by 1.4%; key relation: relative (5B to 5A); energy 0.89 to 0.89, fit 0.94
+    note evt_6051: The title came from a street sign the artist passed daily.
+    note evt_6052: A hook is the catchy part of a song that listeners remember.
+    note evt_6053: Recorded in a single evening, then left untouched for a week before mixing.
+    note bio_t_2052: A fictional breakbeat trio that favours fast, syncopated drum programming.
+    cited: evt_6053
+t_2060->t_2053 generator=claude latency=579ms words=16/25 cited=1 grounded=True fallback=None
+    Keeping that exact key, Velvet Static steps up next with Hollow Parade, bringing even higher energy!
+    facts: Hollow Relay 136.00 BPM 6A -> Hollow Parade 139.00 BPM 6A
+    rules: tempo changes by 2.2%; key relation: identical (6A to 6A); energy 0.88 to 0.95, fit 0.99
+    note evt_6061: Velvet Static is a fictional act created for this project.
+    note evt_6062: The title came from a street sign the artist passed daily.
+    note evt_6063: A breakdown strips a track back to a few elements before it builds again.
+    note bio_t_2053: A fictional producer who layers distorted textures over club rhythms.
+    cited: evt_6061
+2026-12-19 06:06:10 [warning  ] transition_fallback            reason=server
+t_2002->t_2044 generator=template latency=435ms words=18/25 cited=0 grounded=True fallback=server
+    Lifting the energy: same key and a gentle shift in tempo. Up next, Bright Window by Mirror Mile.
+    facts: Paper Lanterns 126.00 BPM 3B -> Bright Window 119.00 BPM 3B
+    rules: tempo changes by 5.6%; key relation: identical (3B to 3B); energy 0.70 to 0.80, fit 0.96
+    note evt_5971: The bass part was played in one take and never edited.
+    note evt_5972: The drums were built from sounds of kitchen objects.
+    note evt_5973: A transition is how one track blends into the next.
+    note bio_t_2044: A fictional duo making glossy disco-funk with live-sounding horns.
+    cited: none
+t_2004->t_2055 generator=claude latency=557ms words=10/25 cited=0 grounded=True fallback=None
+    Keeping that exact same key with Velvet Static up next!
+    facts: Redline 140.00 BPM 8A -> Wild Avenue 136.00 BPM 8A
+    rules: tempo changes by 2.9%; key relation: identical (8A to 8A); energy 0.90 to 0.96, fit 1.00
+    note evt_6081: Velvet Static is a fictional act created for this project.
+    note evt_6082: Started as a voice memo hummed on a walk home.
+    note evt_6083: A transition is how one track blends into the next.
+    note bio_t_2055: A fictional producer who layers distorted textures over club rhythms.
+    cited: none
+t_2006->t_2020 generator=claude latency=718ms words=14/25 cited=0 grounded=True fallback=None
+    Keeping that same key locked in, let's turn up the energy with Midnight Parade!
+    facts: Copper Skyline 125.00 BPM 10B -> Midnight Parade 128.00 BPM 10B
+    rules: tempo changes by 2.4%; key relation: identical (10B to 10B); energy 0.66 to 0.83, fit 0.89
+    note evt_5731: The bass part was played in one take and never edited.
+    note evt_5732: Tape-saturated drum loop from a fictional rehearsal room.
+    note evt_5733: The drums were built from sounds of kitchen objects.
+    note bio_t_2020: A fictional solo project making warm, melodic house with a sunny feel.
+    cited: none
+t_2008->t_2025 generator=claude latency=752ms words=16/25 cited=2 grounded=True fallback=None
+    Keeping the exact same key, let's drift into Dust Choir with whispered harmonies over dusty drums!
+    facts: Slow Orbit 84.00 BPM 12A -> Quiet Drift 81.00 BPM 12A
+    rules: tempo changes by 3.6%; key relation: identical (12A to 12A); energy 0.35 to 0.30, fit 0.89
+    note evt_5781: The drums were built from sounds of kitchen objects.
+    note evt_5782: A breakdown strips a track back to a few elements before it builds again.
+    note evt_5783: A short horn stab recorded in a school hall.
+    note bio_t_2025: A fictional vocal group that stacks whispered harmonies over dusty drums.
+    cited: evt_5783, bio_t_2025
+t_2010->t_2032 generator=claude latency=561ms words=18/25 cited=2 grounded=True fallback=None
+    Keeping that same key from Marrow & Pine, featuring a bass part played in one take without edits!
+    facts: Porch Light 82.00 BPM 1B -> Lunar Signal 78.00 BPM 1B
+    rules: tempo changes by 4.9%; key relation: identical (1B to 1B); energy 0.30 to 0.37, fit 0.99
+    note evt_5851: Marrow & Pine is a fictional act created for this project.
+    note evt_5852: A short horn stab recorded in a school hall.
+    note evt_5853: The bass part was played in one take and never edited.
+    note bio_t_2032: A fictional duo making hushed, sample-based beats for rainy afternoons.
+    cited: evt_5851, evt_5853
+t_2012->t_2052 generator=claude latency=562ms words=11/25 cited=0 grounded=True fallback=None
+    Keeping that exact key and energy flowing right into Ember Lines!
+    facts: Breakpoint 140.00 BPM 5A -> Crimson Relay 139.00 BPM 5A
+    rules: tempo changes by 0.7%; key relation: identical (5A to 5A); energy 0.88 to 0.89, fit 0.95
+    note evt_6051: The title came from a street sign the artist passed daily.
+    note evt_6052: A hook is the catchy part of a song that listeners remember.
+    note evt_6053: Recorded in a single evening, then left untouched for a week before mixing.
+    note bio_t_2052: A fictional breakbeat trio that favours fast, syncopated drum programming.
+    cited: none
+t_2014->t_2060 generator=claude latency=784ms words=18/25 cited=1 grounded=True fallback=None
+    Keeping that same key, we are doubling the speed into Velvet Static, featuring drums built from kitchen objects!
+    facts: Low Tide 72.00 BPM 6A -> Hollow Relay 136.00 BPM 6A
+    rules: double-time tempo, 5.6% off exact double; key relation: identical (6A to 6A); energy 0.40 to 0.88, fit 0.58
+    note evt_6131: Mixed on a pair of borrowed speakers in a spare room.
+    note evt_6132: The drums were built from sounds of kitchen objects.
+    note evt_6133: Ambient wash made from a slowed-down piano note.
+    note bio_t_2060: A fictional producer who layers distorted textures over club rhythms.
+    cited: evt_6132
+t_2016->t_2021 generator=claude latency=585ms words=13/25 cited=0 grounded=True fallback=None
+    Keeping that exact key locked in at 8A, get ready for Lumen Park!
+    facts: Copper Avenue 124.00 BPM 8A -> Velvet Garden 123.00 BPM 8A
+    rules: tempo changes by 0.8%; key relation: identical (8A to 8A); energy 0.92 to 0.82, fit 0.84
+    note evt_5741: The bass part was played in one take and never edited.
+    note evt_5742: Lumen Park is a fictional act created for this project.
+    note evt_5743: A transition is how one track blends into the next.
+    note bio_t_2021: A fictional DJ who builds long, euphoric club sets from short loops.
+    cited: none
+2026-12-19 06:07:03 [warning  ] transition_fallback            reason=invalid
+t_2061->t_2062 generator=template latency=743ms words=18/25 cited=0 grounded=True fallback=invalid
+    Holding the groove: same key and barely a nudge in tempo. Up next, Motion Track by Test Artist.
+    facts: Motion Track 120.00 BPM 8A -> Motion Track 120.00 BPM 8A
+    rules: tempo changes by 0.0%; key relation: identical (8A to 8A); energy 0.50 to 0.50, fit 0.94
+    cited: none
+2026-12-19 06:07:09 [warning  ] transition_fallback            reason=server
+t_2025->t_2008 generator=template latency=693ms words=18/25 cited=0 grounded=True fallback=server
+    Holding the groove: same key and a gentle shift in tempo. Up next, Slow Orbit by Quiet Orchard.
+    facts: Quiet Drift 81.00 BPM 12A -> Slow Orbit 84.00 BPM 12A
+    rules: tempo changes by 3.7%; key relation: identical (12A to 12A); energy 0.30 to 0.35, fit 0.99
+    note evt_5611: Recorded at dawn with the studio windows open.
+    note evt_5612: Ambient music favours atmosphere and texture over a strong beat.
+    note evt_5613: Field recording of a distant train used as the low drone.
+    note bio_t_2008: A fictional ambient act recording slow, spacious pieces for late evenings.
+    cited: none
+t_2027->t_2033 generator=claude latency=1014ms words=15/25 cited=1 grounded=True fallback=None
+    Keeping that same key from 2A, let's flow right into Velvet Bloom by Quiet Orchard!
+    facts: Neon Current 77.00 BPM 2A -> Velvet Bloom 83.00 BPM 2A
+    rules: tempo changes by 7.8%; key relation: identical (2A to 2A); energy 0.39 to 0.44, fit 0.99
+    note evt_5861: A short horn stab recorded in a school hall.
+    note evt_5862: Quiet Orchard is a fictional act created for this project.
+    note evt_5863: Started as a voice memo hummed on a walk home.
+    note bio_t_2033: A fictional ambient act recording slow, spacious pieces for late evenings.
+    cited: evt_5862
+t_2029->t_2032 generator=claude latency=1768ms words=17/25 cited=2 grounded=True fallback=None
+    Keeping that exact same key, get ready for Marrow & Pine, a fictional duo making hushed beats!
+    facts: Open Season 80.00 BPM 1B -> Lunar Signal 78.00 BPM 1B
+    rules: tempo changes by 2.5%; key relation: identical (1B to 1B); energy 0.42 to 0.37, fit 0.89
+    note evt_5851: Marrow & Pine is a fictional act created for this project.
+    note evt_5852: A short horn stab recorded in a school hall.
+    note evt_5853: The bass part was played in one take and never edited.
+    note bio_t_2032: A fictional duo making hushed, sample-based beats for rainy afternoons.
+    cited: evt_5851, bio_t_2032
+2026-12-19 06:07:29 [warning  ] transition_fallback            reason=too_long words=27
+t_2031->t_2009 generator=template latency=576ms words=19/25 cited=0 grounded=True fallback=too_long
+    Keeping the energy up: same key and a gentle shift in tempo. Up next, Cedar Rain by Quiet Orchard.
+    facts: Quiet Weather 80.00 BPM 1A -> Cedar Rain 86.00 BPM 1A
+    rules: tempo changes by 7.5%; key relation: identical (1A to 1A); energy 0.30 to 0.33, fit 0.97
+    note evt_5621: The piano part was recorded with a blanket draped over the strings.
+    note evt_5622: Reverb is the lingering echo of a sound in a space.
+    note evt_5623: Quiet Orchard releases music only in the autumn, by tradition.
+    note bio_t_2009: A fictional ambient act recording slow, spacious pieces for late evenings.
+    cited: none
+t_2041->t_2039 generator=claude latency=1391ms words=15/25 cited=1 grounded=True fallback=None
+    Keeping that relative key shift smooth as we slide from Glass Harbour into Velvet Static!
+    facts: Glass Harbour 97.00 BPM 5B -> Bright Harbour 104.00 BPM 5A
+    rules: tempo changes by 7.2%; key relation: relative (5B to 5A); energy 0.44 to 0.58, fit 0.92
+    note evt_5921: Mixed on a pair of borrowed speakers in a spare room.
+    note evt_5922: A loop is a short passage of sound that repeats.
+    note evt_5923: Velvet Static is a fictional act created for this project.
+    note bio_t_2039: A fictional producer who layers distorted textures over club rhythms.
+    cited: evt_5923
+t_2043->t_2050 generator=claude latency=768ms words=24/25 cited=2 grounded=True fallback=None
+    Keeping that exact same key of 2B, get ready for Northern Current by Mirror Mile, a fictional duo making glossy disco-funk with live-sounding horns!
+    facts: Electric Engine 118.00 BPM 2B -> Northern Current 126.00 BPM 2B
+    rules: tempo changes by 6.8%; key relation: identical (2B to 2B); energy 0.78 to 0.67, fit 0.83
+    note evt_6031: Mirror Mile is a fictional act created for this project.
+    note evt_6032: A hook is the catchy part of a song that listeners remember.
+    note evt_6033: A short horn stab recorded in a school hall.
+    note bio_t_2050: A fictional duo making glossy disco-funk with live-sounding horns.
+    cited: evt_6031, bio_t_2050
+---
+calls=30 live_model=26 [gemini (the generator field says claude for any live model)] template=4
+all grounded=True all within word limit=True
+latency ms: median=623 max=1768
