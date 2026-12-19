@@ -1,23 +1,16 @@
 import { AnimatePresence, m } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
+import { Link } from "react-router";
 
-import { useMotion, useMotionLevel, type MotionSetting } from "../motion/level";
+import { useMotionLevel } from "../motion/level";
 import { dur, ease } from "../motion/tokens";
 import { useAuth } from "../state/auth";
 import { buttonSecondary } from "./Field";
-
-const CHOICES: { value: MotionSetting; label: string }[] = [
-  { value: "auto", label: "Auto" },
-  { value: "full", label: "Full" },
-  { value: "reduced", label: "Reduced" },
-  { value: "off", label: "Off" },
-];
+import { MotionChoice } from "./MotionChoice";
 
 export function AccountMenu() {
   const user = useAuth((s) => s.user);
   const signOut = useAuth((s) => s.signOut);
-  const setting = useMotion((s) => s.setting);
-  const setSetting = useMotion((s) => s.setSetting);
   const level = useMotionLevel();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -51,27 +44,10 @@ export function AccountMenu() {
         <p className="truncate font-medium">{user.displayName}</p>
         <p className="truncate text-sm text-muted">{user.email}</p>
       </div>
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium text-muted">Motion</legend>
-        <div className="grid grid-cols-4 gap-1 rounded-(--radius-control) bg-bg p-1">
-          {CHOICES.map((choice) => (
-            <label key={choice.value} className="relative">
-              <input
-                type="radio"
-                name="motion-setting"
-                value={choice.value}
-                checked={setting === choice.value}
-                onChange={() => setSetting(choice.value)}
-                className="peer sr-only"
-              />
-              <span className="block cursor-pointer rounded px-2 py-2 text-center text-sm text-muted transition-colors peer-checked:bg-violet peer-checked:font-semibold peer-checked:text-bg peer-focus-visible:outline-2 peer-focus-visible:outline-cyan">
-                {choice.label}
-              </span>
-            </label>
-          ))}
-        </div>
-        <p className="text-xs text-muted">Auto follows your device&apos;s reduced-motion setting.</p>
-      </fieldset>
+      <MotionChoice />
+      <Link to="/profile" onClick={() => setOpen(false)} className={`${buttonSecondary} flex w-full items-center justify-center`}>
+        Profile and settings
+      </Link>
       <button type="button" className={`${buttonSecondary} w-full`} onClick={() => void signOut()}>
         Sign out
       </button>

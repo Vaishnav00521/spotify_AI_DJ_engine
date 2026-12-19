@@ -155,8 +155,8 @@ describe("Now Playing", () => {
 
   it("makes the title and artist rise in only in Full", async () => {
     await openRoom("full");
-    expect(screen.getByText("Night Drive").className).toContain("rise-in");
-    expect(screen.getByText("Neon Harbor").className).toContain("rise-in");
+    expect(screen.getByText("Night Drive").closest("p")?.className).toContain("rise-in");
+    expect(screen.getByText("Neon Harbor").closest("p")?.className).toContain("rise-in");
   });
 
   it("points Join audio at the person with a gentle pulse in Full only", async () => {

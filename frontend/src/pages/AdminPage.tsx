@@ -13,6 +13,7 @@ import {
 import { ApiError, mediaUrl } from "../api/http";
 import type { Track } from "../api/types";
 import { buttonPrimary, buttonSecondary, Field } from "../components/Field";
+import StatusPanel from "../components/StatusPanel";
 import { LogoMark } from "../motion/LogoMark";
 import { Panel } from "../motion/Panel";
 import { showToast } from "../motion/toast";
@@ -356,8 +357,13 @@ export default function AdminPage() {
             </div>
             {track && (
               <div className="space-y-6">
-                <p key={track.trackId} className="fade-in text-sm text-muted">
-                  {track.acoustic.bpm} BPM · {track.acoustic.camelotKey} · energy {track.acoustic.energy} · valence {track.acoustic.valence}
+                <p key={track.trackId} className="fade-in flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+                  <span>
+                    {track.acoustic.bpm} BPM · {track.acoustic.camelotKey} · energy {track.acoustic.energy} · valence {track.acoustic.valence}
+                  </span>
+                  <Link to={`/tracks/${encodeURIComponent(track.trackId)}`} className="text-violet underline">
+                    Open the track page
+                  </Link>
                 </p>
                 <AcousticForm key={`a-${track.trackId}`} track={track} onSaved={(t) => setTracks((list) => list?.map((x) => (x.trackId === t.trackId ? t : x)) ?? null)} />
                 <AudioForm
@@ -378,6 +384,8 @@ export default function AdminPage() {
         <button type="button" className={buttonSecondary} onClick={() => void startRetrain()}>Retrain now</button>
         <FormMessage message={retrain} />
       </Panel>
+
+      <StatusPanel />
     </main>
   );
 }

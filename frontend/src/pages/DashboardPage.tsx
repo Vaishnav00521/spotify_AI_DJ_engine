@@ -1,20 +1,24 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { fetchDashboard, fetchRecommendations } from "../api/endpoints";
-import type { Dashboard, Recommendations, TasteProfile } from "../api/types";
-import CreateLoungeDialog from "../components/CreateLoungeDialog";
+import { ApiError } from "../api/http";
+import type { Dashboard } from "../api/types";
 import { buttonPrimary, buttonSecondary, Field } from "../components/Field";
-import StatusPanel from "../components/StatusPanel";
-import { AnimatedNumber } from "../motion/AnimatedNumber";
+import { TasteTiles } from "../components/TasteTiles";
+import { TrackCard } from "../components/tracks/TrackCard";
 import { EmptyRecord } from "../motion/EmptyRecord";
-import { Equaliser } from "../motion/Equaliser";
 import { Panel } from "../motion/Panel";
 import { useRise } from "../motion/rise";
 import { Skeleton } from "../motion/Skeleton";
 import { SplitText } from "../motion/SplitText";
+import { showToast } from "../motion/toast";
 import { useAuth } from "../state/auth";
-import { partOfDay, REASON_LABEL, REASON_TEXT, REASON_TONE } from "./dashboard";
+import { useStartLounge } from "../state/startLounge";
+import { REASON_LABEL, REASON_TEXT, REASON_TONE, summarySentence } from "./dashboard";
+import { libraryHref } from "./library";
+import { runItBack } from "./runItBack";
+import { resolveSuggestions, type Suggestion } from "./suggestions";
 
 type DashboardState =
   | { kind: "loading" }
@@ -85,81 +89,108 @@ function JoinWithCode() {
   );
 }
 
-function TastePanel({ taste }: { taste: TasteProfile | null }) {
-  const rise = useRise();
-  if (!taste) {
-    return (
-      <p className="text-sm text-muted">
-        Listen to a few tracks and your taste profile appears here.
-      </p>
-    );
-  }
-  return (
-    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <div {...rise(0)} className={`rounded-(--radius-control) bg-raised p-3 ${rise(0).className ?? ""}`}>
-        <dt className="text-xs text-muted">Usual tempo</dt>
-        <dd className="font-mono">{taste.bpmRange.min} to {taste.bpmRange.max} BPM</dd>
-      </div>
-      <div {...rise(1)} className={`rounded-(--radius-control) bg-raised p-3 ${rise(1).className ?? ""}`}>
-        <dt className="text-xs text-muted">Favourite keys</dt>
-        <dd className="font-mono">{taste.topKeys.map((k) => k.camelotKey).join(", ") || "None yet"}</dd>
-      </div>
-      <div {...rise(2)} className={`rounded-(--radius-control) bg-raised p-3 ${rise(2).className ?? ""}`}>
-        <dt className="text-xs text-muted">Average energy</dt>
-        <dd className="font-mono"><AnimatedNumber value={taste.avgEnergy} digits={2} /></dd>
-      </div>
-      <div {...rise(3)} className={`rounded-(--radius-control) bg-raised p-3 ${rise(3).className ?? ""}`}>
-        <dt className="text-xs text-muted">Average mood</dt>
-        <dd className="font-mono"><AnimatedNumber value={taste.avgValence} digits={2} /></dd>
-      </div>
-    </dl>
-  );
-}
+const FIRST_PAGE = 6;
+const MORE_PAGE = 24;
+
+type SuggestionState = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; items: Suggestion[]; asked: number };
 
 function RecommendationsPanel() {
-  const [recs, setRecs] = useState<Recommendations | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [state, setState] = useState<SuggestionState>({ kind: "loading" });
+  const [asked, setAsked] = useState(FIRST_PAGE);
   const slide = useRise(0, "x");
   useEffect(() => {
     const controller = new AbortController();
-    fetchRecommendations(6, controller.signal).then(setRecs, () => !controller.signal.aborted && setFailed(true));
+    fetchRecommendations(asked, controller.signal).then(
+      async (recs) => {
+        const items = await resolveSuggestions(recs.items, controller.signal);
+        if (!controller.signal.aborted) setState({ kind: "ready", items, asked });
+      },
+      () => !controller.signal.aborted && setState({ kind: "failed" }),
+    );
     return () => controller.abort();
-  }, []);
-  if (failed) return <p className="text-sm text-muted">Suggestions aren&apos;t available right now.</p>;
-  if (!recs) return <p role="status" className="text-sm text-muted">Finding tracks you might like...</p>;
-  if (recs.items.length === 0) {
+  }, [asked]);
+  if (state.kind === "failed") return <p className="text-sm text-muted">Suggestions aren&apos;t available right now.</p>;
+  if (state.kind === "loading") return <p role="status" className="text-sm text-muted">Finding tracks you might like...</p>;
+  if (state.items.length === 0) {
     return (
       <div className="flex items-center gap-4">
         <EmptyRecord size={56} />
-        <p className="text-sm text-muted">No suggestions yet.</p>
+        <p className="text-sm text-muted">
+          No suggestions yet. <Link to="/library" className="text-violet underline">Browse the library</Link> and like a few tracks.
+        </p>
       </div>
     );
   }
   return (
-    <ul className="space-y-2">
-      {recs.items.map((r, i) => (
-        <li
-          key={r.trackId}
-          {...slide(i)}
-          className={`tone-card rounded-(--radius-control) bg-raised p-3 ${slide(i).className ?? ""}`}
-          style={{ ...slide(i).style, "--tone": REASON_TONE[r.reason.type] } as CSSProperties}
-        >
-          <p className="font-medium">{r.title} <span className="font-normal text-muted">· {r.artist}</span></p>
-          <p className="text-sm text-muted">{r.reason.text}</p>
-          <p className={`mt-1 text-xs font-medium ${REASON_TEXT[r.reason.type]}`}>{REASON_LABEL[r.reason.type]}</p>
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-3">
+      <ul className="space-y-2">
+        {state.items.map(({ rec, track }, i) => (
+          <TrackCard
+            key={rec.trackId}
+            track={track}
+            className={`tone-card ${slide(i).className ?? ""}`}
+            style={{ ...slide(i).style, "--tone": REASON_TONE[rec.reason.type] } as CSSProperties}
+          >
+            <p className="mt-1 text-sm text-muted">{rec.reason.text}</p>
+            <p className={`mt-1 text-xs font-medium ${REASON_TEXT[rec.reason.type]}`}>{REASON_LABEL[rec.reason.type]}</p>
+          </TrackCard>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-3">
+        {state.asked < MORE_PAGE && state.items.length >= Math.min(state.asked, FIRST_PAGE) && (
+          <button type="button" className={buttonSecondary} onClick={() => setAsked(MORE_PAGE)}>
+            Show more suggestions
+          </button>
+        )}
+        <Link to="/library" className={`${buttonSecondary} inline-flex items-center`}>
+          Browse the whole library
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function PastLounge({ lounge, index }: { lounge: Dashboard["pastLounges"][number]; index: number }) {
+  const rise = useRise();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  async function again() {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const id = await runItBack(lounge.loungeId);
+      showToast(`Started a new lounge like ${lounge.vibeProfile}`, "success");
+      navigate(`/lounge/${id}`);
+    } catch (error) {
+      setProblem(error instanceof ApiError ? error.message : "Couldn't start it again. Try again.");
+      setBusy(false);
+    }
+  }
+  return (
+    <li {...rise(index)} className={`space-y-1 text-sm ${rise(index).className ?? ""}`}>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <span>{lounge.vibeProfile}</span>
+        <span className="flex flex-wrap items-center gap-3 text-muted">
+          <Link to={`/lounges/${lounge.loungeId}/analytics`} className="text-violet underline">
+            Summary
+          </Link>
+          <button type="button" className="min-h-11 text-violet underline disabled:opacity-60" disabled={busy} onClick={() => void again()} aria-label={`Run back ${lounge.vibeProfile}`}>
+            {busy ? "Starting..." : "Run it back"}
+          </button>
+          {formatDate(lounge.endedAt)}
+        </span>
+      </div>
+      {problem && <p role="alert" className="text-coral">{problem}</p>}
+    </li>
   );
 }
 
 export default function DashboardPage() {
   const user = useAuth((s) => s.user);
-  const navigate = useNavigate();
   const [state, setState] = useState<DashboardState>({ kind: "loading" });
-  const [creating, setCreating] = useState(false);
+  const openCreate = useStartLounge((s) => s.open);
   const rise = useRise();
-  const greeting = useMemo(() => partOfDay(new Date().getHours()), []);
 
   const load = useCallback(async () => {
     setState({ kind: "loading" });
@@ -177,10 +208,12 @@ export default function DashboardPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-10 px-5 py-10">
       <header className="space-y-1">
-        <p {...rise(0)} className={`text-sm text-muted ${rise(0).className ?? ""}`}>{greeting}</p>
         <h1 className="font-display text-3xl font-semibold tracking-tight">
           <SplitText text={`Hi, ${user?.displayName ?? "there"}`} />
         </h1>
+        {state.kind === "ready" && (
+          <p className="text-sm text-muted">{summarySentence(state.data.activeLounges.length, state.data.pastLounges.length)}</p>
+        )}
       </header>
 
       <section aria-labelledby="live-heading" className="space-y-3">
@@ -208,19 +241,19 @@ export default function DashboardPage() {
               <li
                 key={lounge.loungeId}
                 {...rise(i)}
-                className={`card-lift flex flex-wrap items-center justify-between gap-3 rounded-(--radius-panel) bg-surface p-5 ${rise(i).className ?? ""}`}
+                className={`card-lift relative flex flex-wrap items-center justify-between gap-3 rounded-(--radius-panel) bg-surface p-5 ${rise(i).className ?? ""}`}
               >
                 <div>
-                  <p className="flex items-center gap-3 font-medium">
-                    {lounge.vibeProfile}
-                    <Equaliser moving={false} bars={4} bpm={124} className="h-4" />
-                  </p>
+                  <p className="font-medium">{lounge.vibeProfile}</p>
                   <p className="text-sm text-muted">
                     {roleLabel[lounge.loungeRole] ?? lounge.loungeRole} · {lounge.participantCount}{" "}
                     {lounge.participantCount === 1 ? "person" : "people"}
                   </p>
                 </div>
-                <Link to={`/lounge/${lounge.loungeId}`} className={`${buttonPrimary} inline-flex items-center`}>
+                <Link
+                  to={`/lounge/${lounge.loungeId}`}
+                  className={`${buttonPrimary} inline-flex items-center after:absolute after:inset-0 after:rounded-(--radius-panel) after:content-['']`}
+                >
                   Rejoin
                 </Link>
               </li>
@@ -233,9 +266,14 @@ export default function DashboardPage() {
         <h2 id="start-heading" className="text-sm font-medium text-muted">
           Start listening
         </h2>
-        <button type="button" className={buttonPrimary} onClick={() => setCreating(true)}>
-          Create lounge
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" className={buttonPrimary} onClick={() => openCreate()}>
+            Create lounge
+          </button>
+          <Link to="/library" className={`${buttonSecondary} inline-flex items-center`}>
+            Pick the first track in the library
+          </Link>
+        </div>
         <JoinWithCode />
       </Panel>
 
@@ -246,15 +284,7 @@ export default function DashboardPage() {
           </h2>
           <ul className="space-y-2">
             {state.data.pastLounges.map((lounge, i) => (
-              <li key={lounge.loungeId} {...rise(i)} className={`flex justify-between gap-4 text-sm ${rise(i).className ?? ""}`}>
-                <span>{lounge.vibeProfile}</span>
-                <span className="flex gap-3 text-muted">
-                  <Link to={`/lounges/${lounge.loungeId}/analytics`} className="text-violet underline">
-                    Summary
-                  </Link>
-                  {formatDate(lounge.endedAt)}
-                </span>
-              </li>
+              <PastLounge key={lounge.loungeId} lounge={lounge} index={i} />
             ))}
           </ul>
         </section>
@@ -262,27 +292,18 @@ export default function DashboardPage() {
 
       <Panel labelledBy="taste-heading" className="space-y-3">
         <h2 id="taste-heading" className="text-sm font-medium text-muted">Your taste</h2>
-        {state.kind === "ready" ? <TastePanel taste={state.data.tasteProfile} /> : <p className="text-sm text-muted">Loading...</p>}
+        {state.kind !== "ready" ? (
+          <p className="text-sm text-muted">Loading...</p>
+        ) : state.data.tasteProfile ? (
+          <TasteTiles taste={state.data.tasteProfile} />
+        ) : (
+          <p className="text-sm text-muted">
+            Listen to a few tracks and your taste profile appears here. <Link to={libraryHref({})} className="text-violet underline">Browse the library</Link> to start.
+          </p>
+        )}
         <h3 className="pt-2 text-sm font-medium text-muted">Suggested for you</h3>
         <RecommendationsPanel />
       </Panel>
-
-      {user?.role === "admin" && (
-        <p>
-          <Link to="/admin" className="text-sm text-violet underline">Admin tools</Link>
-        </p>
-      )}
-
-      <StatusPanel />
-
-      <CreateLoungeDialog
-        open={creating}
-        onClose={() => setCreating(false)}
-        onCreated={(loungeId) => {
-          setCreating(false);
-          navigate(`/lounge/${loungeId}`);
-        }}
-      />
     </main>
   );
 }

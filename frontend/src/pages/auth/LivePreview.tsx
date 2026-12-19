@@ -75,7 +75,7 @@ export function LivePreview({ className = "" }: { className?: string }) {
                 <p className="truncate font-mono text-xs text-muted">{row.detail}</p>
               </div>
               <span className={`text-xs ${row.fits ? "text-cyan" : "text-amber"}`}>{row.fits ? "Fits" : "Clash"}</span>
-              <span className={`flex min-w-10 items-center justify-center gap-1 rounded border px-2 py-1 font-mono text-xs ${row.id === "glass" && voted ? "border-violet text-violet" : "border-control text-muted"}`}>
+              <span className={`flex min-w-8 items-center justify-end gap-1 font-mono text-xs ${row.id === "glass" && voted ? "text-violet" : "text-muted"}`}>
                 <span>▲</span>
                 <AnimatedNumber value={votes} />
               </span>
@@ -93,11 +93,11 @@ export function LivePreview({ className = "" }: { className?: string }) {
             <p className="text-sm leading-snug">
               <TypeOut key={cycle} text={AI_LINE} />
             </p>
-            <p className="mt-2 flex flex-wrap gap-2 font-mono text-xs">
-              <span className="rise-in rounded bg-raised px-2 py-1 text-cyan" style={{ animationDelay: "2.6s" }}>
+            <p className="mt-2 flex flex-wrap gap-x-3 font-mono text-xs text-cyan">
+              <span className="rise-in" style={{ animationDelay: "2.6s" }}>
                 126 BPM
               </span>
-              <span className="rise-in rounded bg-raised px-2 py-1 text-cyan" style={{ animationDelay: "2.8s" }}>
+              <span className="rise-in" style={{ animationDelay: "2.8s" }}>
                 8A → 9A
               </span>
             </p>

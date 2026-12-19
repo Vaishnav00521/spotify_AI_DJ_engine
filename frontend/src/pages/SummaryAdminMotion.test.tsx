@@ -354,10 +354,10 @@ describe("admin motion", () => {
     renderAt("/admin");
     const select = await screen.findByRole("combobox", { name: "Track" });
     await userEvent.selectOptions(select, "t_2001");
-    const first = screen.getByText(/124 BPM · 8A/);
+    const first = screen.getByText(/124 BPM · 8A/).closest("p") as HTMLElement;
     expect(first.className).toContain("fade-in");
     await userEvent.selectOptions(select, "t_2002");
-    const second = screen.getByText(/126 BPM · 3B/);
+    const second = screen.getByText(/126 BPM · 3B/).closest("p") as HTMLElement;
     expect(second.className).toContain("fade-in");
     expect(screen.queryByText(/124 BPM · 8A/)).toBeNull();
   });
@@ -366,8 +366,8 @@ describe("admin motion", () => {
     mockApi({ ...adminRoutes, "POST /admin/recommender/retrain": () => ({ json: { status: "started" } }) });
     renderAt("/admin");
     await userEvent.click(await screen.findByRole("button", { name: "Retrain now" }));
-    const note = await screen.findByRole("status");
-    expect(note).toHaveTextContent("Retraining started.");
+    const note = (await screen.findByText(/Retraining started/)).closest("p") as HTMLElement;
+    expect(note).toHaveAttribute("role", "status");
     expect(note.className).toContain("rise-in");
   });
 });

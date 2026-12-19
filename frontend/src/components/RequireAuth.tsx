@@ -5,6 +5,8 @@ import { PageTransition } from "../motion/PageTransition";
 import { Skeleton } from "../motion/Skeleton";
 import { useAuth } from "../state/auth";
 import { AppHeader } from "./AppHeader";
+import { PreviewHost } from "./tracks/PreviewHost";
+import { StartLoungeHost } from "./StartLoungeHost";
 
 export function safeDestination(from: unknown): string {
   if (typeof from !== "string") return "/";
@@ -44,6 +46,8 @@ export default function RequireAuth() {
     <>
       <AppHeader />
       <PageTransition />
+      <PreviewHost />
+      <StartLoungeHost />
     </>
   );
 }

@@ -1,8 +1,7 @@
-export function partOfDay(hour: number): string {
-  if (hour >= 5 && hour < 12) return "Good morning";
-  if (hour >= 12 && hour < 17) return "Good afternoon";
-  if (hour >= 17 && hour < 22) return "Good evening";
-  return "Late night listening";
+export function summarySentence(live: number, past: number): string {
+  const lounges =
+    live === 0 ? "You are not in a live lounge." : `You are in ${live} live ${live === 1 ? "lounge" : "lounges"}.`;
+  return past === 0 ? lounges : `${lounges} ${past} past ${past === 1 ? "session" : "sessions"} below.`;
 }
 
 export const REASON_LABEL = {

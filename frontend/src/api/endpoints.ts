@@ -1,5 +1,10 @@
 import { request, setAccessToken } from "./http";
 import type {
+  AcousticProfile,
+  CompatiblePage,
+  LikeState,
+  LoungeSettingsPatch,
+  TrackDetail,
   AuthResponse,
   CreateLoungeRequest,
   Dashboard,
@@ -121,3 +126,54 @@ export const addTimelineEntry = (trackId: string, entry: TimelineInput) =>
     method: "POST",
     json: entry,
   });
+
+export interface TrackQuery {
+  q?: string;
+  bpmMin?: number;
+  bpmMax?: number;
+  keys?: string[];
+  energyMin?: number;
+  energyMax?: number;
+  limit?: number;
+  cursor?: string | null;
+}
+
+export function trackQueryString(query: TrackQuery): string {
+  const params = new URLSearchParams();
+  if (query.q?.trim()) params.set("q", query.q.trim());
+  if (query.bpmMin !== undefined) params.set("bpmMin", String(query.bpmMin));
+  if (query.bpmMax !== undefined) params.set("bpmMax", String(query.bpmMax));
+  for (const key of query.keys ?? []) params.append("key", key);
+  if (query.energyMin !== undefined) params.set("energyMin", String(query.energyMin));
+  if (query.energyMax !== undefined) params.set("energyMax", String(query.energyMax));
+  params.set("limit", String(query.limit ?? 24));
+  if (query.cursor) params.set("cursor", query.cursor);
+  return params.toString();
+}
+
+export const searchTracks = (query: TrackQuery, signal?: AbortSignal) =>
+  request<TrackPage>(`/tracks?${trackQueryString(query)}`, signal ? { signal } : {});
+
+export const fetchTrack = (trackId: string, signal?: AbortSignal) =>
+  request<TrackDetail>(`/tracks/${encodeURIComponent(trackId)}`, signal ? { signal } : {});
+
+export const fetchTrackProfile = (trackId: string, signal?: AbortSignal) =>
+  request<AcousticProfile>(`/tracks/${encodeURIComponent(trackId)}/acoustic-profile`, signal ? { signal } : {});
+
+export const fetchCompatible = (trackId: string, limit = 12, signal?: AbortSignal) =>
+  request<CompatiblePage>(`/tracks/${encodeURIComponent(trackId)}/compatible?limit=${limit}`, signal ? { signal } : {});
+
+export const likeTrack = (trackId: string) =>
+  request<LikeState>(`/tracks/${encodeURIComponent(trackId)}/like`, { method: "PUT" });
+
+export const unlikeTrack = (trackId: string) =>
+  request<LikeState>(`/tracks/${encodeURIComponent(trackId)}/like`, { method: "DELETE" });
+
+export const fetchLikes = (signal?: AbortSignal) =>
+  request<{ items: Track[] }>("/users/me/likes", signal ? { signal } : {});
+
+export const updateProfile = (displayName: string) =>
+  request<User>("/users/me", { method: "PATCH", json: { displayName } });
+
+export const updateLoungeSettings = (loungeId: string, body: LoungeSettingsPatch) =>
+  request<Lounge>(`/lounges/${encodeURIComponent(loungeId)}/settings`, { method: "PATCH", json: body });

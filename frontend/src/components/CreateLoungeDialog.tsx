@@ -11,6 +11,7 @@ const CLOSE_MS = 170;
 
 interface Props {
   open: boolean;
+  seedTrackId?: string;
   onClose: () => void;
   onCreated: (loungeId: string) => void;
 }
@@ -29,7 +30,7 @@ function whole(text: string): number {
   return /^\d+$/.test(text.trim()) ? Number(text) : Number.NaN;
 }
 
-export default function CreateLoungeDialog({ open, onClose, onCreated }: Props) {
+export default function CreateLoungeDialog({ open, seedTrackId: preferred, onClose, onCreated }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [tracks, setTracks] = useState<TrackState>({ kind: "loading" });
   const [seedTrackId, setSeedTrackId] = useState("");
@@ -73,13 +74,13 @@ export default function CreateLoungeDialog({ open, onClose, onCreated }: Props) 
     listTracks(100, controller.signal)
       .then((page) => {
         setTracks({ kind: "ready", tracks: page.items });
-        setSeedTrackId((current) => current || page.items[0]?.trackId || "");
+        setSeedTrackId((current) => preferred ?? (current || page.items[0]?.trackId || ""));
       })
       .catch(() => {
         if (!controller.signal.aborted) setTracks({ kind: "error" });
       });
     return () => controller.abort();
-  }, [open, attempt]);
+  }, [open, attempt, preferred]);
 
   function validate(): Errors {
     const next: Errors = {};

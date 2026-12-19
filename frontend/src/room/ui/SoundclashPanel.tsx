@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { listTracks } from "../../api/endpoints";
 import type { Track } from "../../api/types";
 import { buttonPrimary, buttonSecondary } from "../../components/Field";
+import { TrackLink } from "../../components/NewTabLink";
 import { useChanged } from "../../motion/hooks";
 import { useMotionLevel } from "../../motion/level";
 import { Confetti } from "./Confetti";
@@ -163,7 +164,9 @@ export function SoundclashPanel({ canManage, isHost }: { canManage: boolean; isH
                 <li key={id} className="space-y-1 rounded-(--radius-control) bg-raised p-3">
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="min-w-0 grow">
-                      <p className="truncate font-medium">{title(id)}</p>
+                      <p className="truncate font-medium">
+                        {tracks[id] ? <TrackLink trackId={id} title={title(id)} className="no-underline" /> : title(id)}
+                      </p>
                       <p className="truncate text-xs text-muted">
                         {tracks[id]?.artist}
                         {who && ` · suggested by ${who}`}
@@ -236,7 +239,8 @@ export function SoundclashPanel({ canManage, isHost }: { canManage: boolean; isH
               <ul className="mt-1 space-y-1 text-sm">
                 {clash.challengers.map((c) => (
                   <li key={c.trackId}>
-                    {title(c.trackId)} <span className="text-muted">· {c.displayName}</span>
+                    {tracks[c.trackId] ? <TrackLink trackId={c.trackId} title={title(c.trackId)} /> : title(c.trackId)}{" "}
+                    <span className="text-muted">· {c.displayName}</span>
                   </li>
                 ))}
               </ul>
