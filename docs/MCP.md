@@ -2,7 +2,7 @@
 
 The Model Context Protocol (MCP) lets an AI coding assistant use external tools, such as a database or a browser.
 
-**In this project MCP is a development aid only.** The app does not use MCP at runtime: the AI DJ calls the Claude API directly, with no tools ([INTEGRATIONS.md](INTEGRATIONS.md#1-anthropic-claude-api)). Neither the PRD nor the build prompt requires MCP, and you can build and run everything without it.
+**In this project MCP is a development aid only.** The app does not use MCP at runtime: the AI DJ calls the language model API directly, with no tools ([INTEGRATIONS.md](INTEGRATIONS.md#1-language-model-google-gemini-by-default)). Neither the PRD nor the build prompt requires MCP, and you can build and run everything without it.
 
 **Status:** proposed setup. `.mcp.json` is not created yet; add it in Phase 0 if you want these tools.
 

@@ -661,6 +661,25 @@ Where [IMPLEMENTATION.md](IMPLEMENTATION.md#3-decision-register) and this file d
 
 **Consequences:** the RBAC matrix has 128 cells (was 124) and 11 signed-out routes (was 10). Evidence for the earlier runs is kept as it was.
 
+### D-73 Remove Claude; the language model is Gemini (or any OpenAI-compatible provider)
+**Date:** 2026-12-19 · **Status:** Accepted · **Type:** Deviation from the PRD and the locked stack, at the owner's request
+
+**Context:** The PRD, the build prompt and AGENTS.md name the Anthropic Claude API for the AI DJ's lines and Q&A. The account has had no credit since the start (D-44), so the live Claude call was never verified and AI latency was only ever measured on the template path (D-62). A free Gemini key was available and a dev-only adapter already existed (D-70). The owner asked to remove Claude completely and move everything to Gemini.
+
+**Decision:** The app has one real provider path, `OpenAICompatClient` in `ai_dj/llm.py`, speaking the OpenAI-compatible chat protocol that Gemini, Groq and OpenRouter all offer. Gemini (`gemini-3.5-flash-lite`) is the default. Removed: `ClaudeClient`, the `anthropic` dependency, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` and `ANTHROPIC_QA_MODEL` (the Q&A model setting was never read), the Claude request-option code, the billing failure, and `scripts/free_llm.py`. Added: `LLM_API_KEY`, `LLM_PROVIDER`, `LLM_MODEL`, `LLM_BASE_URL` (and the existing `LLM_TIMEOUT_SECONDS`), `httpx` as a runtime dependency, `scripts/llm_models.py` to list a key's models, and a settings check that refuses an unknown provider without an address and a model. The reply's `generator` field is now `llm` or `template` (it was `claude` or `template`).
+
+**What stayed:** the app works fully without a key, using templates; every cited source ID must have been supplied; the 2.5 s timeout, no retries, no sampling parameters, no tools and no forced `tool_choice`; the schema, grounding and word-limit checks run on every reply, so they do not depend on which model answers; the BPM and Camelot rules never involve the model.
+
+**What changed in behaviour:** a 429 no longer makes the call wait (the dev adapter slept up to 60 s): the client records `retry-after` (30 s if absent, at most 300 s), fails fast to the template until it lapses, then tries again. A 400 to `response_format` is repeated once without the optional fields.
+
+**Deviations and risks:** (1) The PRD is not edited; this record is the deviation, and a grader reading the PRD will find the Claude API named where the product now uses Gemini. (2) A free tier is rate limited and may use the prompts it receives to improve the provider's products; the app sends only fictional track facts, retrieved notes, the mood label and the listener's question text, and SECURITY.md says so. (3) Existing event rows that say `generator: "claude"` stay as they are; the interface only looks for `template`. (4) Claude's structured-output path, which had never run, is gone, so a deployment that wants Claude must write a client for it.
+
+**Tests:** backend 976 (was 996: the 49 Claude-specific and dev-adapter tests were replaced by 29 for the new client, covering the request shape, the forbidden parameters, each failure kind, the 429 back-off without waiting, the retry-after cap and default, provider choice and the custom-provider check); frontend unchanged at 783.
+
+**Live check:** `docs/evidence/live_llm_gemini.txt`: 30 direct calls, 28 by the model and 2 refused by the app's own checks, all grounded and within the word limit, median 589 ms; six real lounges, median 612 ms, P95 900 ms, 6 of 6 by the model; a grounded Q&A answer over the socket and a correct no-data answer. Closes the open items "live call unverified" and "AI latency on the template path only" for the provider now in use. Still open: a reading of the lines by someone other than the author, and behaviour under a busy room on a free tier.
+
+**Closes and supersedes:** D-44 (billing back-off, no longer reachable) and the open part of D-62; D-70's dev-only adapter became the product path.
+
 ### D-72 Delete tracks, and a motion journey from creating a lounge to going live
 **Date:** 2026-12-19 · **Status:** Accepted · **Type:** Feature, with a deviation from D-71
 

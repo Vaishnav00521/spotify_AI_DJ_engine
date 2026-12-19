@@ -2,11 +2,11 @@
 
 Everything outside our own code: one hosted service, a few libraries with behaviour worth knowing, and the infrastructure they run on. Developer tooling through MCP is in [MCP.md](MCP.md).
 
-**Status:** specification. SDK details were checked against Anthropic's current reference and the package registries in December 2026.
+**Status:** specification, with the language model moved from Claude to Gemini in D-73 (December 2026).
 
 | Integration | Used for | Needed to run? |
 |---|---|---|
-| Anthropic Claude API | Transition banter, Q&A | No. A template fallback covers its absence |
+| Language model (Gemini by default) | Transition banter, Q&A | No. A template fallback covers its absence |
 | VADER | Sentiment base score | Yes, local |
 | scikit-learn | TF-IDF retrieval, recommender | Yes, local |
 | librosa, soundfile | Checking seed audio | No, developer script |
@@ -17,71 +17,31 @@ There is **no integration with Spotify** or any other music service (PRD §4.2).
 
 ---
 
-## 1. Anthropic Claude API
+## 1. Language model (Google Gemini by default)
 
-### 1.1 Models
+The AI DJ's transition lines and Q&A answers come from one hosted model, reached through an OpenAI-compatible chat endpoint. Gemini is the default; Groq and OpenRouter are presets; any other compatible service works with `LLM_BASE_URL` and `LLM_MODEL`. The app never calls Anthropic: the Claude client was removed in D-73.
 
-| Use | Setting | Default | Why |
-|---|---|---|---|
-| Transition banter | `ANTHROPIC_MODEL` | `claude-haiku-5-5` | Fast and cheap; the line is short and the facts are supplied |
-| Q&A | `ANTHROPIC_QA_MODEL` | `claude-haiku-5-5` | `claude-sonnet-5-5` is an optional upgrade |
+### 1.1 Settings
 
-Both transitions and answers are short, so cost is small. At Haiku 5.5's listed price ($0.10 per million input tokens, $0.50 per million output), a transition of about 600 input and 100 output tokens costs roughly $0.0001. Check current prices before relying on this.
+| Setting | Default | Meaning |
+|---|---|---|
+| `LLM_API_KEY` | empty | Without it the app runs on templates |
+| `LLM_PROVIDER` | `gemini` | `gemini`, `groq`, `openrouter`, or any other name together with `LLM_BASE_URL` and `LLM_MODEL` |
+| `LLM_MODEL` | provider default (`gemini-3.5-flash-lite`) | One model for transitions and Q&A |
+| `LLM_BASE_URL` | provider default | Address of the chat-completions API |
+| `LLM_TIMEOUT_SECONDS` | `2.5` | Per call, for transitions |
+
+Both uses are short, so a free tier is enough for a demonstration. Free tiers allow only a few requests a minute and **may use what is sent to improve the provider's products** (check the provider's current terms). The app sends only fictional track facts, the track notes it retrieved, the room's mood label, and a listener's question text; it never sends emails, passwords or chat history. Use a paid key, or leave the key empty, if listeners' questions should not leave the system.
 
 ### 1.2 Credentials
 
-For local development, either:
-
-1. `ant auth login`, a browser sign-in that the SDK picks up automatically. This works for a backend run directly on your machine, not inside a container.
-2. `ANTHROPIC_API_KEY` in `.env`. Needed for Docker Compose.
-
-With neither, the app runs normally and all generated text comes from the template.
+Create a key in the provider's console, put it in `.env` as `LLM_API_KEY` (git-ignored, never in chat), then `docker compose up -d backend` so the container sees it. To list the models a key can use: `docker compose exec -T backend python -m scripts.llm_models`. With no key the app runs normally and all generated text comes from the template.
 
 ### 1.3 Request shape
 
-Use structured outputs, **not** a forced tool call (D-01):
+One `POST {base_url}/chat/completions` with a system message (the instructions plus the JSON Schema of the reply), a user message, `max_tokens` (at least 1024, because some models count hidden reasoning against it) and `response_format: {"type": "json_object"}`. If the provider answers 400 to that, the call is repeated once without the optional fields. Nothing else is sent: no `temperature`, `top_p`, `top_k`, `tools` or `tool_choice`. There are no automatic retries, so the 2.5 s limit is a real limit.
 
-```python
-from anthropic import AsyncAnthropic
-
-client = AsyncAnthropic(timeout=2.5, max_retries=0)
-
-TRANSITION_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "transitionScript": {"type": "string"},
-        "sourceEvents": {"type": "array", "items": {"type": "string"}},
-    },
-    "required": ["transitionScript", "sourceEvents"],
-    "additionalProperties": False,
-}
-
-response = await client.messages.create(
-    model=settings.anthropic_model,
-    max_tokens=400,
-    thinking={"type": "disabled"},
-    system=TRANSITION_SYSTEM_PROMPT,
-    messages=[{"role": "user", "content": build_transition_input(...)}],
-    output_config={
-        "effort": "low",
-        "format": {"type": "json_schema", "schema": TRANSITION_SCHEMA},
-    },
-)
-```
-
-Model behaviour this depends on:
-
-| Fact | Consequence |
-|---|---|
-| Sonnet 5.5 returns 400 for `tool_choice` of type `tool` or `any` | Forced tools would break if the model setting changed |
-| Haiku 5.5 thinks by default, and thinking counts towards `max_tokens` | Thinking is disabled for transitions, which is allowed up to effort `high` |
-| Sonnet 5.5 returns 400 for `thinking: {"type": "disabled"}` | The `thinking` field must depend on the model: for Sonnet 5.5 omit it and use effort `low`, with `max_tokens` 1024 |
-| `temperature`, `top_p`, `top_k` are rejected | Never send them. Steer through the prompt |
-| The SDK retries twice by default, and timeouts are retried | `max_retries=0`, or a 2.5 s limit could exceed 7.5 s |
-| A refusal is HTTP 200 with `stop_reason: "refusal"` | Check `stop_reason` before reading `content` |
-| `content` can start with a thinking block | Select the block where `type == "text"`, never `content[0]` |
-
-Keep the per-model differences in one function in `llm.py`, `request_options(model)`.
+The reply is read defensively: `finish_reason` of `length` is "truncated", `content_filter` is a refusal, a code fence around the JSON is stripped, and anything that is not a JSON object is "invalid". The result is then validated against the same schema and the grounding rules below.
 
 ### 1.4 Prompt: transition
 
@@ -97,31 +57,23 @@ Q&A uses `max_tokens` 1024 and a 6 s timeout. It is not subject to the 3 s trans
 
 | Situation | Detected by | Result |
 |---|---|---|
-| No credential | Checked at start-up; `AuthenticationError` | Template; one warning logged |
-| Timeout | `APITimeoutError` | Template |
-| Rate limit | `RateLimitError` | Template, and skip calls for `retry-after` seconds |
-| Empty account | HTTP 400 "credit balance is too low" | Template, and skip calls for five minutes; logged as `billing` (D-44) |
-| Server or network error | `APIStatusError`, `APIConnectionError` | Template |
-| Refusal | `stop_reason == "refusal"` | Template |
-| Cut off | `stop_reason == "max_tokens"` | Template |
+| No key | Checked at start-up | Template; one warning logged |
+| Timeout | Client timeout | Template |
+| Rate limit (HTTP 429) | Status code | Template, and no calls for `retry-after` seconds (30 if absent, at most 300); the call never waits |
+| Bad key (401, 403) | Status code | Template |
+| Server or network error | Status code, connection error | Template |
+| Refusal | `finish_reason == "content_filter"` | Template |
+| Cut off | `finish_reason == "length"` | Template |
 | Invalid JSON or over 40 words | Pydantic | Template |
 | Unknown source ID | Set comparison | ID removed, warning logged |
 
-Every response records `generator` (`claude` or `template`) and `latencyMs`. Reported latency must state the template share; otherwise fallbacks could make the figure look better than it is.
+Every response records `generator` (`llm` or `template`) and `latencyMs`. Reported latency must state the template share; otherwise fallbacks could make the figure look better than it is.
 
 **Template example:** `"{next.title} by {next.artist} next: {bpm_phrase}, {key_phrase}. {metadata_sentence}"`
 
 ### 1.7 Testing
 
-`llm.py` defines an `LLMClient` protocol; tests inject `FakeLLM`. No ordinary test calls the API. One smoke test, `pytest -m live_llm`, is opt-in and skipped without a credential.
-
-### 1.8 Checking the prompts without Claude credit (development only, D-70)
-
-`scripts/free_llm.py` is an adapter for any OpenAI-compatible chat endpoint (Gemini, Groq and OpenRouter presets). `scripts/live_llm_check.py` uses it when `FREE_LLM_API_KEY` is set in `.env`, and uses Claude otherwise. The app never imports it: `app/` stays Claude-only, and `transition_latency` (which measures the running app) still needs Claude.
-
-What a free-model run shows: whether the transition prompt and the grounding rules hold on a real model (cited IDs were all supplied, word limits, no invented facts). What it does not show: that the Claude request shape (`output_config.format`, `stop_reason`, no forced `tool_choice`) works, how fast Claude answers, or how Claude words a line. Every output file from such a run says which provider made it, and the docs keep saying the Claude call is unverified.
-
-Setup: create a key in the provider's console, put it in `.env` as `FREE_LLM_API_KEY` (git-ignored, never in chat), run `docker compose up -d backend` so the container sees it, then `docker compose exec -T backend python -m scripts.free_llm models` to list the models the key can use, set `FREE_LLM_MODEL` if the preset name has changed, and run `docker compose exec -T backend python -m scripts.live_llm_check 30`. Free tiers allow few requests a minute, so calls are spaced 6.5 s apart by default (`FREE_LLM_MIN_INTERVAL_SECONDS`) and a 429 is waited out once. Only fictional track facts and notes are sent.
+`llm.py` defines an `LLMClient` protocol; tests inject `FakeLLM`, and the HTTP client is tested against a mock transport. No ordinary test calls a real service. The live checks are opt-in scripts: `python -m scripts.live_llm_check 30` (prompt, grounding, word limits, latency per line), `python -m scripts.transition_latency 6` (real lounges, outro to announcement) and `python -m scripts.live_social_check` (a grounded Q&A answer over the socket). Free tiers allow few requests a minute, so the first script spaces its calls 6.5 s apart (`LLM_CHECK_INTERVAL_SECONDS`).
 
 ---
 

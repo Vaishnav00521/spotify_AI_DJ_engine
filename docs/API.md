@@ -287,7 +287,7 @@ Returns a decision. It does **not** change the queue or playback (D-23).
   "transitionScript": "Keeping the energy up: one step round the wheel and barely a nudge in tempo.",
   "sourceEvents": ["evt_5561"],
   "generatedAt": "2026-09-18T10:24:47Z",
-  "generator": "claude",
+  "generator": "llm",
   "latencyMs": 840,
   "noValidSegue": false,
   "searchScope": "candidates",
@@ -317,7 +317,7 @@ Returns a decision. It does **not** change the queue or playback (D-23).
   "answer": "The vocal chop comes from a 1981 soul record.",
   "sourceEvents": ["evt_5541"],
   "confidence": "grounded",
-  "generator": "claude"
+  "generator": "llm"
 }
 ```
 
@@ -433,7 +433,7 @@ Reconnecting with the same `sessionId` within 30 s resumes silently, with no sec
 | `lounge.soundclash.tie` ➕ | `{ "battleId": "b_7", "tiedTrackIds": ["t_2003", "t_2005"], "decideBy": 1690000155000 }` |
 | `lounge.soundclash.resolved` | `{ "battleId", "winnerTrackId": "t_2003", "entryId", "tallies", "totalVotes", "tieBrokenBy": null \| "host" \| "ai" }` (D-54) |
 | `lounge.segue.pending` ➕ | `{ "selectedTrackId", "selectionSource", "matchReason": { … }, "transitionScript", "generator", "approved", "needsApproval", "autoApprovesAt" }` |
-| `lounge.ai.dj_announcement` | `{ "text", "relatedTrackId", "sourceEvents": ["evt_5561"], "generator": "claude" \| "template", "matchReason": { … }, "selectionSource": "ai", "ts" }`. `selectionSource` is `ai`, `host_pin`, `host_override` or `battle`. In `quiet` mode it goes to the snapshot feed only, not the socket |
+| `lounge.ai.dj_announcement` | `{ "text", "relatedTrackId", "sourceEvents": ["evt_5561"], "generator": "llm" \| "template", "matchReason": { … }, "selectionSource": "ai", "ts" }`. `selectionSource` is `ai`, `host_pin`, `host_override` or `battle`. In `quiet` mode it goes to the snapshot feed only, not the socket |
 | `lounge.ai.answer` ➕ | `{ "questionId", "askedBy", "askedByName", "question", "answer", "sourceEvents", "confidence", "generator", "latencyMs", "ts" }`. Answers are also kept in the snapshot's `chat` as `type: "ai_answer"` |
 | `lounge.host.status` ➕ | `{ "state": "host_disconnected", "graceEndsAt": 1690000030000 }` or `{ "state": "promoted", "newHostId" }` |
 | `lounge.settings.update` ➕ | Changed settings, including `locked` |
@@ -454,8 +454,8 @@ Reconnecting with the same `sessionId` within 30 s resumes silently, with no sec
   "status": "live",
   "serverTime": 1690000047200,
   "nowPlaying": { "trackId": "t_2001", "startedAt": 1690000000000, "durationSeconds": 214, "currentTs": 47.2, "phase": "playing", "stateVersion": 118 },
-  "segue": { "selectedTrackId": "t_2003", "selectionSource": "ai", "matchReason": { "bpmDeltaPct": 3.2, "camelotRelation": "adjacent", "energyFit": 0.81, "bpmRelation": "same tempo", "score": 0.82 }, "transitionScript": "…", "generator": "claude", "approved": true, "needsApproval": false, "autoApprovesAt": null },
-  "aiFeed": [ { "text": "…", "relatedTrackId": "t_2003", "sourceEvents": ["evt_5561"], "generator": "claude", "matchReason": null, "selectionSource": "ai", "ts": 1690000000000 } ],
+  "segue": { "selectedTrackId": "t_2003", "selectionSource": "ai", "matchReason": { "bpmDeltaPct": 3.2, "camelotRelation": "adjacent", "energyFit": 0.81, "bpmRelation": "same tempo", "score": 0.82 }, "transitionScript": "…", "generator": "llm", "approved": true, "needsApproval": false, "autoApprovesAt": null },
+  "aiFeed": [ { "text": "…", "relatedTrackId": "t_2003", "sourceEvents": ["evt_5561"], "generator": "llm", "matchReason": null, "selectionSource": "ai", "ts": 1690000000000 } ],
   "queue": [ { "entryId": "qe_91", "trackId": "t_2003", "position": 1000, "voteCount": 3, "pinned": false, "compatible": true } ],
   "soundclash": { "status": "open", "battleId": "b_7", "candidateTrackIds": ["t_2003", "t_2005"], "closesAt": 1690000145000, "tallies": { "t_2003": 5, "t_2005": 3 }, "myVote": "t_2003", "challengers": [] },
   "sentiment": { "rollingScore": 0.72, "windowSeconds": 60, "sampleSize": 18, "trend": 0.2 },

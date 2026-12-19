@@ -10,7 +10,7 @@ What was run, what it showed, and what was **not** shown. Raw output for every l
 
 | Area | Result | Target | Verdict |
 |---|---|---|---|
-| Backend tests | 996 passed (936, plus 25 for the free-provider adapter D-70, plus 23 for the new routes D-71, plus 12 for deleting tracks D-72) | all pass | Pass |
+| Backend tests | 976 passed (996 before D-73, when 49 Claude-specific and dev-adapter tests were replaced by 29 for the Gemini client; the 996 was 984 plus 12 for deleting tracks D-72) | all pass | Pass |
 | Frontend tests | 783 passed (38 files) | all pass | Pass |
 | Type check and lint | `tsc --noEmit` clean; `ruff check` and `ruff format --check` clean (144 files) | clean | Pass |
 | Coverage, `ai_dj` + `gateway` | 95% (lowest module `gateway/handlers.py` 86%), re-measured after D-66 | ≥ 80% | Pass |
@@ -30,9 +30,9 @@ What was run, what it showed, and what was **not** shown. Raw output for every l
 | **Sentiment accuracy (KPI-4)** | **76.7% (69 of 90) on the test split** | ≥ 85% | **Missed** |
 | **Recommender Precision@5 (KPI-6)** | **0.543** (95% interval 0.480–0.611) | ≥ 0.6 | **Missed** |
 | Q&A retrieval | held-back set (`test2`, 50 questions, read once): **45 of 50 = 90.0%**, 21 of 21 off-topic questions refused; old scoring 36 of 50 = 72.0% | none set in the PRD | Reported; known limits in 4.3 |
-| AI transition latency (KPI-2) | template path only, P95 1.7 ms | < 3 s | **Not evidenced for Claude** |
-| Live Claude call | Refused: the account has no credit | one verified call | **Not verified** |
-| Grounding review of ≥ 30 live outputs | Not done (needs live Claude) | 0 invented facts | **Not done** |
+| AI transition latency (KPI-2) | live Gemini, 6 lounges: median 612 ms, P95 900 ms, 6/6 by the model (template path earlier: P95 1.7 ms) | < 3 s | **Pass** (small sample, free tier) |
+| Live model call | Gemini through the app's own client: 28 of 30 lines live, 6 of 6 in real lounges, a grounded Q&A answer over the socket (Claude was removed, D-73) | one verified call | **Pass** |
+| Grounding review of ≥ 30 live outputs | 26 lines read on Gemini by the assistant (D-70); the app's check found all 30 of the latest run grounded | 0 invented facts | **Partly done** (not independent) |
 | Pages viewed in a browser | Seven screens in headless Chrome at 1280 px and 375 px, then two real Chrome windows (host and listener) through the lobby, audio, vote, Q&A, Soundclash, mood, admin and a backend restart. One bug found and fixed (D-67). Audio between the two windows stayed within 11 ms. Not a person's walkthrough: nobody watched or listened (`visual_check.md`) | by eye and by script | Partly done |
 | Walkthrough recording | Not done | EV-1..EV-3 | **Not done** |
 
@@ -48,7 +48,7 @@ What was run, what it showed, and what was **not** shown. Raw output for every l
 | `ruff check .` and `ruff format --check .` | `phase4_tests.txt` | clean |
 | `pytest --cov=app.ai_dj --cov=app.gateway` | `coverage.txt` | 95% of 2,802 statements; `qa.py` 97% |
 
-The backend suite has unit tests (pure rules: matcher, queue state machine, sentiment, retrieval, scoring) and integration tests against a real PostgreSQL database and the gateway through a harness. No ordinary test calls the Claude API; they use `FakeLLM`.
+The backend suite has unit tests (pure rules: matcher, queue state machine, sentiment, retrieval, scoring) and integration tests against a real PostgreSQL database and the gateway through a harness. No ordinary test calls a language-model service; they use `FakeLLM`, and the HTTP client is tested against a mock transport.
 
 **Coverage scope.** The 95% covers the AI and gateway packages, where the rules live. It was not measured over the REST routes or the frontend, so do not read it as whole-project coverage.
 
@@ -71,7 +71,7 @@ These drive the running server with real WebSocket clients.
 | `rbac_matrix` | 132 of 132 | Every restricted action as listener, co-DJ, host and admin |
 | `load_test` | 10 of 10 | See PERFORMANCE.md |
 | `demo_chat_burst` | gauge 0.93 before; below 0.5 within 8.4 s and below 0.4 within 14.4 s of the first complaint | AC-2.3 (the room mood moves within the PRD's window) |
-| `live_llm_check` | `fallback=billing`, 6 calls, 0 Claude, 6 template | The fallback works; the live call is unverified |
+| `live_llm_check` | Earlier run: `fallback=billing`, 6 calls, 0 live, 6 template. Now (Gemini): 30 calls, 28 live, 2 refused by the app's own checks | Both the fallback and the live call work |
 
 Bugs these found that unit tests had not: stray one-letter tokens diluting Q&A questions; a payload shape mismatch between the API document and the code (documents were corrected, D-54); rate-limit refusals when a script looped the whole catalogue; a form that wiped its own "Saved." message on re-render.
 
@@ -105,7 +105,7 @@ Read these with care:
 
 | Item | Reason | To close it |
 |---|---|---|
-| Live Claude call verified (D-44) | Account has no credit: HTTP 400 billing | Top up, run `live_llm_check`, then `transition_latency 30` (task 4.5). A free provider can stand in for the grounding and word-limit part of `live_llm_check` only (D-70); it does not close this row |
+| Live Claude call verified (D-44) | Closed by removal: Claude is no longer part of the app (D-73); the live call is verified on Gemini instead | A deployment that needs Claude would have to add a client for it |
 | Grounding review of ≥ 30 live outputs | Done on a free model (Gemini), not Claude, by the assistant, not independently: 26 live lines, 20 clean, 6 minor, 0 false claims (`grounding_review_free.md`, D-70) | Repeat on Claude output, by someone other than the author |
 | Visual check of every state in a browser | Done in headless Chrome for the main screens, the Soundclash battle, the Mellow mood and the admin form (`visual_check.md`). Not seen: other browsers, keyboard-only use, screen readers, real phones, listening by ear | Walk the five-minute demo in README |
 | Audio in step across two browsers | Measured by reading both playheads (see above), never listened to by ear | Open two browsers on one lounge and listen |

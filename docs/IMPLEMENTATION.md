@@ -2,7 +2,7 @@
 
 The working plan for building AI DJ Studio: what gets built in which order, what each phase must prove, and the decisions already taken. Requirement IDs (`FR-`, `AC-`, `KPI-`) are defined in [PRD.md](PRD.md).
 
-**Status:** Phase 4 complete (checkpoint reported 2026-12-17), with two measured targets missed (sentiment accuracy, D-53; Precision@5, D-58) and three gaps recorded: live Claude unverified and AI latency measured on the template path only (no API credit, D-44, D-62), no browser walkthrough, and the recording (owner). The build plan is finished; what remains is listed in `docs/RETROSPECTIVE.md` and `docs/TEST_REPORT.md` section 5.
+**Status:** Phase 4 complete (checkpoint reported 2026-12-17), with two measured targets missed (sentiment accuracy, D-53; Precision@5, D-58) and two gaps recorded: no person's browser walkthrough, and the recording (owner). Claude was removed and the language model moved to Gemini (D-73), which closed the earlier gaps of an unverified live call and template-only AI latency. The build plan is finished; what remains is listed in `docs/RETROSPECTIVE.md` and `docs/TEST_REPORT.md` section 5.
 
 **Contents:** [1 Approach](#1-approach) · [2 Open questions](#2-questions-for-the-project-owner) · [3 Decision register](#3-decision-register) · [4 Phases](#4-phases) · [5 Dependencies](#5-build-order-and-dependencies) · [6 Traceability](#6-requirement-traceability) · [7 Risks](#7-risks) · [8 Scope cuts](#8-scope-cut-order) · [9 Definition of Done](#9-definition-of-done)
 
@@ -31,7 +31,7 @@ Work can start without answers: the default applies until you say otherwise.
 | Q4 | Which Git host and repository name should be used for the remote? | Local Git only until you provide one |
 | Q5 | Will you review the sentiment labels yourself? The PRD requires a *manually* labelled set. | Yes. Labels stay marked "draft" until you do |
 
-**Only you can do these:** create an Anthropic API credential and put it in `.env`; start Docker Desktop; review `sentiment_labeled.csv`; record the walkthrough.
+**Only you can do these:** create a Gemini (or other provider) key and put it in `.env` as `LLM_API_KEY`; start Docker Desktop; review `sentiment_labeled.csv`; record the walkthrough.
 
 ---
 
@@ -216,7 +216,7 @@ With `t_2001` (energy 0.78), sentiment 0.72 and `t_2003` (energy 0.72), the engi
 | 4.10 | Clean-clone test: follow only the README on a fresh checkout | System runs and the demo works |
 | 4.11 | Record the walkthrough (owner) | EV-1 to EV-4 |
 
-**Delivered (2026-12-17).** Backend 996 tests and frontend 783 pass (783 includes the lounge journey and transitions, D-72, 45 new; 996 includes 11 for deleting a track; 738 and 984 before them; the 738 includes the motion upgrade phases M1 to M7, D-69, and the functionality work, D-71, which added 99; it was 639 before that; it was 275 before them, 263 before the admin track and audio upload forms, D-68, and the backend was 901 before those forms; 896 before the Q&A re-scoring, D-66). Evidence in `docs/evidence/`.
+**Delivered (2026-12-17).** Backend 976 tests and frontend 783 pass (976 after the language model moved to Gemini, D-73, which replaced 49 tests with 29; 783 includes the lounge journey and transitions, D-72, 45 new; 996 includes 11 for deleting a track; 738 and 984 before them; the 738 includes the motion upgrade phases M1 to M7, D-69, and the functionality work, D-71, which added 99; it was 639 before that; it was 275 before them, 263 before the admin track and audio upload forms, D-68, and the backend was 901 before those forms; 896 before the Q&A re-scoring, D-66). Evidence in `docs/evidence/`.
 
 | Task | What exists |
 |---|---|
@@ -224,7 +224,7 @@ With `t_2001` (energy 0.78), sentiment 0.72 and `t_2003` (energy 0.72), the engi
 | 4.2 | `scripts/rbac_matrix.py`: 132/132 cells (128 before the delete-a-track row), signed-out 401s (`rbac_matrix.txt`) |
 | 4.3 | `scripts/load_test.py`: 10/10 checks; 50 clients drift P95 2.7 ms, fan-out P95 4.0 ms (`load_test.txt`; one machine, best case, D-61) |
 | 4.4 | `scripts/api_latency.py`: worst P95 12.9 ms over 11 endpoints; AI endpoint 20 samples only (`api_latency.txt`) |
-| 4.5 | **Not done as written** (needs credit). `scripts/transition_latency.py` measured the template path: 8 lounges, P95 1.7 ms, 0 by Claude (`transition_latency.txt`, D-62) |
+| 4.5 | Done on Gemini after Claude was removed (D-73): 6 lounges, median 612 ms, P95 900 ms, 6 of 6 by the model; 30 direct calls, 28 live (`live_llm_gemini.txt`). The earlier template-path run (8 lounges, P95 1.7 ms, `transition_latency.txt`, D-62) is kept as history |
 | 4.6 | `security_review.md`: 13/13 items, 0 secrets in 39-commit history, `npm audit` 0, `pip-audit` none; self-review |
 | 4.7 | `docs/postman/`: Newman 46 requests, 55 assertions, 0 failed (`postman_run.txt`) |
 | 4.8 | `PERFORMANCE.md`, `TEST_REPORT.md`, `RETROSPECTIVE.md`; TESTING, README, AGENTS, SETUP, DECISIONS (D-61 to D-64) brought in line |
@@ -232,7 +232,7 @@ With `t_2001` (energy 0.78), sentiment 0.72 and `t_2003` (energy 0.72), the engi
 | 4.10 | Clean clone at `9e6a6c4` ran end to end; one port-conflict doc gap fixed (`clean_clone.txt`, D-64) |
 | 4.11 | **Owner's task, not done** |
 
-**Not verified:** a live Claude response and live-Claude latency, the grounding review of live outputs, a person's walkthrough of the pages (driven by two real headless Chrome windows and screenshot, `visual_check.md`; that pass found and fixed D-67; nobody listened to the audio, which was measured in step to within 11 ms), and macOS/Linux setup. The admin page has no track-creation or audio-upload form (the REST endpoints exist).
+**Not verified at the time of this checkpoint (since addressed on Gemini, D-73, except an independent reading of the lines):** a live Claude response and live-Claude latency, the grounding review of live outputs, a person's walkthrough of the pages (driven by two real headless Chrome windows and screenshot, `visual_check.md`; that pass found and fixed D-67; nobody listened to the audio, which was measured in step to within 11 ms), and macOS/Linux setup. The admin page has no track-creation or audio-upload form (the REST endpoints exist).
 
 **Exit:** the Definition of Done is ticked, or each gap is explained.
 
