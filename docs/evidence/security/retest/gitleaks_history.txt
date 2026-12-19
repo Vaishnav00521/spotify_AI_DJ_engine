@@ -1,0 +1,29 @@
+Finding:     ...wait userEvent.type(password, "REDACTED");
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     3.625000
+File:        frontend/src/pages/AuthMotion.test.tsx
+Line:        170
+Commit:      b6c36d22ed77375edddb78609b04142a232c748d
+Author:      Vaishnav00521
+Email:       <redacted>
+Date:        2026-12-17T16:56:31Z
+Fingerprint: b6c36d22ed77375edddb78609b04142a232c748d:frontend/src/pages/AuthMotion.test.tsx:generic-api-key:170
+Link:        https://github.com/Vaishnav00521/spotify_AI_DJ_engine/blob/b6c36d22ed77375edddb78609b04142a232c748d/frontend/src/pages/AuthMotion.test.tsx#L170
+
+Finding:     render(<StrengthBar password="REDACTED" />);
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     3.625000
+File:        frontend/src/pages/auth/helpers.test.tsx
+Line:        37
+Commit:      b6c36d22ed77375edddb78609b04142a232c748d
+Author:      Vaishnav00521
+Email:       <redacted>
+Date:        2026-12-17T16:56:31Z
+Fingerprint: b6c36d22ed77375edddb78609b04142a232c748d:frontend/src/pages/auth/helpers.test.tsx:generic-api-key:37
+Link:        https://github.com/Vaishnav00521/spotify_AI_DJ_engine/blob/b6c36d22ed77375edddb78609b04142a232c748d/frontend/src/pages/auth/helpers.test.tsx#L37
+
+4:14PM INF 124 commits scanned.
+4:14PM INF scanned ~2761563 bytes (2.76 MB) in 16.3s
+4:14PM WRN leaks found: 2

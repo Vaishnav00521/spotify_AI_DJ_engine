@@ -1,0 +1,5 @@
+## npm audit --omit=dev
+found 0 vulnerabilities
+
+## npm audit (all)
+found 0 vulnerabilities

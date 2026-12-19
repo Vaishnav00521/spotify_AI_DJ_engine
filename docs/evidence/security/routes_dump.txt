@@ -1,0 +1,37 @@
+/admin/recommender/retrain | POST | admin | get_app_settings |  | 
+/admin/tracks | POST | admin | get_app_settings | body | 
+/admin/tracks/{track_id} | DELETE | admin | get_app_settings |  | 
+/admin/tracks/{track_id}/acoustic-profile | PUT | admin | get_app_settings | body | 
+/admin/tracks/{track_id}/audio | POST | admin | get_app_settings | file | 
+/admin/tracks/{track_id}/cover | DELETE | admin | get_app_settings |  | 
+/admin/tracks/{track_id}/cover | POST | admin | get_app_settings | file | 
+/admin/tracks/{track_id}/timeline | POST | admin | get_app_settings | body | 
+/analytics/lounges/{lounge_id} | GET | user | dependency,get_app_settings |  | 
+/auth/login | POST | PUBLIC | OAuth2PasswordRequestForm,get_app_settings |  | 
+/auth/logout | POST | PUBLIC | get_app_settings |  | 
+/auth/refresh | POST | PUBLIC | get_app_settings |  | 
+/auth/register | POST | PUBLIC | get_app_settings | body | 
+/health | GET | PUBLIC |  |  | 
+/health/gateway | GET | PUBLIC |  |  | 
+/lounges | POST | user | get_app_settings | body | 
+/lounges/join | POST | user | get_app_settings | body | 
+/lounges/{lounge_id} | GET | user | dependency,get_app_settings |  | 
+/lounges/{lounge_id}/ai/ask | POST | user | dependency,get_app_settings | body | 
+/lounges/{lounge_id}/ai/segue | POST | user | dependency,get_app_settings | body | 
+/lounges/{lounge_id}/chat | GET | user | dependency,get_app_settings |  | before,limit
+/lounges/{lounge_id}/end | POST | user | dependency,get_app_settings |  | 
+/lounges/{lounge_id}/queue | GET | user | dependency,get_app_settings |  | 
+/lounges/{lounge_id}/settings | PATCH | user | dependency,get_app_settings | body | 
+/lounges/{lounge_id}/start | POST | user | dependency,get_app_settings |  | 
+/recommendations/me | GET | user | get_app_settings |  | limit
+/tracks | GET | user | get_app_settings |  | q,bpm_min,bpm_max,key,energy_min,energy_max,limit,cursor
+/tracks/{track_id} | GET | user | get_app_settings |  | 
+/tracks/{track_id}/acoustic-profile | GET | user | get_app_settings |  | 
+/tracks/{track_id}/compatible | GET | user | get_app_settings |  | tolerance_pct,limit
+/tracks/{track_id}/like | DELETE | user | get_app_settings |  | 
+/tracks/{track_id}/like | PUT | user | get_app_settings |  | 
+/users/me | GET | user | get_app_settings |  | 
+/users/me | PATCH | user | get_app_settings | body | 
+/users/me/dashboard | GET | user | get_app_settings |  | 
+/users/me/likes | GET | user | get_app_settings |  | 
+TOTAL 36

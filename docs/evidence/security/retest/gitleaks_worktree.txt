@@ -1,0 +1,202 @@
+Finding:     POSTGRES_PASSWORD (value redacted)
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     4.251629
+File:        /repo/.env
+Line:        7
+Fingerprint: /repo/.env:generic-api-key:7
+
+Finding:     JWT_SECRET (value redacted)
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     5.030639
+File:        /repo/.env
+Line:        14
+Fingerprint: /repo/.env:generic-api-key:14
+
+Finding:     SEED_HOST_PASSWORD (value redacted)
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     3.875000
+File:        /repo/.env
+Line:        32
+Fingerprint: /repo/.env:generic-api-key:32
+
+Finding:     SEED_LISTENER_PASSWORD (value redacted)
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     3.750000
+File:        /repo/.env
+Line:        34
+Fingerprint: /repo/.env:generic-api-key:34
+
+Finding:     FREE_LLM_API_KEY (value redacted)
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     4.953967
+File:        /repo/.env
+Line:        40
+Fingerprint: /repo/.env:generic-api-key:40
+
+Finding:     LLM_API_KEY (value redacted)
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     4.953967
+File:        /repo/.env
+Line:        44
+Fingerprint: /repo/.env:generic-api-key:44
+
+Finding:     APP_DB_PASSWORD (value redacted)
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     4.788910
+File:        /repo/.env
+Line:        46
+Fingerprint: /repo/.env:generic-api-key:46
+
+Finding:     ...ticCurvePrivateKey, Ed25519PrivateKey, REDACTED
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     3.640224
+File:        /repo/backend/.venv/Lib/site-packages/jwt/algorithms.py
+Line:        97
+Fingerprint: /repo/backend/.venv/Lib/site-packages/jwt/algorithms.py:generic-api-key:97
+
+Finding:     ..., msg: str | bytes, key: REDACTED | Ed448PrivateKey
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     3.852169
+File:        /repo/backend/.venv/Lib/site-packages/jwt/algorithms.py
+Line:        984
+Fingerprint: /repo/backend/.venv/Lib/site-packages/jwt/algorithms.py:generic-api-key:984
+
+Finding:     private_key: REDACTED | Ed448PrivateKey
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     3.852169
+File:        /repo/backend/.venv/Lib/site-packages/jwt/algorithms.py
+Line:        1107
+Fingerprint: /repo/backend/.venv/Lib/site-packages/jwt/algorithms.py:generic-api-key:1107
+
+Finding:     "initial": {"key_sha256": "REDACTED", "pos": 9},    # no...
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     3.855088
+File:        /repo/backend/.venv/Lib/site-packages/numpy/random/tests/test_generator_mt19937.py
+Line:        30
+Fingerprint: /repo/backend/.venv/Lib/site-packages/numpy/random/tests/test_generator_mt19937.py:generic-api-key:30
+
+Finding:     "jumped":  {"key_sha256": "REDACTED", "pos": 598},  # no...
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     3.886992
+File:        /repo/backend/.venv/Lib/site-packages/numpy/random/tests/test_generator_mt19937.py
+Line:        31
+Fingerprint: /repo/backend/.venv/Lib/site-packages/numpy/random/tests/test_generator_mt19937.py:generic-api-key:31
+
+Finding:     "initial": {"key_sha256": "REDACTED", "pos": 311},  # no...
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     3.778939
+File:        /repo/backend/.venv/Lib/site-packages/numpy/random/tests/test_generator_mt19937.py
+Line:        36
+Fingerprint: /repo/backend/.venv/Lib/site-packages/numpy/random/tests/test_generator_mt19937.py:generic-api-key:36
+
+Finding:     "jumped":  {"key_sha256": "REDACTED", "pos": 276},  # no...
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     3.798937
+File:        /repo/backend/.venv/Lib/site-packages/numpy/random/tests/test_generator_mt19937.py
+Line:        37
+Fingerprint: /repo/backend/.venv/Lib/site-packages/numpy/random/tests/test_generator_mt19937.py:generic-api-key:37
+
+Finding:     "initial": {"key_sha256": "REDACTED", "pos": 510},  # no...
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     3.793242
+File:        /repo/backend/.venv/Lib/site-packages/numpy/random/tests/test_generator_mt19937.py
+Line:        42
+Fingerprint: /repo/backend/.venv/Lib/site-packages/numpy/random/tests/test_generator_mt19937.py:generic-api-key:42
+
+Finding:     "jumped":  {"key_sha256": "REDACTED", "pos": 475},  # no...
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     3.903828
+File:        /repo/backend/.venv/Lib/site-packages/numpy/random/tests/test_generator_mt19937.py
+Line:        43
+Fingerprint: /repo/backend/.venv/Lib/site-packages/numpy/random/tests/test_generator_mt19937.py:generic-api-key:43
+
+Finding:     keyfunc, REDACTED
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     3.744828
+File:        /repo/backend/.venv/Lib/site-packages/sqlalchemy/orm/mapped_collection.py
+Line:        321
+Fingerprint: /repo/backend/.venv/Lib/site-packages/sqlalchemy/orm/mapped_collection.py:generic-api-key:321
+
+Finding:     self, state, key, REDACTED
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     4.393943
+File:        /repo/backend/.venv/Lib/site-packages/sqlalchemy/orm/unitofwork.py
+Line:        247
+Fingerprint: /repo/backend/.venv/Lib/site-packages/sqlalchemy/orm/unitofwork.py:generic-api-key:247
+
+Finding:     ...ssert 'secure' in ['refresh_token=REDACTED', ' httponly', ' max...
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     4.452444
+File:        /repo/docs/evidence/security/pytest_security.txt
+Line:        622
+Fingerprint: /repo/docs/evidence/security/pytest_security.txt:generic-api-key:622
+
+Finding:     ...         +  where ['refresh_token=REDACTED', ' httponly', ' max...
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     4.452444
+File:        /repo/docs/evidence/security/pytest_security.txt
+Line:        623
+Fingerprint: /repo/docs/evidence/security/pytest_security.txt:generic-api-key:623
+
+Finding:     ... 0x795558241d90> = 'refresh_token=REDACTED; httponly; max-age=6...
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     4.452444
+File:        /repo/docs/evidence/security/pytest_security.txt
+Line:        624
+Fingerprint: /repo/docs/evidence/security/pytest_security.txt:generic-api-key:624
+
+Finding:     ...      +      where 'refresh_token=REDACTED; httponly; max-age=6...
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     4.452444
+File:        /repo/docs/evidence/security/pytest_security.txt
+Line:        625
+Fingerprint: /repo/docs/evidence/security/pytest_security.txt:generic-api-key:625
+
+Finding:     ... 0x795558243cd0> = 'refresh_token=REDACTED; HttpOnly; Max-Age=6...
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     4.833014
+File:        /repo/docs/evidence/security/pytest_security.txt
+Line:        626
+Fingerprint: /repo/docs/evidence/security/pytest_security.txt:generic-api-key:626
+
+Finding:     ...wait userEvent.type(password, "REDACTED");
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     3.625000
+File:        /repo/frontend/src/pages/AuthMotion.test.tsx
+Line:        170
+Fingerprint: /repo/frontend/src/pages/AuthMotion.test.tsx:generic-api-key:170
+
+Finding:     render(<StrengthBar password="REDACTED" />);
+Secret:      REDACTED
+RuleID:      generic-api-key
+Entropy:     3.625000
+File:        /repo/frontend/src/pages/auth/helpers.test.tsx
+Line:        37
+Fingerprint: /repo/frontend/src/pages/auth/helpers.test.tsx:generic-api-key:37
+
+4:15PM INF scanned ~255951379 bytes (255.95 MB) in 43.6s
+4:15PM WRN leaks found: 25

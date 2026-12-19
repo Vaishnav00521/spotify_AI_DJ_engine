@@ -1,0 +1,14 @@
+app/ai_dj/llm.py:82:9: S101 Use of `assert` detected
+app/ai_dj/matcher.py:107:5: S101 Use of `assert` detected
+app/gateway/clash.py:52:9: S101 Use of `assert` detected
+app/gateway/clash.py:111:9: S101 Use of `assert` detected
+app/gateway/queue_state_machine.py:98:13: S101 Use of `assert` detected
+app/gateway/service.py:434:9: S101 Use of `assert` detected
+app/gateway/service.py:453:9: S101 Use of `assert` detected
+app/gateway/service.py:475:9: S101 Use of `assert` detected
+app/gateway/service.py:487:9: S101 Use of `assert` detected
+app/gateway/service.py:577:9: S101 Use of `assert` detected
+app/gateway/service.py:593:9: S101 Use of `assert` detected
+app/services/ai.py:104:5: S101 Use of `assert` detected
+app/services/ai.py:118:5: S101 Use of `assert` detected
+Found 13 errors.
