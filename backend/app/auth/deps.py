@@ -44,6 +44,7 @@ async def get_current_user(request: Request, db: SessionDep, settings: SettingsD
     user = await db.get(User, claims.user_id)
     if user is None:
         raise unauthenticated("Invalid token.")
+    request.state.user_id = str(user.id)
     return CurrentUser(user.id, user.email, user.display_name, user.role)
 
 

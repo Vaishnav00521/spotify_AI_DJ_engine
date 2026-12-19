@@ -1,22 +1,22 @@
+import hashlib
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.auth.deps import SessionDep, SettingsDep
+from app.auth.ratelimit import client_ip
 from app.config import Settings
 from app.errors import AppError, unauthenticated
+from app.observability.logging import get_logger
 from app.schemas.auth import AuthResponse, RegisterRequest, UserOut
 from app.services import auth as auth_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+log = get_logger("auth")
 
 COOKIE_NAME = "refresh_token"
 COOKIE_PATH = "/api/v1/auth"
-
-
-def _client_ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
 
 
 def _set_cookie(response: Response, settings: Settings, token: str) -> None:
@@ -27,7 +27,7 @@ def _set_cookie(response: Response, settings: Settings, token: str) -> None:
         path=COOKIE_PATH,
         httponly=True,
         samesite="strict",
-        secure=settings.cookie_secure,
+        secure=settings.secure_cookies,
     )
 
 
@@ -37,7 +37,7 @@ def _clear_cookie(response: Response, settings: Settings) -> None:
         path=COOKIE_PATH,
         httponly=True,
         samesite="strict",
-        secure=settings.cookie_secure,
+        secure=settings.secure_cookies,
     )
 
 
@@ -63,7 +63,7 @@ async def register(
     db: SessionDep,
     settings: SettingsDep,
 ) -> AuthResponse:
-    request.app.state.limiters.register.enforce(_client_ip(request))
+    request.app.state.limiters.register.enforce(client_ip(request))
     user = await auth_service.register_user(
         db, settings, body.email, body.password, body.display_name
     )
@@ -80,11 +80,22 @@ async def login(
     db: SessionDep,
     settings: SettingsDep,
 ) -> AuthResponse:
-    limiter = request.app.state.limiters.login
-    key = f"{_client_ip(request)}|{form.username.strip().lower()}"
-    limiter.enforce(key)
-    user = await auth_service.authenticate(db, settings, form.username, form.password)
-    limiter.reset(key)
+    limiters = request.app.state.limiters
+    ip = client_ip(request)
+    key = f"{ip}|{form.username.strip().lower()}"
+    limiters.login_ip.enforce(ip)
+    limiters.login.enforce(key)
+    try:
+        user = await auth_service.authenticate(db, settings, form.username, form.password)
+    except AppError:
+        log.warning(
+            "login_failed",
+            ip=ip,
+            email_digest=hashlib.sha256(form.username.strip().lower().encode()).hexdigest()[:12],
+        )
+        raise
+    limiters.login.reset(key)
+    limiters.login_ip.release(ip)
     issued = await auth_service.start_session(db, settings, user)
     _set_cookie(response, settings, issued.refresh_token)
     return _response(issued)
