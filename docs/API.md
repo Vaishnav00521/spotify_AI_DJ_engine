@@ -187,7 +187,10 @@ All require the global `admin` role. Others get 403.
 | `PUT /admin/tracks/{id}/acoustic-profile` | Replace BPM, key, energy, valence | 200 |
 | `POST /admin/tracks/{id}/timeline` | Add a metadata entry | 201 |
 | `POST /admin/tracks/{id}/audio` | Upload audio (multipart field `file`) | 200 |
+| `DELETE /admin/tracks/{id}` | Delete a track that no lounge has used (see below) | 200 |
 | `POST /admin/recommender/retrain` | Start training | 202 |
+
+**Delete track.** `DELETE /admin/tracks/{id}` answers `200 {"trackId": "...", "removedInteractions": 3}`: the track, its notes, its likes and plays, and its audio file are removed, the catalogue is refreshed and the recommender retrains. A track that any lounge has used, as its starting track, in a queue or in a Soundclash, or that a running room holds in memory, answers `409 TRACK_IN_USE` with the lounge count in the message, because deleting it would rewrite that lounge's history. An unknown id answers `404`.
 
 **Create track**
 

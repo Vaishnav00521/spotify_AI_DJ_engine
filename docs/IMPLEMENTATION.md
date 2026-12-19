@@ -216,12 +216,12 @@ With `t_2001` (energy 0.78), sentiment 0.72 and `t_2003` (energy 0.72), the engi
 | 4.10 | Clean-clone test: follow only the README on a fresh checkout | System runs and the demo works |
 | 4.11 | Record the walkthrough (owner) | EV-1 to EV-4 |
 
-**Delivered (2026-12-17).** Backend 984 tests and frontend 738 pass (the 738 includes the motion upgrade phases M1 to M7, D-69, and the functionality work, D-71, which added 99; it was 639 before that; it was 275 before them, 263 before the admin track and audio upload forms, D-68, and the backend was 901 before those forms; 896 before the Q&A re-scoring, D-66). Evidence in `docs/evidence/`.
+**Delivered (2026-12-17).** Backend 996 tests and frontend 783 pass (783 includes the lounge journey and transitions, D-72, 45 new; 996 includes 11 for deleting a track; 738 and 984 before them; the 738 includes the motion upgrade phases M1 to M7, D-69, and the functionality work, D-71, which added 99; it was 639 before that; it was 275 before them, 263 before the admin track and audio upload forms, D-68, and the backend was 901 before those forms; 896 before the Q&A re-scoring, D-66). Evidence in `docs/evidence/`.
 
 | Task | What exists |
 |---|---|
 | 4.1 | `coverage.txt`: 95% on `ai_dj` + `gateway`, lowest module 86% |
-| 4.2 | `scripts/rbac_matrix.py`: 128/128 cells, signed-out 401s (`rbac_matrix.txt`) |
+| 4.2 | `scripts/rbac_matrix.py`: 132/132 cells (128 before the delete-a-track row), signed-out 401s (`rbac_matrix.txt`) |
 | 4.3 | `scripts/load_test.py`: 10/10 checks; 50 clients drift P95 2.7 ms, fan-out P95 4.0 ms (`load_test.txt`; one machine, best case, D-61) |
 | 4.4 | `scripts/api_latency.py`: worst P95 12.9 ms over 11 endpoints; AI endpoint 20 samples only (`api_latency.txt`) |
 | 4.5 | **Not done as written** (needs credit). `scripts/transition_latency.py` measured the template path: 8 lounges, P95 1.7 ms, 0 by Claude (`transition_latency.txt`, D-62) |

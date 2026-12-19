@@ -455,3 +455,22 @@ All figures are in `docs/evidence/motion_m7.txt`, with the earlier phases' evide
 - The deferred motion chunk could be made smaller by dropping layout animation (`domAnimation` instead of `domMax`), at the cost of the queue and people rows gliding when they reorder; not done.
 - The production build's runtime was measured by hand, not in CI.
 - The browser scripts behind every figure are throwaway and live outside the repository; the figures can be reproduced by writing the same checks again, not by running a command in the repo.
+
+## 18. Lounge journey and transitions (D-72)
+
+Added after M7 at the owner's request: motion from the moment a lounge is created, and transitions on every screen.
+
+| Piece | What it does | Reduced and Off |
+|---|---|---|
+| Creation ceremony (`CreatedCeremony`) | 2.8 s overlay with rings, logo and the invite code flipping in; Continue, Escape or a click skips it | A toast with the code, no overlay |
+| Waiting room (`WaitingRoom`, `OrbitRoom`) | People orbit a logo; invite code, Share button, a checklist that ticks itself | Same content, no looping motion |
+| Going live | Success burst and a toast when the first track starts | Toast only |
+| Lounge panels (`Panel` with `delay`) | Seven panels arrive in a stagger | Appear at once |
+| Page transitions (`PageTransition`) | Forward rises, Back slides in from the left | Reduced: a fade; Off: none |
+| Navigation highlight (`AppNav`) | One pill slides between links (shared layout id) | Reduced: the pill moves in 0.12 s; Off: a plain highlighted background |
+| Track lists (`TrackCard index`) | Cards rise in a stagger, capped at eight | Appear at once |
+| Base transitions (`index.css`) | Links, buttons and summaries share a 120 ms colour and transform transition; Off removes them | None |
+
+**Measured** (headless Chrome, `docs/evidence/lounge_journey_walk.txt`): 56 to 58 fps during the ceremony, 60 fps in the waiting room and the live room. Main script 152.61 kB gzip (was 150.09), stylesheet 16.40 kB; the motion chunk is unchanged at 22.78 kB.
+
+**Not verified:** a headed browser, a phone, Safari or Firefox; the slide on Back (unit tests only); the Reduced and Off journeys in a browser (the Off listener window ran the waiting room and live room without errors, but the Reduced setting was covered by the 780-test Reduced run only).

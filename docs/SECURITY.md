@@ -74,7 +74,7 @@ Giving someone a global `host` role would make them Host of every room, so that 
 | Break a Soundclash tie | ✗ | ✗ | ✓ | ✓ |
 | Mute, remove, lock, transfer Host, set Co-DJ | ✗ | ✗ | ✓ | ✓ |
 | Start, end, change settings | ✗ | ✗ | ✓ | ✓ |
-| Track admin, retrain the recommender | ✗ | ✗ | ✗ | ✓ |
+| Track admin (create, edit, upload audio, **delete**), retrain the recommender | ✗ | ✗ | ✗ | ✓ |
 | View another lounge's analytics | ✗ | ✗ | ✗ | ✓ |
 
 This table is the expected result for `scripts/rbac_matrix.py`.
