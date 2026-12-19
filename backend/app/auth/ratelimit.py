@@ -2,6 +2,8 @@ import time
 from collections import defaultdict, deque
 from collections.abc import Callable
 
+from fastapi import Request
+
 from app.config import Settings
 from app.errors import AppError
 
@@ -45,8 +47,17 @@ class SlidingWindowLimiter:
             return wait
         if len(self._hits) >= _MAX_KEYS:
             self._evict_idle()
+            while len(self._hits) >= _MAX_KEYS:
+                del self._hits[next(iter(self._hits))]
         self._hits[key].append(self._clock())
         return 0
+
+    def release(self, key: str) -> None:
+        hits = self._hits.get(key)
+        if hits:
+            hits.pop()
+        if hits is not None and not hits:
+            del self._hits[key]
 
     def reset(self, key: str) -> None:
         self._hits.pop(key, None)
@@ -67,6 +78,13 @@ class Limiters:
     def __init__(self, settings: Settings, clock: Callable[[], float] = time.monotonic) -> None:
         on = settings.rate_limit_enabled
         self.login = SlidingWindowLimiter(10, 15 * 60, clock, on)
+        self.login_ip = SlidingWindowLimiter(30, 15 * 60, clock, on)
         self.register = SlidingWindowLimiter(5, 60 * 60, clock, on)
         self.join = SlidingWindowLimiter(10, 60, clock, on)
+        self.join_ip = SlidingWindowLimiter(20, 60 * 60, clock, on)
         self.segue = SlidingWindowLimiter(20, 60, clock, on)
+        self.create_lounge = SlidingWindowLimiter(10, 60 * 60, clock, on)
+
+
+def client_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
