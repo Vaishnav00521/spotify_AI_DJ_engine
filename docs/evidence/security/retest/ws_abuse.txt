@@ -1,0 +1,45 @@
+Command: python scripts/security/ws_abuse.py (copied into the backend container, run against the isolated instance)
+Date: 2026-12-19
+Commit: 2200d4e plus the uncommitted Dockerfile pins and the two script fixes made in Phase 7
+Machine: VAISHNAV_005, Windows 11, Docker Desktop; backend container
+Target: isolated instance on 127.0.0.1:8001 inside the backend container, database ai_dj_security_test (recreated for this run)
+LLM: FakeLLM only, no live model call
+Redaction: tokens are cut to their last four characters by the script
+
+handshake: no token: closed 4401 Missing token
+handshake: garbage token: closed 4401 Invalid or expired token
+handshake: wrong signature: closed 4401 Invalid or expired token
+handshake: alg none: closed 4401 Invalid or expired token
+handshake: expired (correctly signed): closed 4401 Invalid or expired token
+handshake: valid token, foreign Origin: closed 4403 Origin not allowed
+handshake: valid token, no Origin header: accepted, first event lounge.state.snapshot
+handshake: valid token, frontend Origin: accepted, first event lounge.state.snapshot
+handshake: member of another lounge only: closed 4403 You have not joined this lounge
+handshake: bad sessionId: closed 1008 Invalid sessionId
+handshake: token in query string: closed 4401 Missing token
+server log lines containing 'token=' (before / after the query-token connect): 3 / 4; last: INFO:     127.0.0.1:43588 - "WebSocket /ws/lounges/lg_da205b20?token=…RMow" [accepted]
+host promotes the second account to co-DJ: True
+frame 16 KiB + 1: answered in 6 ms, socket open=True; errors ['INVALID_PAYLOAD']
+frame 64 KiB: server closed the socket with 1009 after 6 ms
+frame 1 MiB: server closed the socket with 1009 after 9 ms
+frame 5 MiB: server closed the socket with 1009 after 25 ms
+frame 17 MiB: server closed with 1009 after 79 ms
+malformed: not json: ['INVALID_PAYLOAD']
+malformed: array: ['INVALID_PAYLOAD']
+malformed: deep nesting 16000: ['INVALID_PAYLOAD']
+malformed: deep nesting inside payload: ['INVALID_PAYLOAD']
+log lines 'handler_failed' added by the malformed frames: 0
+room still serves a chat message afterwards: True
+300 pings with alternating rttMs: sent in 0.01s; answered 300; RATE_LIMITED 294; sender still open=True; host received 6 quality broadcasts; /health p50 3 ms p99 22 ms (n=75)
+300 track.like toggles: sent in 0.01s; answered 300; RATE_LIMITED 300; sender still open=True; host received 0 quality broadcasts; /health p50 3 ms p99 10 ms (n=75)
+300 queue.remove for an unknown entry (co-DJ): sent in 0.01s; answered 300; RATE_LIMITED 200; sender still open=True; host received 0 quality broadcasts; /health p50 3 ms p99 9 ms (n=75)
+60 simultaneous sockets for one account: opened 60, refused 0, open now 5
+fan-out: chat messages received by each of the extra sockets: [0, 1]
+the account's first socket after the flood: open=False, close code 4429
+same sessionId used by a listener and a co-DJ: both open=True; listener's queue.add answered FORBIDDEN
+50 concurrent vote toggles by one account over 5 sockets: vote count on the entry: [0] (must be 0 or 1)
+15 host disconnect and reconnect cycles: host entries in the snapshot 1; last host status ['connected']
+INTERNAL errors added to the log since the race test began: 0
+battle opened by two submissions: submit answers ok / ok; open events seen 1
+40 concurrent battle votes racing a force-resolve: resolved events at the host 1 (must be 1); vote answers by error code {'RATE_LIMITED': 35}; INTERNAL in log 0
+exit=0

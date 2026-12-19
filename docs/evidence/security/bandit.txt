@@ -1,0 +1,182 @@
+Run started:2026-12-19 13:20:24.249552+00:00
+
+Test results:
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: backend/app\ai_dj\llm.py:82:8
+81	                break
+82	        assert response is not None
+83	        return self._read(response)
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: backend/app\ai_dj\matcher.py:107:4
+106	            best = option
+107	    assert best is not None
+108	    return best
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: backend/app\gateway\clash.py:52:8
+51	    def _seconds_left(self, room: RoomState, now: float) -> float:
+52	        assert room.now is not None
+53	        return room.now.duration_seconds - (now - room.now.started_mono)
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: backend/app\gateway\clash.py:111:8
+110	    def _incumbent(self, room: RoomState) -> tuple[Any, Any] | None:
+111	        assert room.now is not None
+112	        current = self.gw._facts(room.now.track_id)
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: backend/app\gateway\queue_state_machine.py:98:12
+97	            position = position_between(anchor.position, min(following) if following else None)
+98	            assert position is not None
+99	    entry = Entry(entry_id, track_id, position, frozenset(), False, source, added_by)
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: backend/app\gateway\service.py:434:8
+433	    def _step_playback(self, room: RoomState, now: float, effects: list[Effect]) -> None:
+434	        assert room.now is not None
+435	        if room.now.phase == "awaiting_selection":
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: backend/app\gateway\service.py:453:8
+452	    def _compute_choice(self, room: RoomState, excluded: frozenset[str]) -> NextChoice:
+453	        assert room.now is not None
+454	        current = self._facts(room.now.track_id)
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: backend/app\gateway\service.py:475:8
+474	    def _decide(self, room: RoomState, excluded: frozenset[str] = frozenset()) -> Decision:
+475	        assert room.now is not None
+476	        room.decision_generation += 1
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: backend/app\gateway\service.py:487:8
+486	    def _begin_outro(self, room: RoomState, effects: list[Effect]) -> None:
+487	        assert room.now is not None
+488	        room.now.phase = "outro"
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: backend/app\gateway\service.py:577:8
+576	    def _advance(self, room: RoomState, effects: list[Effect]) -> None:
+577	        assert room.now is not None
+578	        decision = room.decision or self._decide(room)
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: backend/app\gateway\service.py:593:8
+592	        choice = decision.choice
+593	        assert room.now is not None and choice.track is not None
+594	        info = self.catalogue.cached(choice.track.id)
+
+--------------------------------------------------
+>> Issue: [B311:blacklist] Standard pseudo-random generators are not suitable for security/cryptographic purposes.
+   Severity: Low   Confidence: High
+   CWE: CWE-330 (https://cwe.mitre.org/data/definitions/330.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b311-random
+   Location: backend/app\recommender\evaluate.py:80:10
+79	def evaluate(items: Sequence[Item], listens: Sequence[Listen], *, seed: int = 11) -> Report:
+80	    rng = random.Random(seed)  # noqa: S311
+81	    positives = _positives(listens)
+
+--------------------------------------------------
+>> Issue: [B311:blacklist] Standard pseudo-random generators are not suitable for security/cryptographic purposes.
+   Severity: Low   Confidence: High
+   CWE: CWE-330 (https://cwe.mitre.org/data/definitions/330.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_calls.html#b311-random
+   Location: backend/app\recommender\synthetic.py:48:10
+47	) -> list[Play]:
+48	    rng = random.Random(seed)  # noqa: S311
+49	    pools = group_pools(labels)
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: backend/app\services\ai.py:104:4
+103	    next_info = await gw.catalogue.get(selected.track.id)
+104	    assert next_info is not None
+105	    text = await generate_transition(
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: backend/app\services\ai.py:118:4
+117	    reason = match_reason_dict(selected.reason)
+118	    assert reason is not None
+119	    return SegueOut(
+
+--------------------------------------------------
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Low
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: backend/app\services\tracks.py:172:14
+171	        text(
+172	            f"SELECT COALESCE(MAX(substr({column}, {len(prefix) + 1})::int), 0) FROM {table} "  # noqa: S608
+173	            f"WHERE {column} ~ '^{prefix}[0-9]+$'"
+174	        )
+
+--------------------------------------------------
+
+Code scanned:
+	Total lines of code: 8014
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 15
+		Medium: 1
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 1
+		Medium: 0
+		High: 15
+Files skipped (0):

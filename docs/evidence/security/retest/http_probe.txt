@@ -1,0 +1,43 @@
+Command: python scripts/security/http_probe.py (copied into the backend container, run against the isolated instance)
+Date: 2026-12-19
+Commit: 2200d4e plus the uncommitted Dockerfile pins and the two script fixes made in Phase 7
+Machine: VAISHNAV_005, Windows 11, Docker Desktop; backend container
+Target: isolated instance on 127.0.0.1:8001 inside the backend container, database ai_dj_security_test (recreated for this run)
+LLM: FakeLLM only, no live model call
+Redaction: tokens are cut to their last four characters by the script
+
+response headers on /api/v1/health: content-security-policy=present, x-frame-options=present, referrer-policy=present, permissions-policy=present, strict-transport-security=ABSENT, x-content-type-options=present, cache-control=ABSENT, server=present
+server header value: uvicorn
+GET /docs without credentials: 200, 1011 bytes
+GET /redoc without credentials: 200, 893 bytes
+GET /openapi.json without credentials: 200, 38172 bytes
+GET /health/gateway without credentials: 200 keys ['activeRooms', 'eventBufferDepth', 'lastTickAgeMs', 'slowClosed', 'sockets', 'status']
+error shape for unknown path: 404 ['error'] ['code', 'details', 'message']
+error shape for wrong method: 405 ['error'] ['code', 'details', 'message']
+error shape for invalid body: 422 ['error'] ['code', 'details', 'message']
+error shape for no credentials: 401 ['error'] ['code', 'details', 'message']
+CORS preflight from http://localhost:5173: 200 allow-origin=http://localhost:5173 credentials=true
+CORS preflight from https://evil.example: 400 allow-origin=None credentials=true
+CORS preflight from null: 400 allow-origin=None credentials=true
+TRACE /api/v1/health: 405
+14 logins for one email with a different X-Forwarded-For each: [401, 401, 401, 401, 401, 401, 401, 401, 401, 401, 401, 401, 401, 401] (a 429 at attempt 11 means the header is ignored)
+60 concurrent logins for 60 different emails: status counts {401: 30, 429: 30}; took 0.8s; /health p50 3 ms idle vs p50 5 ms p99 302 ms during
+14 wrong invite codes by one account: [404, 404, 404, 404, 404, 404, 404, 404, 404, 404, 429, 429, 429, 429]
+unauthenticated 30 MB multipart upload to the admin audio route: 401 after 0.04s (a 1 KB non-multipart request is answered in 3 ms); peak temp-file bytes on disk during the request 0.0 MiB; server peak RSS 191152 -> 191372 kB
+listener-role 30 MB multipart upload to the admin audio route: 403 after 0.01s
+unauthenticated 6 MB multipart upload to the admin cover route: 401
+10 simultaneous start calls on one scheduled lounge: status counts {200: 3, 409: 7}
+gateway counters around the start race: activeRooms 5 -> 5, lastTickAgeMs 10
+raw GET /media/../.env: HTTP/1.1 404 Not Found body 66 bytes, leaks secrets or system files: False
+raw GET /media/%2e%2e/%2e%2e/etc/passwd: HTTP/1.1 404 Not Found body 66 bytes, leaks secrets or system files: False
+raw GET /media//etc/passwd: HTTP/1.1 404 Not Found body 66 bytes, leaks secrets or system files: False
+raw GET /media/tracks/..%2f..%2f.env: HTTP/1.1 404 Not Found body 66 bytes, leaks secrets or system files: False
+raw GET /media/tracks/%2e%2e%2f%2e%2e%2f%2e%2e%2fetc%2fpasswd: HTTP/1.1 404 Not Found body 66 bytes, leaks secrets or system files: False
+raw GET /media/tracks/: HTTP/1.1 404 Not Found body 66 bytes, leaks secrets or system files: False
+raw GET /media/: HTTP/1.1 404 Not Found body 66 bytes, leaks secrets or system files: False
+raw GET /media/covers/../../app/config.py: HTTP/1.1 404 Not Found body 66 bytes, leaks secrets or system files: False
+server log: occurrences of any secret or password from the test environment: {'JWT_SECRET': 0, 'SEED_ADMIN_PASSWORD': 0, 'SEED_HOST_PASSWORD': 0, 'SEED_CODJ_PASSWORD': 0, 'SEED_LISTENER_PASSWORD': 0}
+server log: occurrences of the wrong passwords that were typed: 0
+server log: full JWTs outside a URL: 0
+server log: lines with a 401 or 403 that name a user or lounge: 18
+exit=0

@@ -1,0 +1,8 @@
+Command: npm --prefix frontend test -- --run (on the host; the cover-asset test reads backend/data, which the frontend container does not mount)
+Date: 2026-12-19
+Commit: 2200d4e plus the uncommitted Dockerfile pins
+Machine: VAISHNAV_005, Windows 11
+
+ Test Files  43 passed (43)
+      Tests  855 passed (855)
+   Duration  40.91s (environment 64%, tests 20%, import 7%, setup 7%, transform 1%)

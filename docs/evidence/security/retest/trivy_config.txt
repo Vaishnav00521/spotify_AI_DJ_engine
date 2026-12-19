@@ -1,0 +1,18 @@
+2026-12-19T16:15:29Z	INFO	[misconfig] Misconfiguration scanning is enabled
+2026-12-19T16:15:29Z	INFO	[checks-client] Need to update the checks bundle
+2026-12-19T16:15:29Z	INFO	[checks-client] Downloading the checks bundle...
+95.25 KiB / 234.57 KiB [------------------------>___________________________________] 40.61% ? p/s ?143.25 KiB / 234.57 KiB [------------------------------------>______________________] 61.07% ? p/s ?234.57 KiB / 234.57 KiB [---------------------------------------------] 100.00% 621.44 KiB p/s 600ms2026-12-19T16:15:32Z	INFO	Detected config files	num=2
+
+Report Summary
+
+┌─────────────────────┬────────────┬───────────────────┐
+│       Target        │    Type    │ Misconfigurations │
+├─────────────────────┼────────────┼───────────────────┤
+│ backend/Dockerfile  │ dockerfile │         0         │
+├─────────────────────┼────────────┼───────────────────┤
+│ frontend/Dockerfile │ dockerfile │         0         │
+└─────────────────────┴────────────┴───────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+

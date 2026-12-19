@@ -1,0 +1,64 @@
+
+C:\Users\vaish\VS code Projects\Spotify AI DJ Engine_Internmo\frontend\src\App.tsx
+  42:13  warning  Generic Object Injection Sink  security/detect-object-injection
+  43:13  warning  Generic Object Injection Sink  security/detect-object-injection
+
+C:\Users\vaish\VS code Projects\Spotify AI DJ Engine_Internmo\frontend\src\api\http.ts
+  65:37  warning  Generic Object Injection Sink  security/detect-object-injection
+
+C:\Users\vaish\VS code Projects\Spotify AI DJ Engine_Internmo\frontend\src\motion\Backdrop.tsx
+   51:18  warning  Variable Assigned to Object Injection Sink  security/detect-object-injection
+   65:19  warning  Variable Assigned to Object Injection Sink  security/detect-object-injection
+  148:18  warning  Variable Assigned to Object Injection Sink  security/detect-object-injection
+  161:14  warning  Generic Object Injection Sink               security/detect-object-injection
+
+C:\Users\vaish\VS code Projects\Spotify AI DJ Engine_Internmo\frontend\src\motion\BeatBar.tsx
+  32:13  warning  Generic Object Injection Sink  security/detect-object-injection
+
+C:\Users\vaish\VS code Projects\Spotify AI DJ Engine_Internmo\frontend\src\motion\clock.ts
+  20:31  warning  Generic Object Injection Sink  security/detect-object-injection
+  20:78  warning  Generic Object Injection Sink  security/detect-object-injection
+
+C:\Users\vaish\VS code Projects\Spotify AI DJ Engine_Internmo\frontend\src\motion\fields.ts
+  222:15  warning  Variable Assigned to Object Injection Sink  security/detect-object-injection
+  252:15  warning  Variable Assigned to Object Injection Sink  security/detect-object-injection
+  255:17  warning  Variable Assigned to Object Injection Sink  security/detect-object-injection
+
+C:\Users\vaish\VS code Projects\Spotify AI DJ Engine_Internmo\frontend\src\pages\AdminPage.tsx
+  398:42  warning  Generic Object Injection Sink  security/detect-object-injection
+
+C:\Users\vaish\VS code Projects\Spotify AI DJ Engine_Internmo\frontend\src\pages\AnalyticsPage.tsx
+  86:43  warning  Generic Object Injection Sink  security/detect-object-injection
+
+C:\Users\vaish\VS code Projects\Spotify AI DJ Engine_Internmo\frontend\src\pages\auth\LivePreview.tsx
+  38:10  warning  Function Call Object Injection Sink  security/detect-object-injection
+
+C:\Users\vaish\VS code Projects\Spotify AI DJ Engine_Internmo\frontend\src\room\roles.ts
+  5:75  warning  Generic Object Injection Sink  security/detect-object-injection
+  5:89  warning  Generic Object Injection Sink  security/detect-object-injection
+
+C:\Users\vaish\VS code Projects\Spotify AI DJ Engine_Internmo\frontend\src\room\store.ts
+  387:19  warning  Variable Assigned to Object Injection Sink  security/detect-object-injection
+
+C:\Users\vaish\VS code Projects\Spotify AI DJ Engine_Internmo\frontend\src\room\ui\RoomBanner.tsx
+  69:40  warning  Generic Object Injection Sink  security/detect-object-injection
+
+C:\Users\vaish\VS code Projects\Spotify AI DJ Engine_Internmo\frontend\src\room\ui\SoundclashPanel.tsx
+  106:33   warning  Generic Object Injection Sink  security/detect-object-injection
+  161:29   warning  Generic Object Injection Sink  security/detect-object-injection
+  168:22   warning  Generic Object Injection Sink  security/detect-object-injection
+  168:57   warning  Generic Object Injection Sink  security/detect-object-injection
+  168:102  warning  Generic Object Injection Sink  security/detect-object-injection
+  171:26   warning  Generic Object Injection Sink  security/detect-object-injection
+  174:26   warning  Generic Object Injection Sink  security/detect-object-injection
+
+C:\Users\vaish\VS code Projects\Spotify AI DJ Engine_Internmo\frontend\src\room\ui\reactions.ts
+  22:28  warning  Generic Object Injection Sink  security/detect-object-injection
+
+C:\Users\vaish\VS code Projects\Spotify AI DJ Engine_Internmo\frontend\src\state\likes.ts
+  36:22  warning  Generic Object Injection Sink  security/detect-object-injection
+  38:26  warning  Generic Object Injection Sink  security/detect-object-injection
+  39:10  warning  Generic Object Injection Sink  security/detect-object-injection
+
+✖ 31 problems (0 errors, 31 warnings)
+

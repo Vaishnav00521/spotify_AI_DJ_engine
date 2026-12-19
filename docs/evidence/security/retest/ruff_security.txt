@@ -1,0 +1,133 @@
+S101 Use of `assert` detected
+  --> app/ai_dj/llm.py:82:9
+   |
+80 |             if response.status_code != 400 or index == len(attempts) - 1:
+81 |                 break
+82 |         assert response is not None
+   |         ^^^^^^
+83 |         return self._read(response)
+   |
+
+S101 Use of `assert` detected
+   --> app/ai_dj/matcher.py:107:5
+    |
+105 |         if best is None or (option.valid, -option.delta_pct) > (best.valid, -best.delta_pct):
+106 |             best = option
+107 |     assert best is not None
+    |     ^^^^^^
+108 |     return best
+    |
+
+S101 Use of `assert` detected
+  --> app/gateway/clash.py:52:9
+   |
+51 |     def _seconds_left(self, room: RoomState, now: float) -> float:
+52 |         assert room.now is not None
+   |         ^^^^^^
+53 |         return room.now.duration_seconds - (now - room.now.started_mono)
+   |
+
+S101 Use of `assert` detected
+   --> app/gateway/clash.py:111:9
+    |
+110 |     def _incumbent(self, room: RoomState) -> tuple[Any, Any] | None:
+111 |         assert room.now is not None
+    |         ^^^^^^
+112 |         current = self.gw._facts(room.now.track_id)
+113 |         entries = room.ordered_entries()
+    |
+
+S101 Use of `assert` detected
+   --> app/gateway/queue_state_machine.py:98:13
+    |
+ 96 |             following = [e.position for e in entries if e.position > anchor.position]
+ 97 |             position = position_between(anchor.position, min(following) if following else None)
+ 98 |             assert position is not None
+    |             ^^^^^^
+ 99 |     entry = Entry(entry_id, track_id, position, frozenset(), False, source, added_by)
+100 |     return (*entries, entry)
+    |
+
+S101 Use of `assert` detected
+   --> app/gateway/service.py:488:9
+    |
+487 |     def _step_playback(self, room: RoomState, now: float, effects: list[Effect]) -> None:
+488 |         assert room.now is not None
+    |         ^^^^^^
+489 |         if room.now.phase == "awaiting_selection":
+490 |             return
+    |
+
+S101 Use of `assert` detected
+   --> app/gateway/service.py:507:9
+    |
+506 |     def _compute_choice(self, room: RoomState, excluded: frozenset[str]) -> NextChoice:
+507 |         assert room.now is not None
+    |         ^^^^^^
+508 |         current = self._facts(room.now.track_id)
+509 |         if current is None:
+    |
+
+S101 Use of `assert` detected
+   --> app/gateway/service.py:529:9
+    |
+528 |     def _decide(self, room: RoomState, excluded: frozenset[str] = frozenset()) -> Decision:
+529 |         assert room.now is not None
+    |         ^^^^^^
+530 |         room.decision_generation += 1
+531 |         decision = Decision(
+    |
+
+S101 Use of `assert` detected
+   --> app/gateway/service.py:541:9
+    |
+540 |     def _begin_outro(self, room: RoomState, effects: list[Effect]) -> None:
+541 |         assert room.now is not None
+    |         ^^^^^^
+542 |         room.now.phase = "outro"
+543 |         decision = self._decide(room)
+    |
+
+S101 Use of `assert` detected
+   --> app/gateway/service.py:631:9
+    |
+630 |     def _advance(self, room: RoomState, effects: list[Effect]) -> None:
+631 |         assert room.now is not None
+    |         ^^^^^^
+632 |         decision = room.decision or self._decide(room)
+633 |         if not decision.choice.found:
+    |
+
+S101 Use of `assert` detected
+   --> app/gateway/service.py:647:9
+    |
+645 |     def _start_next(self, room: RoomState, decision: Decision) -> None:
+646 |         choice = decision.choice
+647 |         assert room.now is not None and choice.track is not None
+    |         ^^^^^^
+648 |         info = self.catalogue.cached(choice.track.id)
+649 |         previous = room.now.track_id
+    |
+
+S101 Use of `assert` detected
+   --> app/services/ai.py:104:5
+    |
+103 |     next_info = await gw.catalogue.get(selected.track.id)
+104 |     assert next_info is not None
+    |     ^^^^^^
+105 |     text = await generate_transition(
+106 |         TransitionRequest(
+    |
+
+S101 Use of `assert` detected
+   --> app/services/ai.py:118:5
+    |
+116 |     )
+117 |     reason = match_reason_dict(selected.reason)
+118 |     assert reason is not None
+    |     ^^^^^^
+119 |     return SegueOut(
+120 |         selected_track_id=selected.track.id,
+    |
+
+Found 13 errors.
