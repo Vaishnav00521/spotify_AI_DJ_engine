@@ -72,6 +72,8 @@ PROTECTED = [
     ("PUT", "/admin/tracks/t_2001/acoustic-profile"),
     ("POST", "/admin/tracks/t_2001/timeline"),
     ("POST", "/admin/tracks/t_2001/audio"),
+    ("POST", "/admin/tracks/t_2001/cover"),
+    ("DELETE", "/admin/tracks/t_2001/cover"),
     ("DELETE", "/admin/tracks/t_2001"),
     ("POST", "/lounges"),
     ("POST", "/lounges/join"),
@@ -110,6 +112,8 @@ ADMIN_CALLS = [
     ("PUT", "/admin/tracks/t_2001/acoustic-profile"),
     ("POST", "/admin/tracks/t_2001/timeline"),
     ("POST", "/admin/tracks/t_2001/audio"),
+    ("POST", "/admin/tracks/t_2001/cover"),
+    ("DELETE", "/admin/tracks/t_2001/cover"),
     ("POST", "/admin/recommender/retrain"),
 ]
 
@@ -134,7 +138,10 @@ async def test_admin_endpoints_refuse_every_lounge_role_even_with_a_bad_body(
 async def test_admin_passes_the_role_check(client, make_user, catalogue, method, path):
     admin = await make_user("boss", admin=True)
     r = await client.request(method, f"/api/v1{path}", json={}, headers=admin.headers)
-    assert r.status_code == {"/admin/recommender/retrain": 202}.get(path, 422)
+    assert r.status_code == {
+        ("POST", "/admin/recommender/retrain"): 202,
+        ("DELETE", "/admin/tracks/t_2001/cover"): 204,
+    }.get((method, path), 422)
 
 
 LOUNGE_ROLES = ["non_member", "listener", "co_dj", "host", "removed", "admin"]

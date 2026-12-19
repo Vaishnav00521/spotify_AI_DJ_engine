@@ -34,6 +34,7 @@ class TrackOut(ApiModel):
     artist: str
     duration_seconds: int
     audio_asset_url: str | None
+    cover_asset_url: str | None = None
     acoustic: AcousticOut
 
 
@@ -68,6 +69,10 @@ class LikeState(ApiModel):
 
 class AudioOut(ApiModel):
     audio_asset_url: str
+
+
+class CoverOut(ApiModel):
+    cover_asset_url: str
 
 
 class TrackPage(ApiModel):

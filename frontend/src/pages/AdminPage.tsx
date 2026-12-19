@@ -6,20 +6,24 @@ import {
   createTrack,
   deleteTrack,
   listTracks,
+  removeTrackCover,
   replaceAcousticProfile,
   retrainRecommender,
   uploadTrackAudio,
+  uploadTrackCover,
   type TimelineInput,
 } from "../api/endpoints";
 import { ApiError, mediaUrl } from "../api/http";
 import type { Track } from "../api/types";
 import { buttonPrimary, buttonSecondary, Field } from "../components/Field";
 import StatusPanel from "../components/StatusPanel";
+import { TrackCover } from "../components/tracks/TrackCover";
 import { LogoMark } from "../motion/LogoMark";
 import { Panel } from "../motion/Panel";
 import { showToast } from "../motion/toast";
 import { useAuth } from "../state/auth";
 import { AudioPreview } from "./admin/AudioPreview";
+import { MAX_COVER_BYTES, prepareCover } from "./admin/prepareCover";
 
 const TYPES: TimelineInput["type"][] = ["sample_credit", "trivia", "glossary", "artist_bio"];
 const TYPE_LABEL: Record<TimelineInput["type"], string> = {
@@ -223,6 +227,85 @@ function AudioForm({ track, onUploaded }: { track: Track; onUploaded: (url: stri
   );
 }
 
+function CoverForm({ track, onChanged }: { track: Track; onChanged: (url: string | null) => void }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [round, setRound] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [fileError, setFileError] = useState<string | undefined>();
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function upload(event: FormEvent) {
+    event.preventDefault();
+    setMessage(null);
+    setFileError(undefined);
+    if (!file) {
+      setFileError("Choose an image first.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const ready = await prepareCover(file);
+      if (ready.size > MAX_COVER_BYTES) {
+        setFileError("That image is over 5 MB.");
+        return;
+      }
+      const saved = await uploadTrackCover(track.trackId, ready);
+      onChanged(saved.coverAssetUrl);
+      showToast(`Cover saved for ${track.title}`, "success");
+      setFile(null);
+      setRound((n) => n + 1);
+      setMessage({ ok: true, text: "Cover saved." });
+    } catch (error) {
+      if (error instanceof ApiError && error.fields.file) setFileError(error.fields.file);
+      setMessage({ ok: false, text: say(error, "Couldn't upload the cover. Try again.") });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove() {
+    setMessage(null);
+    setBusy(true);
+    try {
+      await removeTrackCover(track.trackId);
+      onChanged(null);
+      showToast(`Cover removed from ${track.title}`, "info");
+      setMessage({ ok: true, text: "Cover removed." });
+    } catch (error) {
+      setMessage({ ok: false, text: say(error, "Couldn't remove the cover. Try again.") });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={(e) => void upload(e)} noValidate className="space-y-3" aria-label={`Cover for ${track.title}`}>
+      <div className="flex flex-wrap items-center gap-4">
+        <TrackCover trackId={track.trackId} coverUrl={track.coverAssetUrl} acoustic={track.acoustic} size={96} />
+        <p className="text-sm text-muted">
+          {track.coverAssetUrl ? "This track has an uploaded cover." : "Showing the built-in cover, or generated art if there is none."}
+        </p>
+      </div>
+      <Field
+        key={round}
+        label="Cover image"
+        type="file"
+        accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+        hint="PNG, JPEG or WebP, up to 5 MB. It is cropped to a square and shrunk before it is sent. A new image replaces the current one."
+        error={fileError}
+        onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" className={buttonSecondary} disabled={busy}>Upload cover</button>
+        {track.coverAssetUrl && (
+          <button type="button" className={buttonSecondary} disabled={busy} onClick={() => void remove()}>Remove cover</button>
+        )}
+        <FormMessage message={message} />
+      </div>
+    </form>
+  );
+}
+
 function DeleteTrackForm({ track, onDeleted }: { track: Track; onDeleted: (trackId: string) => void }) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -250,7 +333,7 @@ function DeleteTrackForm({ track, onDeleted }: { track: Track; onDeleted: (track
       {asking ? (
         <div role="alertdialog" aria-label="Confirm delete" className="pop-in space-y-3 rounded-(--radius-control) border border-coral p-3">
           <p className="text-sm">
-            Delete <strong>{track.title}</strong>? Its notes and audio file are removed, and so are the likes and plays people have of it. This can&apos;t be undone.
+            Delete <strong>{track.title}</strong>? Its notes, audio file and cover are removed, and so are the likes and plays people have of it. This can&apos;t be undone.
           </p>
           <div className="flex flex-wrap gap-3">
             <button type="button" className={`${buttonSecondary} border-coral text-coral`} disabled={busy} onClick={() => void remove()}>
@@ -419,6 +502,11 @@ export default function AdminPage() {
                   key={`u-${track.trackId}`}
                   track={track}
                   onUploaded={(url) => setTracks((list) => list?.map((x) => (x.trackId === track.trackId ? { ...x, audioAssetUrl: url } : x)) ?? null)}
+                />
+                <CoverForm
+                  key={`c-${track.trackId}`}
+                  track={track}
+                  onChanged={(url) => setTracks((list) => list?.map((x) => (x.trackId === track.trackId ? { ...x, coverAssetUrl: url } : x)) ?? null)}
                 />
                 <TimelineForm key={`t-${track.trackId}`} track={track} />
                 <DeleteTrackForm

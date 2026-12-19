@@ -4,14 +4,15 @@ import { useCover } from "./coverImage";
 
 interface TrackCoverProps {
   trackId?: string | undefined;
+  coverUrl?: string | null | undefined;
   acoustic: Acoustic;
   size?: number;
   className?: string;
 }
 
-export function TrackCover({ trackId, acoustic, size = 48, className = "" }: TrackCoverProps) {
+export function TrackCover({ trackId, coverUrl, acoustic, size = 48, className = "" }: TrackCoverProps) {
   const { from, to } = coverColors(coverSpec(acoustic));
-  const photo = useCover(trackId);
+  const photo = useCover(trackId, coverUrl);
   return (
     <span
       aria-hidden="true"

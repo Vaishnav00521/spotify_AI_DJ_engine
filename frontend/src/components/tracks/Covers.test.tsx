@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 import { trackFixture } from "../../test/api";
 import { CoverArt } from "../../room/ui/CoverArt";
 import { AmbientCover } from "./AmbientCover";
-import { coverSrc, loadCover, rememberCover, tinySrc } from "./coverImage";
+import { mediaUrl } from "../../api/http";
+import { coverAddress, coverSrc, loadCover, rememberCover, tinySrc } from "./coverImage";
 import { MiniCover } from "./MiniCover";
 import { TrackCard } from "./TrackCard";
 import { TrackCover } from "./TrackCover";
@@ -175,5 +176,90 @@ describe("the ambient glow behind the player", () => {
     rerender(<AmbientCover trackId="t_2002" />);
     await act(async () => {});
     expect(screen.getByTestId("ambient-cover").getAttribute("style")).toContain("t_2002");
+  });
+});
+
+describe("an uploaded cover", () => {
+  const UPLOADED = "/media/covers/t_2063.png?v=abc123def4";
+
+  it("is addressed through the media origin, not the built-in folder", () => {
+    expect(coverAddress("t_2063", UPLOADED)).toBe(mediaUrl(UPLOADED));
+    expect(coverAddress("t_2063", null)).toBe(coverSrc("t_2063"));
+    expect(coverAddress("t_2063")).toBe(coverSrc("t_2063"));
+  });
+
+  it("is loaded from its own address and remembered under it", async () => {
+    useFakeImages("load");
+    expect(await loadCover("t_2063", UPLOADED)).toBe(true);
+    expect(FakeImage.created[0]?.src).toBe(mediaUrl(UPLOADED));
+    expect(await loadCover("t_2063", UPLOADED)).toBe(true);
+    expect(FakeImage.created).toHaveLength(1);
+  });
+
+  it("is a different picture from the built-in one for the same track", async () => {
+    useFakeImages("error");
+    expect(await loadCover("t_2064")).toBe(false);
+    useFakeImages("load");
+    expect(await loadCover("t_2064", "/media/covers/t_2064.webp?v=1111111111")).toBe(true);
+  });
+
+  it("is a new picture when the version in its address changes", async () => {
+    useFakeImages("load");
+    await loadCover("t_2065", "/media/covers/t_2065.png?v=aaaaaaaaaa");
+    await loadCover("t_2065", "/media/covers/t_2065.png?v=bbbbbbbbbb");
+    expect(FakeImage.created).toHaveLength(2);
+  });
+
+  it("shows on the mini cover, replacing generated art", async () => {
+    useFakeImages("load");
+    render(<MiniCover acoustic={ACOUSTIC} trackId="t_2063" coverUrl={UPLOADED} />);
+    const cover = screen.getByTestId("mini-cover");
+    await waitFor(() => expect(cover).toHaveAttribute("data-photo", "true"));
+    expect(cover.querySelector("img")).toHaveAttribute("src", mediaUrl(UPLOADED));
+  });
+
+  it("falls back to generated art when the file cannot be loaded", async () => {
+    useFakeImages("error");
+    render(<MiniCover acoustic={ACOUSTIC} trackId="t_2066" coverUrl="/media/covers/t_2066.png?v=cccccccccc" />);
+    await act(async () => {});
+    expect(screen.getByTestId("mini-cover")).toHaveAttribute("data-photo", "false");
+  });
+
+  it("shows on a library card from the track's own address", async () => {
+    useFakeImages("load");
+    render(
+      <MemoryRouter>
+        <ul>
+          <TrackCard track={trackFixture("t_2063", "Fresh", "New Act", { coverAssetUrl: UPLOADED })} />
+        </ul>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(screen.getByTestId("mini-cover")).toHaveAttribute("data-photo", "true"));
+    expect(screen.getByTestId("mini-cover").querySelector("img")).toHaveAttribute("src", mediaUrl(UPLOADED));
+  });
+
+  it("becomes the vinyl label", async () => {
+    useFakeImages("load");
+    render(<CoverArt track={ACOUSTIC} trackId="t_2063" coverUrl={UPLOADED} playing={false} />);
+    await waitFor(() => expect(screen.getByTestId("cover-art")).toHaveAttribute("data-photo", "true"));
+    expect(screen.getByTestId("cover-art").querySelector("image")).toHaveAttribute("href", mediaUrl(UPLOADED));
+  });
+
+  it("drives a darkened glow made from the full image", async () => {
+    useFakeImages("load");
+    render(<AmbientCover trackId="t_2063" coverUrl={UPLOADED} />);
+    const glow = await screen.findByTestId("ambient-cover");
+    expect(glow).toHaveAttribute("data-uploaded", "true");
+    expect(glow.className).toContain("ambient-cover-uploaded");
+    expect(glow.getAttribute("style")).toContain(mediaUrl(UPLOADED));
+    expect(glow.getAttribute("style")).not.toContain("/covers/tiny/");
+  });
+
+  it("leaves the built-in glow unchanged", () => {
+    rememberCover("t_2001", true);
+    render(<AmbientCover trackId="t_2001" />);
+    const glow = screen.getByTestId("ambient-cover");
+    expect(glow).toHaveAttribute("data-uploaded", "false");
+    expect(glow.className).not.toContain("ambient-cover-uploaded");
   });
 });

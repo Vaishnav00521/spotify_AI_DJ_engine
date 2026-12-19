@@ -87,6 +87,19 @@ async def test_an_unused_track_is_deleted_with_its_notes_and_audio(world):
         assert left == []
 
 
+async def test_its_cover_file_goes_with_it(world):
+    tid = await world.make_track()
+    up = await world.client.post(
+        f"{ADMIN}/{tid}/cover",
+        files={"file": ("c.png", b"\x89PNG\r\n\x1a\n" + b"\x01" * 50, "application/octet-stream")},
+        headers=world.admin.headers,
+    )
+    assert up.status_code == 200
+    assert (world.media / "covers" / f"{tid}.png").exists()
+    assert (await world.delete(tid)).status_code == 200
+    assert not (world.media / "covers" / f"{tid}.png").exists()
+
+
 async def test_likes_and_listening_history_for_it_go_with_it(world, make_user):
     tid = await world.make_track()
     fan = await make_user("fan")

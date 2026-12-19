@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Request, UploadFile
+from fastapi import APIRouter, Depends, Request, Response, UploadFile
 
 from app.auth.deps import SessionDep, require_admin
 from app.errors import AppError
@@ -7,6 +7,7 @@ from app.schemas.tracks import (
     AcousticIn,
     AcousticOut,
     AudioOut,
+    CoverOut,
     DeletedTrack,
     TimelineCreate,
     TimelineItem,
@@ -70,6 +71,27 @@ async def upload_audio(
     )
     await _refresh(request, track_id)
     return stored
+
+
+@router.post("/tracks/{track_id}/cover", response_model=CoverOut)
+async def upload_cover(
+    track_id: str, file: UploadFile, request: Request, db: SessionDep
+) -> CoverOut:
+    data = await file.read(track_service.MAX_COVER_BYTES + 1)
+    if len(data) > track_service.MAX_COVER_BYTES:
+        raise AppError(413, "FILE_TOO_LARGE", "Cover images can be up to 5 MB.")
+    stored = await track_service.store_cover(
+        db, request.app.state.settings.media_dir, track_id, data
+    )
+    await _refresh(request, track_id)
+    return stored
+
+
+@router.delete("/tracks/{track_id}/cover", status_code=204)
+async def remove_cover(track_id: str, request: Request, db: SessionDep) -> Response:
+    await track_service.remove_cover(db, request.app.state.settings.media_dir, track_id)
+    await _refresh(request, track_id)
+    return Response(status_code=204)
 
 
 @router.post("/recommender/retrain", status_code=202, response_model=RetrainStarted)

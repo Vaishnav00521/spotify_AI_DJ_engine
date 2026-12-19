@@ -184,8 +184,8 @@ export default function TrackPage() {
       <Link to="/library" className="text-sm text-violet underline">← Library</Link>
 
       <header className="relative isolate flex flex-wrap items-center gap-6 overflow-hidden rounded-(--radius-panel) p-5">
-        <AmbientCover trackId={t.trackId} />
-        <CoverArt track={a} trackId={t.trackId} playing={playing} />
+        <AmbientCover trackId={t.trackId} coverUrl={t.coverAssetUrl} />
+        <CoverArt track={a} trackId={t.trackId} coverUrl={t.coverAssetUrl} playing={playing} />
         <div className="min-w-0 grow space-y-3">
           <div>
             <h1 className="font-display text-3xl font-semibold tracking-tight">{t.title}</h1>

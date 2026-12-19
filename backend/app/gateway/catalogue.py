@@ -18,6 +18,7 @@ class TrackInfo:
     bio: str
     notes: tuple[Note, ...]
     audio_url: str | None
+    cover_url: str | None
 
 
 def to_info(track: Track, events: list[TrackTimelineEvent]) -> TrackInfo:
@@ -40,6 +41,7 @@ def to_info(track: Track, events: list[TrackTimelineEvent]) -> TrackInfo:
         bio=track.artist_bio,
         notes=notes,
         audio_url=track.audio_asset_url,
+        cover_url=track.cover_asset_url,
     )
 
 

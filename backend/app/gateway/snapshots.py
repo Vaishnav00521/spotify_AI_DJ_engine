@@ -154,6 +154,7 @@ def track_facts(ids: Iterable[str], catalogue: TrackCatalogue) -> dict[str, Any]
             "artist": f.artist,
             "durationSeconds": info.duration_seconds,
             "audioUrl": info.audio_url,
+            "coverUrl": info.cover_url,
             "acoustic": {
                 "bpm": float(f.bpm),
                 "camelotKey": f.camelot_key,

@@ -30,6 +30,7 @@ export interface Track {
   artist: string;
   durationSeconds: number;
   audioAssetUrl: string | null;
+  coverAssetUrl?: string | null;
   acoustic: Acoustic;
 }
 

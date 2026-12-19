@@ -128,6 +128,7 @@ class Track(Base):
     artist: Mapped[str] = mapped_column(Text, nullable=False)
     duration_seconds: Mapped[int] = mapped_column(Integer, nullable=False)
     audio_asset_url: Mapped[str | None] = mapped_column(Text)
+    cover_asset_url: Mapped[str | None] = mapped_column(Text)
     bpm: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False)
     camelot_key: Mapped[str] = mapped_column(String(3), nullable=False)
     energy: Mapped[Decimal] = mapped_column(Numeric(3, 2), nullable=False)
