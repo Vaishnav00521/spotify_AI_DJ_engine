@@ -110,6 +110,7 @@ To try two people at once, use a normal window and a private window. Two tabs of
 | `BATCH_FLUSH_SECONDS`, `BATCH_FLUSH_EVENTS` | `1`, `50` | |
 | `LOG_LEVEL` | `INFO` | |
 | `SEED_ADMIN_PASSWORD`, `SEED_HOST_PASSWORD`, `SEED_CODJ_PASSWORD`, `SEED_LISTENER_PASSWORD` | none | Development accounts |
+| `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, `BOOTSTRAP_ADMIN_NAME` | none, none, `Administrator` | Production only: read by `python -m scripts.bootstrap`; the password needs 12 or more characters. See [DEPLOYMENT.md](DEPLOYMENT.md) |
 | `VITE_API_URL`, `VITE_WS_URL` | `http://localhost:8000`, `ws://localhost:8000` | Frontend. **Anything starting `VITE_` is visible in the browser**, so never put a secret there |
 
 ---
