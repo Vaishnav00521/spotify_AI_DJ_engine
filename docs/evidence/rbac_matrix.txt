@@ -1,8 +1,8 @@
 # RBAC matrix: docker compose exec -T backend python -m scripts.rbac_matrix
-# Date: 2026-12-19 · Commit: 0ef165c (+ uncommitted DELETE /admin/tracks/{id} and its matrix row) · Docker on Windows, localhost, seeded accounts
+# Date: 2026-12-19 · Commit: 0f909de (+ uncommitted D-75 cover upload) · Docker on Windows, localhost, seeded accounts
 # 'allow' = the server got past the permission check (any answer except FORBIDDEN or 401/403/404); payloads are harmless, so allowed roles stop later at validation.
 # The last column of each cell is the answer code seen. A '!' would mark a cell that disagrees with docs/SECURITY.md.
-# This run has 33 actions (132 cells); the earlier run (128 cells, 2026-12-17) did not have the delete-a-track row. DELETE track as admin answers 409 because t_2001 is in use, which is past the permission check.
+# This run has 35 actions (140 cells); the earlier run (132 cells) did not have the two cover rows. DELETE cover as admin answers 204 (it clears a cover that t_2001 does not have, which is harmless); DELETE track as admin answers 409 because t_2001 is in use, which is past the permission check.
 
 action                         needs          listener         co_dj          host         admin
 chat                           listener  allow      ok allow      ok allow      ok allow      ok
@@ -35,9 +35,11 @@ POST /admin/tracks             admin      deny     403  deny     403  deny     4
 PUT acoustic-profile           admin      deny     403  deny     403  deny     403 allow     422
 POST timeline                  admin      deny     403  deny     403  deny     403 allow     422
 POST audio                     admin      deny     403  deny     403  deny     403 allow     422
+POST cover                     admin      deny     403  deny     403  deny     403 allow     422
+DELETE cover                   admin      deny     403  deny     403  deny     403 allow     204
 POST retrain                   admin      deny     403  deny     403  deny     403 allow     202
 DELETE track                   admin      deny     403  deny     403  deny     403 allow     409
 another lounge's analytics     admin      deny     403  deny     403  deny     403 allow     200
 
-role x action cells: 132/132 match the matrix in SECURITY.md
-signed-out requests to the same 12 REST routes: all 401
+role x action cells: 140/140 match the matrix in SECURITY.md
+signed-out requests to the same 14 REST routes: all 401

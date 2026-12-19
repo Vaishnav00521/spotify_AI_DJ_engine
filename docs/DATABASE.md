@@ -135,6 +135,7 @@ The diagram shows key columns only. Full definitions follow.
 | title, artist | TEXT | NOT NULL |
 | duration_seconds | INT | CHECK > 0 |
 | audio_asset_url | TEXT | NULL until audio is uploaded |
+| cover_asset_url | TEXT | NULL until a cover is uploaded (migration `0002`); holds the address with its `?v=` version |
 | bpm | NUMERIC(5,2) | CHECK > 0 AND ≤ 300 |
 | camelot_key | TEXT | CHECK `~ '^(1[0-2]\|[1-9])[AB]$'` |
 | energy, valence | NUMERIC(3,2) | CHECK BETWEEN 0 AND 1 |

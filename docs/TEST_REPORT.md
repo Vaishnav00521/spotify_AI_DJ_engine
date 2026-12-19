@@ -10,12 +10,12 @@ What was run, what it showed, and what was **not** shown. Raw output for every l
 
 | Area | Result | Target | Verdict |
 |---|---|---|---|
-| Backend tests | 976 passed (996 before D-73, when 49 Claude-specific and dev-adapter tests were replaced by 29 for the Gemini client; the 996 was 984 plus 12 for deleting tracks D-72) | all pass | Pass |
-| Frontend tests | 827 passed (41 files; 783 before the cover photographs, D-74, which added 44) | all pass | Pass |
+| Backend tests | 1010 passed (976 before the cover upload, D-75, which added 34); 976 passed (996 before D-73, when 49 Claude-specific and dev-adapter tests were replaced by 29 for the Gemini client; the 996 was 984 plus 12 for deleting tracks D-72) | all pass | Pass |
+| Frontend tests | 855 passed (43 files; 827 before the cover upload, D-75, which added 28; 783 before the cover photographs, D-74, 44) | all pass | Pass |
 | Type check and lint | `tsc --noEmit` clean; `ruff check` and `ruff format --check` clean (144 files) | clean | Pass |
 | Coverage, `ai_dj` + `gateway` | 95% (lowest module `gateway/handlers.py` 86%), re-measured after D-66 | ≥ 80% | Pass |
 | Harmonic validity (KPI-5) | Boundary tests and 1,200 randomised cases: every chosen segue satisfies the BPM and Camelot rules | 100% | Pass |
-| RBAC matrix | 132 of 132 cells match SECURITY.md; signed-out requests to 12 routes all 401 | 100% | Pass |
+| RBAC matrix | 140 of 140 cells match SECURITY.md; signed-out requests to 14 routes all 401 | 100% | Pass |
 | Live room check, Phase 2 | 18 of 18 | all | Pass |
 | Live social check, Phase 3 | 24 of 24 (re-run after D-66) | all | Pass |
 | Load test | 10 of 10 checks | all | Pass (one machine) |
@@ -68,7 +68,7 @@ These drive the running server with real WebSocket clients.
 |---|---|---|
 | `live_room_check` | 18 of 18 | Three clients; snapshot first and under 2 s; concurrent votes converge to identical order and counts; a listener cannot promote; ending the lounge closes every socket with 4410 |
 | `live_social_check` | 24 of 24 | Chat, typing, reactions, sentiment, moderation, Soundclash open → vote → resolve, grounded Q&A, analytics permissions |
-| `rbac_matrix` | 132 of 132 | Every restricted action as listener, co-DJ, host and admin |
+| `rbac_matrix` | 140 of 140 | Every restricted action as listener, co-DJ, host and admin |
 | `load_test` | 10 of 10 | See PERFORMANCE.md |
 | `demo_chat_burst` | gauge 0.93 before; below 0.5 within 8.4 s and below 0.4 within 14.4 s of the first complaint | AC-2.3 (the room mood moves within the PRD's window) |
 | `live_llm_check` | Earlier run: `fallback=billing`, 6 calls, 0 live, 6 template. Now (Gemini): 30 calls, 28 live, 2 refused by the app's own checks | Both the fallback and the live call work |

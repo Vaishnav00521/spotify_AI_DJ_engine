@@ -1,0 +1,25 @@
+# Admin cover upload (D-75)
+# Date: 2026-12-19 · Commit: 0f909de (+ uncommitted D-75 changes) · Windows 11, Docker stack on localhost, headless Chrome, seeded admin and host accounts
+# Part 1: `docker compose exec -T backend pytest -q` (full suite) and `npx vitest run` in frontend/
+# Part 2: headless Chrome through the real Admin page (scenCoverAdmin.mjs, outside the repository): a test track is created, a 3,200 x 4,267 JPEG (3,053,144 bytes, a CC0 photo from the cover work) is chosen in the form and uploaded, then the library, the track page and a running lounge are read, the cover is removed from the form, and the test track and the cover on t_2001 are deleted again.
+# Not covered: a person looking at it, a phone, Safari or Firefox. Browsers without OffscreenCanvas send the original file, which this run did not exercise outside the unit test.
+
+Part 1: suites
+  backend             1010 passed in 215 s (976 before; 34 new)
+  ruff check / format clean
+  frontend            855 passed, 43 files (827 before; 28 new); tsc --noEmit clean
+  rbac_matrix         140 of 140 cells, signed-out requests to 14 routes all 401 (docs/evidence/rbac_matrix.txt)
+  migration 0002      upgrade, downgrade, repeat and no-drift tests pass; applied to the dev database with `alembic upgrade head`
+
+Part 2: browser run
+  created track                    t_2063
+  uploaded from the form           coverAssetUrl /media/covers/t_2063.webp?v=e381a7497e
+  served                           200, image/webp, 212,004 bytes (original 3,053,144: cropped to the centre square, at most 800 px, written as WebP by the browser)
+  Admin form after upload          "This track has an uploaded cover.", Remove cover button shown, "Cover saved." and a toast
+  library card for the track       photo shown, img src http://localhost:8000/media/covers/t_2063.webp?v=e381a7497e
+  track page                       vinyl label shows the photo, glow is the uploaded kind
+  Remove cover (from the form)     coverAssetUrl null; the file now answers 404
+  POST /cover with no file         422
+  uploaded cover on seeded t_2001  200, /media/covers/t_2001.jpg?v=6ac23ae5dd; in a running lounge the vinyl label uses it and the glow has filter blur(14px) brightness(0.43)
+  clean-up                         t_2001 cover removed (204), test track deleted (200), media/covers empty
+  console                          no errors
