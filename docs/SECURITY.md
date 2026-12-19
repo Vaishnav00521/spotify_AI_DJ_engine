@@ -74,7 +74,7 @@ Giving someone a global `host` role would make them Host of every room, so that 
 | Break a Soundclash tie | ✗ | ✗ | ✓ | ✓ |
 | Mute, remove, lock, transfer Host, set Co-DJ | ✗ | ✗ | ✓ | ✓ |
 | Start, end, change settings | ✗ | ✗ | ✓ | ✓ |
-| Track admin (create, edit, upload audio, **delete**), retrain the recommender | ✗ | ✗ | ✗ | ✓ |
+| Track admin (create, edit, upload audio, **upload or remove a cover**, **delete**), retrain the recommender | ✗ | ✗ | ✗ | ✓ |
 | View another lounge's analytics | ✗ | ✗ | ✗ | ✓ |
 
 This table is the expected result for `scripts/rbac_matrix.py`.
@@ -118,6 +118,7 @@ The UI hides controls a user cannot use. That is convenience, never protection.
 | Display name, vibe | 1–40 / 1–60 characters | Same |
 | Acoustic profile | Ranges and the 24 key codes, in Pydantic **and** database CHECKs | Not applicable |
 | Audio upload | 25 MB limit, type checked from content, server-generated filename | Served with a fixed audio content type and `nosniff` |
+| Cover upload | 5 MB limit, PNG, JPEG or WebP checked from content (SVG and GIF are refused), server-generated filename | Served with a fixed image content type and `nosniff`; the page shows it in an `<img>` or a CSS background, never as a document |
 | Emoji reaction | Must be in a fixed list | Not applicable |
 | IDs | Pattern check | Not applicable |
 

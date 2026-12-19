@@ -661,6 +661,23 @@ Where [IMPLEMENTATION.md](IMPLEMENTATION.md#3-decision-register) and this file d
 
 **Consequences:** the RBAC matrix has 128 cells (was 124) and 11 signed-out routes (was 10). Evidence for the earlier runs is kept as it was.
 
+### D-75 Admins can upload a cover image for any track
+**Date:** 2026-12-19 · **Status:** Accepted · **Type:** New feature, one new migration, no change to the locked stack
+
+**Context:** D-74 gave the 60 seeded tracks a photograph each and left "an admin cover upload" out. A track an admin creates afterwards had only generated art.
+
+**Decision:** The Admin page has a cover form per track, next to the audio form: it shows the current cover, takes a PNG, JPEG or WebP, and has Upload cover and Remove cover. The file goes to `POST /admin/tracks/{id}/cover` and is stored at `media/covers/{trackId}.{png|jpg|webp}`; `DELETE` on the same path removes it. `tracks.cover_asset_url` (migration `0002`, nullable) holds the address, with a `?v=` content hash so a replaced picture can never be shown from a stale cache. The address reaches every client in `coverAssetUrl` on the REST track shapes and `coverUrl` in the room's track details, so the library, suggestions, liked list, queue, Soundclash, vinyl label and track page all show it. An uploaded cover wins over the built-in photograph for the same id; removing it brings the built-in one (or generated art) back.
+
+**No new dependency:** the server cannot decode images (Pillow is outside the locked stack), so it stores the file as sent. What it does check is the type from the first bytes (PNG signature, JPEG start-of-image, WebP RIFF header), a 5 MB ceiling, and a server-made file name. SVG and GIF fail the check. The browser does the resizing before sending: it crops to the centre square, shrinks to at most 800 px and writes WebP (`OffscreenCanvas`), so a phone photo of several MB goes up as roughly 100 to 250 kB. Where the browser cannot do that, the original is sent and the 5 MB rule applies to it. A real browser run turned a 3.0 MB portrait JPEG into a 212 kB square WebP.
+
+**Contrast:** an uploaded picture has no measurement, so the glow behind the player is held to the same limit by construction: uploaded covers use the full image with `filter: blur(14px) brightness(0.43)`, which caps any pixel at channel 109, below the 110 cap measured for the built-in glow (worst luminance 0.03041; the six text colours stay at 4.5:1). A test reads the CSS and fails if the brightness would let a pixel exceed the measured cap. Pictures themselves carry no text on top of them (thumbnails, the vinyl label).
+
+**Not done:** server-side image decoding or resizing (needs a dependency), checking what a picture shows (the admin is responsible for the right to use it: only seeded covers are credited in [CREDITS.md](CREDITS.md)), and cropping controls (the crop is always the centre square). The Postman collection does not include the two routes, as it did not include the audio upload.
+
+**Tests:** backend 1010 (34 new: 23 in `test_cover_upload.py` covering each type, content over name, SVG, GIF and audio refused, empty, 5 MB exactly and one byte over, unknown track, path-style id, admin only, the gateway cache, the version changing with the content, remove and remove again, audio untouched; 10 more rows in the route audit and role tests; 1 for deleting a track removing its cover file). The migration is covered by the existing upgrade, downgrade, repeat and no-drift tests. Frontend 855 (28 new: 9 for the admin form, 8 for the resize helper, 10 for uploaded covers in the loader and components, 1 for the glow limit). RBAC matrix 140/140 (35 actions; was 132/132), signed-out requests 14 routes (was 12). Browser run: upload through the real form, library card, track page, room vinyl and glow, remove, and the test track deleted afterwards; no console error.
+
+**Evidence:** `docs/evidence/cover_upload.txt`, `docs/evidence/rbac_matrix.txt`.
+
 ### D-74 Cover photographs for every track, and photographs on the main pages
 **Date:** 2026-12-19 · **Status:** Accepted · **Type:** New feature, no deviation from the locked stack
 
@@ -674,7 +691,7 @@ Where [IMPLEMENTATION.md](IMPLEMENTATION.md#3-decision-register) and this file d
 
 **Tried and dropped:** a faint photograph on the global animated backdrop failed the existing contrast model (a white pixel under muted text), and the test was kept; the photographs moved to banners with a uniform shade instead. Processing settings are not trusted either: re-encoding to WebP raised some channel values above the cap, so the figures above are read from the encoded files. A "lounge" scene was dropped because every candidate showed people.
 
-**Not done:** image generation (the Gemini key's image models have no free quota), an admin cover upload, and photographs that match a track's real sound (the tracks are fictional, so a cover sets a mood only). Cover files for tracks beyond t_2060 do not exist; the two test tracks left in the dev database show the generated art.
+**Not done:** image generation (the Gemini key's image models have no free quota), an admin cover upload (added in D-75), and photographs that match a track's real sound (the tracks are fictional, so a cover sets a mood only). Cover files for tracks beyond t_2060 do not exist; the two test tracks left in the dev database show the generated art.
 
 **Tests:** frontend 827 (44 new: 17 for the loader and components, 13 for the page photographs, 14 for the asset checks: every seeded track has both files, size ceilings, real WebP headers, an open licence and a source page for each, one photograph per track, and the glow measurement). Also run in Reduced: 824, the same three tests failing by design. Browser walk: no console error, no failed image, no horizontal scroll at 375 px.
 

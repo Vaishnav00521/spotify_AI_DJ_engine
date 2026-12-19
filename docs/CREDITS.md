@@ -10,6 +10,7 @@ The track and artist names are fictional, and so are the music facts. A cover ph
 - Looked at by eye before use. Photographs showing a recognisable face, a readable number plate, a logo, a weapon or visible text were rejected.
 - Each cover is cropped square, resized to 400 px and saved as WebP, with a 32 px version for the glow behind the now-playing panel. The glow copy is dimmed so its brightest pixel stays under a measured limit.
 - Each hero photo is tone-mapped and always sits under a fixed dark shade. The contrast of all six text colours against the brightest possible pixel is measured and tested (`frontend/src/components/PhotoBanner.test.tsx`, `frontend/src/components/tracks/coverAssets.test.ts`).
+- Covers uploaded by an admin through the Admin page (D-75) are not listed here. They are stored under the server's media folder, not in the repository, and the admin who uploads one is responsible for having the right to use it.
 - The original files are not kept in the repository. The sourcing is described in [DECISIONS.md](DECISIONS.md) (D-74).
 
 ## Page photographs

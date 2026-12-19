@@ -2,7 +2,7 @@
 
 A listening room where the queue is alive. People vote tracks up and battle them head to head, while an AI DJ picks a next track that really mixes with the current one, says why, and reads the mood of the chat.
 
-> **Status: all four phases are complete, followed by three rounds of product work** (admin forms, a motion upgrade, and making every control do something), then track deletion and an animated lounge journey. Backend 976 tests and frontend 827 pass; the RBAC matrix is 132 of 132. Results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/PERFORMANCE.md](docs/PERFORMANCE.md); an honest look back is in [docs/RETROSPECTIVE.md](docs/RETROSPECTIVE.md); progress and every recorded decision are in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
+> **Status: all four phases are complete, followed by three rounds of product work** (admin forms, a motion upgrade, and making every control do something), then track deletion and an animated lounge journey. Backend 1010 tests and frontend 855 pass; the RBAC matrix is 140 of 140. Results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/PERFORMANCE.md](docs/PERFORMANCE.md); an honest look back is in [docs/RETROSPECTIVE.md](docs/RETROSPECTIVE.md); progress and every recorded decision are in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
 
 | | |
 |---|---|
@@ -38,7 +38,7 @@ A listening room where the queue is alive. People vote tracks up and battle them
 - **Host lounge settings** that change a running lounge for everyone, live.
 
 **Admin** ([D-68](docs/DECISIONS.md), [D-72](docs/DECISIONS.md))
-- Create a track, edit its acoustic profile, upload audio (type-checked by content, 25 MB limit), and **delete a track**.
+- Create a track, edit its acoustic profile, upload audio (type-checked by content, 25 MB limit), **upload or remove a cover image** (D-75), and **delete a track**.
 - A track that any lounge has used is refused with a clear message, so old lounges and summaries stay readable. Deleting also removes the track's likes, plays, notes and audio file.
 
 **Motion and visual upgrade** ([D-69](docs/DECISIONS.md), [plan](docs/MOTION_PLAN.md))
@@ -49,6 +49,7 @@ A listening room where the queue is alive. People vote tracks up and battle them
 **Cover photographs** ([D-74](docs/DECISIONS.md), [credits](docs/CREDITS.md))
 - Every track has a real photograph as its cover (60 CC0 or public-domain photos from Wikimedia Commons): in the library, suggestions, queue, Soundclash, as the spinning vinyl label, and as a soft glow behind the now-playing panel. The sign-in page, home, library, waiting room and empty Liked page carry a photograph too.
 - Text over any photograph reaches 4.5:1 contrast, measured on the encoded files and checked by tests. A track with no photo falls back to the generated art.
+- **Admins can upload a cover** for any track ([D-75](docs/DECISIONS.md)): PNG, JPEG or WebP up to 5 MB, checked by content. The browser crops it to a square and shrinks it first, and the picture shows everywhere the built-in covers do. Remove it to go back to the built-in one.
 
 **Creating a lounge, then going live** ([D-72](docs/DECISIONS.md), [plan §18](docs/MOTION_PLAN.md))
 - A short **"Lounge created" ceremony** with the invite code (skippable), then an animated **waiting room**: people orbit a logo as they join, a Share button, and a checklist that ticks itself.
@@ -94,8 +95,8 @@ Full instructions, every setting, and running without Docker: **[docs/SETUP.md](
 Run the tests (Windows: `.\tasks.ps1 test`):
 
 ```powershell
-docker compose exec backend python -m pytest -q          # 976 tests
-cd frontend; npx vitest run                              # 827 tests
+docker compose exec backend python -m pytest -q          # 1010 tests
+cd frontend; npx vitest run                              # 855 tests
 ```
 
 ---
@@ -121,7 +122,7 @@ Use a normal window as **Host** and a private window as **Listener**.
 |---|---|
 | [PRD](docs/PRD.md) | Requirements and grading criteria |
 | [Implementation plan](docs/IMPLEMENTATION.md) | Phases, decisions, risks, progress |
-| [Decisions](docs/DECISIONS.md) | Every recorded decision and deviation (D-1 to D-74) |
+| [Decisions](docs/DECISIONS.md) | Every recorded decision and deviation (D-1 to D-75) |
 | [Setup](docs/SETUP.md) | Installing and running |
 | [Architecture](docs/ARCHITECTURE.md) | How the system fits together |
 | [Feature development](docs/FEATURE_DEVELOPMENT.md) | Exact rules, and how to add a feature |
