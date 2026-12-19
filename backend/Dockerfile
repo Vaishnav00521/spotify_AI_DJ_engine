@@ -8,8 +8,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTEST_ADDOPTS="-o cache_dir=/tmp/pytest_cache"
 
 WORKDIR /app
+ARG EXTRAS=dev,audio
 COPY pyproject.toml requirements.lock ./
-RUN pip install pip==26.3.1 && mkdir app && touch app/__init__.py && pip install -c requirements.lock -e ".[dev,audio]"
+RUN pip install pip==26.3.1 && mkdir app && touch app/__init__.py && pip install -c requirements.lock -e ".[${EXTRAS}]"
 RUN useradd --create-home --uid 10001 app && mkdir -p /app/media && chown -R app:app /app
 COPY --chown=app:app . .
 
