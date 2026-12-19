@@ -17,6 +17,7 @@ export interface Variant {
   field: FieldKind;
   fieldAlpha: number;
   inward?: boolean;
+  still?: boolean;
   grain: boolean;
 }
 
@@ -79,6 +80,7 @@ export const variants: Record<VariantName, Variant> = {
     blobs: [{ color: palette.violet, x: 50, y: 0, size: 50, alpha: 0.05, drift: 0 }],
     field: "none",
     fieldAlpha: 0,
+    still: true,
     grain: true,
   },
   calm: {

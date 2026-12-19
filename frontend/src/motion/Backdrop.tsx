@@ -12,12 +12,12 @@ import { moodBlobs, variants, type Blob, type Mood, type VariantName } from "./v
 const DEFAULT_TEMPO: Partial<Record<VariantName, number>> = { stage: 124, entry: 72 };
 const COMPACT_WIDTH = 640;
 
-function BlobLayer({ blob }: { blob: Blob }) {
+function BlobLayer({ blob, still = false }: { blob: Blob; still?: boolean }) {
   const half = blob.size / 2;
   return (
     <div
       aria-hidden="true"
-      className={`aurora-blob aurora-drift-${blob.drift}`}
+      className={still ? "aurora-blob" : `aurora-blob aurora-drift-${blob.drift}`}
       style={{
         width: `${blob.size}vmax`,
         height: `${blob.size}vmax`,
@@ -152,7 +152,7 @@ function Scene({ variant, beat, mood, lean }: { variant: VariantName; beat: Beat
     <>
       <div className="blob-lean" style={{ transform: lean === 0 ? undefined : `translateX(${(lean * 5).toFixed(2)}vw)` }}>
         {config.blobs.map((blob, index) => (
-          <BlobLayer key={index} blob={blob} />
+          <BlobLayer key={index} blob={blob} still={config.still === true} />
         ))}
       </div>
       {variant === "room" &&

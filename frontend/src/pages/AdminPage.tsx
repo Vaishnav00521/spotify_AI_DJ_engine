@@ -13,7 +13,10 @@ import {
 import { ApiError, mediaUrl } from "../api/http";
 import type { Track } from "../api/types";
 import { buttonPrimary, buttonSecondary, Field } from "../components/Field";
+import { Panel } from "../motion/Panel";
+import { showToast } from "../motion/toast";
 import { useAuth } from "../state/auth";
+import { AudioPreview } from "./admin/AudioPreview";
 
 const TYPES: TimelineInput["type"][] = ["sample_credit", "trivia", "glossary", "artist_bio"];
 const TYPE_LABEL: Record<TimelineInput["type"], string> = {
@@ -27,6 +30,17 @@ const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 
 function say(error: unknown, fallback: string): string {
   return error instanceof ApiError ? error.message : fallback;
+}
+
+type Note = { ok: boolean; text: string } | null;
+
+function FormMessage({ message }: { message: Note }) {
+  if (!message) return null;
+  return (
+    <p role={message.ok ? "status" : "alert"} className={`rise-in text-sm ${message.ok ? "text-cyan" : "text-coral"}`}>
+      {message.text}
+    </p>
+  );
 }
 
 function AcousticForm({ track, onSaved }: { track: Track; onSaved: (t: Track) => void }) {
@@ -64,7 +78,7 @@ function AcousticForm({ track, onSaved }: { track: Track; onSaved: (t: Track) =>
       <Field label="Valence" inputMode="decimal" value={valence} onChange={(e) => setValence(e.target.value)} hint="0 to 1" error={fieldErrors.valence} />
       <div className="col-span-full flex flex-wrap items-center gap-3">
         <button type="submit" className={buttonPrimary}>Save profile</button>
-        {message && <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-sm text-cyan" : "text-sm text-coral"}>{message.text}</p>}
+        <FormMessage message={message} />
       </div>
     </form>
   );
@@ -108,6 +122,7 @@ function NewTrackForm({ onCreated }: { onCreated: (track: Track) => void }) {
         artistBio: values.bio.trim(),
       });
       onCreated(track);
+      showToast(`Track created: ${track.title}`, "success");
       setValues(blank);
       setMessage({ ok: true, text: `Created ${track.title} (${track.trackId}). Add its audio below.` });
     } catch (error) {
@@ -136,7 +151,7 @@ function NewTrackForm({ onCreated }: { onCreated: (track: Track) => void }) {
       </div>
       <div className="col-span-full flex flex-wrap items-center gap-3">
         <button type="submit" className={buttonPrimary} disabled={busy}>Create track</button>
-        {message && <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-sm text-cyan" : "text-sm text-coral"}>{message.text}</p>}
+        <FormMessage message={message} />
       </div>
     </form>
   );
@@ -165,6 +180,7 @@ function AudioForm({ track, onUploaded }: { track: Track; onUploaded: (url: stri
     try {
       const saved = await uploadTrackAudio(track.trackId, file);
       onUploaded(saved.audioAssetUrl);
+      showToast(`Audio uploaded for ${track.title}`, "success");
       setFile(null);
       setRound((n) => n + 1);
       setMessage({ ok: true, text: "Audio saved." });
@@ -181,7 +197,7 @@ function AudioForm({ track, onUploaded }: { track: Track; onUploaded: (url: stri
       {track.audioAssetUrl ? (
         <div className="space-y-2">
           <p className="text-sm text-muted">Current audio: {track.audioAssetUrl}</p>
-          <audio controls preload="none" src={mediaUrl(track.audioAssetUrl)} className="w-full" />
+          <AudioPreview src={mediaUrl(track.audioAssetUrl)} seed={track.trackId} />
         </div>
       ) : (
         <p className="text-sm text-muted">No audio yet.</p>
@@ -197,7 +213,7 @@ function AudioForm({ track, onUploaded }: { track: Track; onUploaded: (url: stri
       />
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" className={buttonSecondary} disabled={busy}>Upload audio</button>
-        {message && <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-sm text-cyan" : "text-sm text-coral"}>{message.text}</p>}
+        <FormMessage message={message} />
       </div>
     </form>
   );
@@ -251,7 +267,7 @@ function TimelineForm({ track }: { track: Track }) {
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" className={buttonSecondary}>Add note</button>
-        {message && <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-sm text-cyan" : "text-sm text-coral"}>{message.text}</p>}
+        <FormMessage message={message} />
       </div>
     </form>
   );
@@ -301,7 +317,7 @@ export default function AdminPage() {
       <Link to="/" className="text-sm text-violet underline">← Dashboard</Link>
       <h1 className="font-display text-3xl font-semibold tracking-tight">Admin</h1>
 
-      <section aria-labelledby="new-heading" className="space-y-4 rounded-(--radius-panel) bg-surface p-5">
+      <Panel labelledBy="new-heading" className="space-y-4">
         <h2 id="new-heading" className="text-sm font-medium text-muted">New track</h2>
         <NewTrackForm
           onCreated={(created) => {
@@ -309,9 +325,9 @@ export default function AdminPage() {
             setSelected(created.trackId);
           }}
         />
-      </section>
+      </Panel>
 
-      <section aria-labelledby="tracks-heading" className="space-y-4 rounded-(--radius-panel) bg-surface p-5">
+      <Panel labelledBy="tracks-heading" className="space-y-4">
         <h2 id="tracks-heading" className="text-sm font-medium text-muted">Tracks</h2>
         {failed && <p role="alert" className="text-coral">Couldn&apos;t load the tracks.</p>}
         {!tracks && !failed && <p role="status">Loading tracks...</p>}
@@ -335,7 +351,7 @@ export default function AdminPage() {
             </div>
             {track && (
               <div className="space-y-6">
-                <p className="text-sm text-muted">
+                <p key={track.trackId} className="fade-in text-sm text-muted">
                   {track.acoustic.bpm} BPM · {track.acoustic.camelotKey} · energy {track.acoustic.energy} · valence {track.acoustic.valence}
                 </p>
                 <AcousticForm key={`a-${track.trackId}`} track={track} onSaved={(t) => setTracks((list) => list?.map((x) => (x.trackId === t.trackId ? t : x)) ?? null)} />
@@ -349,14 +365,14 @@ export default function AdminPage() {
             )}
           </>
         )}
-      </section>
+      </Panel>
 
-      <section aria-labelledby="rec-heading" className="space-y-3 rounded-(--radius-panel) bg-surface p-5">
+      <Panel labelledBy="rec-heading" className="space-y-3">
         <h2 id="rec-heading" className="text-sm font-medium text-muted">Recommender</h2>
         <p className="text-sm">Retrains on the latest listening history. It runs in the background and never interrupts a lounge.</p>
         <button type="button" className={buttonSecondary} onClick={() => void startRetrain()}>Retrain now</button>
-        {retrain && <p role={retrain.ok ? "status" : "alert"} className={retrain.ok ? "text-sm text-cyan" : "text-sm text-coral"}>{retrain.text}</p>}
-      </section>
+        <FormMessage message={retrain} />
+      </Panel>
     </main>
   );
 }

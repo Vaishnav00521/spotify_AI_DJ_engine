@@ -1,3 +1,4 @@
+import { m } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 
@@ -5,7 +6,12 @@ import { fetchAnalytics } from "../api/endpoints";
 import { ApiError } from "../api/http";
 import type { LoungeAnalytics } from "../api/types";
 import { buttonSecondary } from "../components/Field";
+import { AnimatedNumber } from "../motion/AnimatedNumber";
+import { useMotionLevel } from "../motion/level";
+import { Panel } from "../motion/Panel";
+import { SplitText } from "../motion/SplitText";
 import { Skeleton } from "../motion/Skeleton";
+import { spring } from "../motion/tokens";
 
 type State = { kind: "loading" } | { kind: "ready"; data: LoungeAnalytics } | { kind: "error"; message: string };
 
@@ -18,13 +24,35 @@ export function formatDuration(totalSeconds: number): string {
   return `${s} s`;
 }
 
-function Figure({ label, value }: { label: string; value: string }) {
+const TILE_STAGGER = 0.06;
+
+export function Figure({
+  label,
+  value,
+  index,
+  format,
+  empty,
+}: {
+  label: string;
+  value: number | null;
+  index: number;
+  format?: (value: number) => string;
+  empty?: string;
+}) {
+  const level = useMotionLevel();
   return (
-    <div className="rounded-(--radius-control) bg-raised p-4">
+    <div className={`rounded-(--radius-control) bg-raised p-4 ${level === "full" ? "rise-in" : ""}`} style={level === "full" ? { animationDelay: `${index * TILE_STAGGER}s` } : undefined}>
       <dt className="text-xs text-muted">{label}</dt>
-      <dd className="font-display text-2xl font-semibold">{value}</dd>
+      <dd className="font-display text-2xl font-semibold">
+        {value === null ? (empty ?? "No data") : <AnimatedNumber value={value} from={0} delay={index * TILE_STAGGER} duration={0.9} {...(format ? { format } : {})} />}
+      </dd>
     </div>
   );
+}
+
+export function readingLabel(point: { ts: number; score: number; sampleSize: number }, first: number): string {
+  const minute = ((point.ts - first) / 60000).toFixed(1);
+  return `Minute ${minute} · mood ${Math.round(point.score * 100)} · ${point.sampleSize} ${point.sampleSize === 1 ? "message" : "messages"}`;
 }
 
 function Timeline({ points }: { points: LoungeAnalytics["sentimentTimeline"] }) {
@@ -39,8 +67,12 @@ function Timeline({ points }: { points: LoungeAnalytics["sentimentTimeline"] }) 
   const x = (ts: number) => 8 + ((ts - first) / span) * (w - 16);
   const y = (score: number) => h - 8 - score * (h - 16);
   const line = points.map((p) => `${x(p.ts).toFixed(1)},${y(p.score).toFixed(1)}`).join(" ");
+  const level = useMotionLevel();
+  const [hover, setHover] = useState<number | null>(null);
+  const hovered = hover === null ? null : points[hover];
   return (
     <div className="space-y-3">
+      <div className="relative">
       <svg
         role="img"
         aria-label={`Room mood over the session, ${points.length} readings, from ${Math.round((points[0]?.score ?? 0.5) * 100)} to ${Math.round((points.at(-1)?.score ?? 0.5) * 100)} out of 100`}
@@ -48,11 +80,38 @@ function Timeline({ points }: { points: LoungeAnalytics["sentimentTimeline"] }) 
         className="w-full text-violet"
       >
         <line x1="8" x2={w - 8} y1={y(0.5)} y2={y(0.5)} stroke="currentColor" strokeOpacity="0.3" strokeDasharray="4 4" />
-        <polyline points={line} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-        {points.map((p) => (
-          <circle key={p.ts} cx={x(p.ts)} cy={y(p.score)} r="3" fill="currentColor" />
+        <polyline points={line} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" pathLength={1} className={level === "full" ? "draw-slow" : ""} />
+        {points.map((p, index) => (
+          <circle
+            key={p.ts}
+            cx={x(p.ts)}
+            cy={y(p.score)}
+            r="3"
+            fill="currentColor"
+            className={level === "full" ? "dot-drop" : ""}
+            style={level === "full" ? { animationDelay: `${(((p.ts - first) / span) * 0.9).toFixed(2)}s` } : undefined}
+            data-testid={`reading-${index}`}
+          />
+        ))}
+        {points.map((p, index) => (
+          <circle key={`hit-${p.ts}`} cx={x(p.ts)} cy={y(p.score)} r="10" fill="transparent" onMouseEnter={() => setHover(index)} onMouseLeave={() => setHover(null)} />
         ))}
       </svg>
+      {hovered && (
+        <m.div
+          key={hover}
+          aria-hidden="true"
+          data-testid="reading-tooltip"
+          className="pointer-events-none absolute z-10 whitespace-nowrap rounded-(--radius-control) border border-control bg-raised px-2 py-1 text-xs"
+          style={{ left: `${(x(hovered.ts) / w) * 100}%`, top: `${(y(hovered.score) / h) * 100}%`, translateX: "-50%", translateY: "-135%" }}
+          initial={level === "off" ? false : { opacity: 0, scale: level === "full" ? 0.85 : 1 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={level === "full" ? spring.snappy : { duration: 0.12 }}
+        >
+          {readingLabel(hovered, first)}
+        </m.div>
+      )}
+      </div>
       <details>
         <summary className="cursor-pointer text-sm text-violet underline">Show the readings as a table</summary>
         <table className="mt-2 w-full text-sm">
@@ -111,8 +170,19 @@ export default function AnalyticsPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-5 py-10">
       <Link to="/" className="text-sm text-violet underline">← Dashboard</Link>
-      <h1 className="font-display text-3xl font-semibold tracking-tight">Session summary</h1>
-      {state.kind === "loading" && <Skeleton className="h-40 rounded-(--radius-panel)" role="status" aria-label="Loading the summary" />}
+      <h1 className="font-display text-3xl font-semibold tracking-tight">
+        <SplitText text="Session summary" />
+      </h1>
+      {state.kind === "loading" && (
+        <div role="status" aria-label="Loading the summary" className="space-y-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {Array.from({ length: 6 }, (_, index) => (
+              <Skeleton key={index} className="h-[4.75rem] rounded-(--radius-control)" />
+            ))}
+          </div>
+          <Skeleton className="h-52 rounded-(--radius-panel)" />
+        </div>
+      )}
       {state.kind === "error" && (
         <div role="alert" className="space-y-3 rounded-(--radius-panel) bg-surface p-5">
           <p>{state.message}</p>
@@ -122,17 +192,17 @@ export default function AnalyticsPage() {
       {state.kind === "ready" && (
         <>
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <Figure label="Duration" value={formatDuration(state.data.durationSeconds)} />
-            <Figure label="Peak listeners" value={String(state.data.peakConcurrent)} />
-            <Figure label="Tracks played" value={String(state.data.tracksPlayed)} />
-            <Figure label="Battles held" value={String(state.data.battlesHeld)} />
-            <Figure label="Questions for the DJ" value={String(state.data.aiQuestions)} />
-            <Figure label="Average mood" value={state.data.avgSentiment === null ? "No data" : `${Math.round(state.data.avgSentiment * 100)} / 100`} />
+            <Figure label="Duration" value={state.data.durationSeconds} index={0} format={(n) => formatDuration(Math.round(n))} />
+            <Figure label="Peak listeners" value={state.data.peakConcurrent} index={1} />
+            <Figure label="Tracks played" value={state.data.tracksPlayed} index={2} />
+            <Figure label="Battles held" value={state.data.battlesHeld} index={3} />
+            <Figure label="Questions for the DJ" value={state.data.aiQuestions} index={4} />
+            <Figure label="Average mood" value={state.data.avgSentiment === null ? null : state.data.avgSentiment * 100} index={5} format={(n) => `${Math.round(n)} / 100`} />
           </dl>
-          <section aria-labelledby="timeline-heading" className="space-y-3 rounded-(--radius-panel) bg-surface p-5">
+          <Panel labelledBy="timeline-heading" className="space-y-3">
             <h2 id="timeline-heading" className="text-sm font-medium text-muted">Room mood over time</h2>
             <Timeline points={state.data.sentimentTimeline} />
-          </section>
+          </Panel>
         </>
       )}
     </main>
