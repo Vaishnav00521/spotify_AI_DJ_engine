@@ -88,7 +88,7 @@ def write_ogg(path: Path, audio: np.ndarray) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description="Generate the synthetic audio tracks.")
     parser.add_argument("--force", action="store_true", help="overwrite existing files")
     parser.add_argument("--only", nargs="*", help="track ids to generate")
     args = parser.parse_args()
