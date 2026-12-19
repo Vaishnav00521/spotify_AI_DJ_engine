@@ -661,6 +661,23 @@ Where [IMPLEMENTATION.md](IMPLEMENTATION.md#3-decision-register) and this file d
 
 **Consequences:** the RBAC matrix has 128 cells (was 124) and 11 signed-out routes (was 10). Evidence for the earlier runs is kept as it was.
 
+### D-71 Every control does something: Library, Track page, Liked, Profile, and working suggestions
+**Date:** 2026-12-19 · **Status:** Accepted · **Type:** Feature, with a stricter rule for the interface
+
+**Context:** The owner found the product too thin: cards, icons and buttons were shown that did nothing, and the "Suggested for you" tracks could not be opened, played, liked or used. The backend already had search, track detail, notes and host-settings routes that no screen called.
+
+**Decision:** Adopt the rule in `docs/FUNCTIONALITY_PLAN.md` section 1 (a control navigates, acts or opens something real; display-only text must not look like a control; a control that cannot work is not shown) and build what it needs. Backend: `PUT` and `DELETE /tracks/{id}/like`, `GET /users/me/likes`, `GET /tracks/{id}/compatible` (calls the matcher's own functions; tolerance 1 to 8 only), `PATCH /users/me` (display name only), `tracks` (the tracks played, in order) on the session summary, and `Gateway.apply_settings`, which applies host settings to a running room under its lock and broadcasts them (before this the settings route saved but the live room never heard). Frontend: Library (search, tempo, energy and key filters, cursor paging, filters in the address), Track page (facts, notes, preview, like, start a lounge, send to a lounge, mixes well with), Liked, Profile, a main navigation, a single preview player, a like store, and a shared start-a-lounge dialog.
+
+**What changed in existing screens:** suggestions are real cards (title opens the track, play, like, start a lounge); taste tiles link to the Library filtered to that taste, and the mood tile was replaced by liked tracks (the library API has no valence filter); live lounge cards are one link; past lounges and the summary gain Run it back; the time-of-day line became a summary of your lounges; the system status moved to Admin; track names, chips and covers in the lounge open the track or library in a new tab (so the lounge connection is not dropped); the host gets a Lounge settings panel; the sign-in preview no longer has bordered chips that look like buttons; a track page can send a track to a lounge (`?add=` for host and Co-DJ, `?challenge=` for a listener), which the lounge performs over its own connection so every existing rule and permission applies.
+
+**Deviations:** the suggestions API keeps its PRD shape (a test pins it), so the page looks each track up separately; likes made outside a lounge are not shown to a running room; the lounge's own like button is written when the room flushes; no password change, no deleting tracks, no valence filter.
+
+**Tests:** backend 984 (23 new: likes, compatible tracks checked against the matcher independently, profile name, live settings reaching a running room, the played list, the 401 list); frontend 738 (99 new: filters, every page, suggestions, run it back, settings, handoff, links, preview player, likes). Each new route is in the 401 list; the RBAC matrix stays at 128 because these routes need only a sign-in (SECURITY.md).
+
+**Result of the walk:** 15 pages and states, 139 different links followed, none broken; every button and summary that was clicked had an effect; the one control it first flagged (a button with no name on the lounge page) was a pair of buttons inside closed collapsible panels, a false alarm that changed the walk, not the app. The four new pages are loaded on demand, so the first load carries about 3 kB gzip of them; the main script grew from 143.78 to 150.09 kB gzip, the shared pieces being the rest.
+
+**Evidence:** `docs/evidence/functionality_walk.txt` and screenshots in `docs/evidence/functionality/`: the browser walk that opens every page, clicks every button and summary, follows every link and reports any that does nothing.
+
 ### D-70 A free provider for the live prompt check (development only)
 **Date:** 2026-12-19 · **Status:** Accepted · **Type:** Tooling, with a deliberate non-change to the locked stack
 

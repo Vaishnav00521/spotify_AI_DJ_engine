@@ -85,6 +85,13 @@ Self-hosted through `@fontsource-variable/*`, so the app makes no third-party fo
 
 ---
 
+### Every control does something
+
+- A button, link, card or chip must navigate, act or open something real. Text that only informs must not look like a control (no borders, hover raise or pointer cursor). A control that cannot work is not shown, rather than shown dead. Rules and the audit are in `docs/FUNCTIONALITY_PLAN.md`.
+- A track name is a link to its page wherever it appears. In the lounge it opens in a new tab so the live connection is kept; elsewhere it opens in place. A track with no audio has no Play button.
+- A card with one main action uses a stretched link (the title link covers the card, other buttons sit above it), so the whole card is one target and nothing is nested wrongly.
+- Do not add a page-level control without a test that clicks it, and re-run the browser walk (`docs/TESTING.md` section 9c).
+
 ## 3. Screens
 
 | Route | Screen | Access |

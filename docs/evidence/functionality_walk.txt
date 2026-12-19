@@ -1,0 +1,61 @@
+# Every control does something: the browser walk (D-71)
+# Date: 2026-12-19 · Commit: ef9e9e5 (+ uncommitted work for D-71) · Windows 11, Docker dev stack, headless Chrome, motion Off so animations cannot hide a result
+# What it does: opens each page, lists every visible link, button and summary, clicks the buttons and summaries (the host account for lounge pages, the admin account for Admin), and counts a click as having an effect if it navigates, sends a request, or changes the page. Links are collected and every different link is then followed and must show a heading and not the 'not found' page.
+# What it skips: buttons that change data (sign out, end a lounge, save, upload, run it back, create, vote and similar). They are listed and are covered by the unit tests. Repeated kinds on one page (for example 50 Run it back buttons) are sampled, two of each.
+# What it cannot see: a control built from a non-button element (the app has none), and whether an effect is the RIGHT effect; that is what the unit tests check.
+# Side effects on the dev data: the walk clicked a few Like buttons on the host account (it likes and unlikes tracks), and created lounges named 'Walk lounge', 'Dbg lounge' and 'Shots lounge'. Those lounges were ended afterwards; the Like toggles were not individually reverted.
+# Run 1 flagged one 'button with no name' on the live lounge page. It was the Save settings and Copy invite link buttons inside closed collapsible panels, which have no rendered text while closed. The walk was changed to skip closed panels and to open them on the lounge page; the lounge page was re-run (second block).
+
+## Run 1: every page
+/login                     controls   3 | links  1 | buttons clicked  2, with an effect  2 | inert 0 | skipped (changes data) 0
+/register                  controls   3 | links  1 | buttons clicked  2, with an effect  2 | inert 0 | skipped (changes data) 0
+/nowhere                   controls   1 | links  1 | buttons clicked  0, with an effect  0 | inert 0 | skipped (changes data) 0
+/ (dashboard)              controls 153 | links 82 | buttons clicked  9, with an effect  9 | inert 0 | skipped (changes data) 50
+/library                   controls 126 | links 28 | buttons clicked 30, with an effect 30 | inert 0 | skipped (changes data) 24
+/liked                     controls 153 | links 41 | buttons clicked  5, with an effect  5 | inert 0 | skipped (changes data) 37
+/profile                   controls  15 | links 13 | buttons clicked  1, with an effect  1 | inert 0 | skipped (changes data) 1
+/tracks/t_2001             controls  56 | links 31 | buttons clicked  5, with an effect  5 | inert 0 | skipped (changes data) 8
+/join/SP-ZZZZ              controls   7 | links  5 | buttons clicked  2, with an effect  2 | inert 0 | skipped (changes data) 0
+summary                    controls  12 | links  7 | buttons clicked  3, with an effect  3 | inert 0 | skipped (changes data) 2
+create-lounge dialog       controls 155 | links 82 | buttons clicked  9, with an effect  9 | inert 0 | skipped (changes data) 52
+/lounge (host, live)       controls  22 | links 12 | buttons clicked  7, with an effect  7 | inert 1 | skipped (changes data) 2
+    INERT: (no name) button #21
+/admin                     controls   9 | links  6 | buttons clicked  1, with an effect  1 | inert 0 | skipped (changes data) 2
+/admin (track chosen)      controls  13 | links  7 | buttons clicked  1, with an effect  1 | inert 0 | skipped (changes data) 5
+
+following 139 different links...
+broken links: none
+INERT total: ["/lounge (host, live): (no name) button #21"]
+skipped because they change data (covered by unit tests): ["/ (dashboard): Create lounge","/ (dashboard): Run back Motion QA 2","/ (dashboard): Run back RBAC check","/ (dashboard): Run back Browser QA","/ (dashboard): Run back Visual check","/ (dashboard): Run back Latency 5","/ (dashboard): Run back Latency 3","/ (dashboard): Run back Latency 4","/ (dashboard): Run back Latency 1","/ (dashboard):
+problems: []
+
+## Run 2: the live lounge page again, with the collapsible panels opened
+/lounge (host, live)       controls  22 | links 12 | buttons clicked  8, with an effect  8 | inert 0 | skipped (changes data) 2
+
+INERT total: none
+problems: []
+
+## Tests at the same commit
+$ npx vitest run
+ Test Files  36 passed (36)
+      Tests  738 passed (738)
+$ MOTION_TEST_LEVEL=reduced npx vitest run
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/components/AccountMenu.test.tsx > AccountMenu > opens to show who is signed in and the motion choices, with the current one selected
+ FAIL  src/components/AccountMenu.test.tsx > AccountMenu > saves the chosen motion level
+ FAIL  src/motion/progress.test.tsx > TopProgress > stays out of the way entirely when motion is off
+ Test Files  2 failed | 34 passed (36)
+      Tests  3 failed | 735 passed (738)
+(the 3 failures are the same tests that assert the Off default)
+$ docker compose exec -T backend python -m pytest -q -p no:cacheprovider
+984 passed in 150.86s (0:02:30)
+$ ruff check . ; ruff format --check .
+All checks passed!  147 files already formatted
+$ npm run build
+dist/assets/index-TnCawWNv.css                                     60.11 kB │ gzip:  15.98 kB
+dist/assets/LikedPage-BRTHMYwi.js                                   2.25 kB │ gzip:   0.96 kB
+dist/assets/ProfilePage-N3ejklim.js                                 3.53 kB │ gzip:   1.33 kB
+dist/assets/LibraryPage-Bn_dqQVO.js                                 5.37 kB │ gzip:   1.87 kB
+dist/assets/TrackPage-DFZ4WMYP.js                                   8.48 kB │ gzip:   2.75 kB
+dist/assets/features-Cr1_-T9A.js                                   70.73 kB │ gzip:  22.79 kB
+dist/assets/index-DEYkE2p7.js                                     465.32 kB │ gzip: 150.09 kB

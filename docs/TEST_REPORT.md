@@ -10,8 +10,8 @@ What was run, what it showed, and what was **not** shown. Raw output for every l
 
 | Area | Result | Target | Verdict |
 |---|---|---|---|
-| Backend tests | 961 passed (936 plus 25 for the free-provider adapter, D-70) | all pass | Pass |
-| Frontend tests | 639 passed (33 files) | all pass | Pass |
+| Backend tests | 984 passed (936, plus 25 for the free-provider adapter D-70, plus 23 for the new routes D-71) | all pass | Pass |
+| Frontend tests | 738 passed (36 files) | all pass | Pass |
 | Type check and lint | `tsc --noEmit` clean; `ruff check` and `ruff format --check` clean (144 files) | clean | Pass |
 | Coverage, `ai_dj` + `gateway` | 95% (lowest module `gateway/handlers.py` 86%), re-measured after D-66 | ≥ 80% | Pass |
 | Harmonic validity (KPI-5) | Boundary tests and 1,200 randomised cases: every chosen segue satisfies the BPM and Camelot rules | 100% | Pass |
@@ -20,6 +20,7 @@ What was run, what it showed, and what was **not** shown. Raw output for every l
 | Live social check, Phase 3 | 24 of 24 (re-run after D-66) | all | Pass |
 | Load test | 10 of 10 checks | all | Pass (one machine) |
 | API latency | worst P95 12.9 ms | < 200 ms | Pass (one machine) |
+| Every control does something (D-71) | Browser walk over 15 pages and states: no inert button or summary, 139 different links followed and none broken | no inert control, no broken link | Pass (host and admin accounts, motion Off; buttons that change data are listed and covered by unit tests) |
 | Motion audit, production build (D-69) | 60 fps and no long task over 50 ms on 11 pages and states; no contrast miss (lowest 5.98:1); 24 reduced-motion page visits clean; 4 keyboard walks with a visible focus ring on every stop | 60 fps, no long task, AA contrast | Pass (one machine, no GPU); details and misses in `MOTION_PLAN.md` section 17 |
 | Two-browser audio playhead (D-69) | median 1.8 to 15.2 ms with the room scene on, 7.8 to 45.5 ms with motion off; worst 65.6 ms | within 200 ms | Pass (one machine, one clock, loopback) |
 | Motion bundle (D-69) | main script + CSS +28.95 kB gzip; +51.73 kB with the lazily loaded motion chunk | < 40 kB main bundle growth | Pass for the main bundle; over if the deferred chunk is counted |

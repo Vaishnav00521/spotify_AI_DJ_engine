@@ -79,6 +79,8 @@ Giving someone a global `host` role would make them Host of every room, so that 
 
 This table is the expected result for `scripts/rbac_matrix.py`.
 
+**Routes added in D-71 need a sign-in and nothing more**, because each acts only on the caller's own data or on public catalogue facts: like and unlike a track, list my likes, change my own display name (nothing else about the account can be changed through it), and list tracks compatible with a track. They are in the 401 list of `tests/integration/test_route_audit_and_rbac.py`, which fails if any route is missing from it. The matrix stays at 128 cells because it covers actions that depend on a role. Applying changed lounge settings to a running room stays host-only (the REST route is host-only, and the room is changed only after it has accepted the change).
+
 Extra rules: the Host cannot remove or mute themselves, nobody can remove an admin, and Host can only be transferred to a current participant.
 
 ---
