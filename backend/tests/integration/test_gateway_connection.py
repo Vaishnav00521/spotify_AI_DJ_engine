@@ -26,11 +26,11 @@ async def test_a_valid_token_in_the_subprotocol_gets_a_snapshot_first(team, conn
     assert [p["loungeRole"] for p in snap["participants"]] == ["host"]
 
 
-async def test_the_query_token_fallback_works_and_sends_no_subprotocol(team, connect):
+async def test_a_token_in_the_query_string_is_refused(team, connect):
     t = await team()
     client = await connect(t.lounge, t.host, via="query")
-    assert client.socket.accepted_subprotocol is None
-    assert client.events("lounge.state.snapshot")
+    assert client.closed is not None and client.closed[0] == 4401
+    assert not client.events("lounge.state.snapshot")
 
 
 async def test_no_token_is_4401(team, gw):

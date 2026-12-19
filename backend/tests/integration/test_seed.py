@@ -5,9 +5,10 @@ import pytest
 from sqlalchemy import func, select, update
 
 from app.db.models import DjLounge, LoungeParticipant, Track, User
+from app.domain.ids import is_valid_invite_code
 from app.recommender import synthetic
 from scripts import seed as seed_module
-from scripts.seed import CATALOGUE, DEMO_INVITE_CODE, DEMO_LOUNGE_ID, SeedError, row_counts
+from scripts.seed import CATALOGUE, DEMO_LOUNGE_ID, SeedError, row_counts
 from tests.conftest import make_settings
 
 PASSWORDS = {
@@ -68,7 +69,11 @@ async def test_role_accounts_and_the_demo_lounge(harness, fresh, seed_settings):
         assert users[email].role == "listener"
 
     lounge = await fresh.get(DjLounge, DEMO_LOUNGE_ID)
-    assert lounge.invite_code == DEMO_INVITE_CODE == "SP-DM42"
+    assert is_valid_invite_code(lounge.invite_code) and lounge.invite_code != "SP-DM42"
+    first_code = lounge.invite_code
+    await seed_module.run(seed_settings)
+    await fresh.refresh(lounge)
+    assert lounge.invite_code == first_code
     assert lounge.seed_track_id == "t_2001" and lounge.host_user_id == users["host@example.com"].id
     roles = {
         r.user_id: r.lounge_role for r in (await fresh.execute(select(LoungeParticipant))).scalars()
@@ -110,10 +115,15 @@ async def test_the_seeded_listener_can_join_the_demo_lounge_by_code(
         data={"username": "listener@example.com", "password": PASSWORDS["seed_listener_password"]},
     )
     headers = {"Authorization": f"Bearer {login.json()['accessToken']}"}
-    r = await client.post(
-        "/api/v1/lounges/join", json={"inviteCode": DEMO_INVITE_CODE}, headers=headers
-    )
+    code = (await fresh.get(DjLounge, DEMO_LOUNGE_ID)).invite_code
+    r = await client.post("/api/v1/lounges/join", json={"inviteCode": code}, headers=headers)
     assert r.status_code == 200 and r.json()["loungeRole"] == "listener"
+
+
+async def test_the_seed_refuses_to_run_in_production(harness, fresh, seed_settings):
+    production = seed_settings.model_copy(update={"app_env": "production"})
+    with pytest.raises(SeedError):
+        await seed_module.run(production)
 
 
 async def test_synthetic_users_exist_but_nobody_can_sign_in_as_them(

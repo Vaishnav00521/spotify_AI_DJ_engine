@@ -27,7 +27,7 @@ async def test_create_matches_the_prd_response_shape(client, make_user, catalogu
     body = r.json()
     assert set(body) == {"loungeId", "inviteCode", "status", "hostUserId", "createdAt"}
     assert re.fullmatch(r"lg_[0-9a-f]{8}", body["loungeId"])
-    assert re.fullmatch(r"SP-[A-HJ-NP-Z2-9]{4}", body["inviteCode"])
+    assert re.fullmatch(r"SP-[A-HJ-NP-Z2-9]{6}", body["inviteCode"])
     assert body["status"] == "scheduled" and body["hostUserId"] == host.id
     assert datetime.fromisoformat(body["createdAt"]).tzinfo is not None
 
