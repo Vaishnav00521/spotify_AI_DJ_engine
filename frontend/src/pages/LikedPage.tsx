@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PhotoBanner } from "../components/PhotoBanner";
 import { Link } from "react-router";
 
 import { fetchLikes } from "../api/endpoints";
@@ -51,12 +52,12 @@ export default function LikedPage() {
         </div>
       )}
       {state.kind === "ready" && shown.length === 0 && (
-        <div className="space-y-3 rounded-(--radius-panel) bg-surface p-5">
+        <PhotoBanner name="empty" className="space-y-3 bg-surface p-5">
           <p>You haven&apos;t liked any tracks yet.</p>
           <Link to="/library" className={`${buttonSecondary} inline-flex items-center`}>
             Browse the library
           </Link>
-        </div>
+        </PhotoBanner>
       )}
       {shown.length > 0 && (
         <ul className="space-y-2">

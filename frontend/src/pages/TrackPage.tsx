@@ -14,6 +14,7 @@ import { LikeButton, PlayButton } from "../components/tracks/TrackActions";
 import { TrackCard } from "../components/tracks/TrackCard";
 import { Panel } from "../motion/Panel";
 import { Skeleton } from "../motion/Skeleton";
+import { AmbientCover } from "../components/tracks/AmbientCover";
 import { CoverArt } from "../room/ui/CoverArt";
 import { usePreview } from "../state/preview";
 import { useStartLounge } from "../state/startLounge";
@@ -182,8 +183,9 @@ export default function TrackPage() {
     <main className="mx-auto max-w-4xl space-y-6 px-5 py-10">
       <Link to="/library" className="text-sm text-violet underline">← Library</Link>
 
-      <header className="flex flex-wrap items-center gap-6">
-        <CoverArt track={a} playing={playing} />
+      <header className="relative isolate flex flex-wrap items-center gap-6 overflow-hidden rounded-(--radius-panel) p-5">
+        <AmbientCover trackId={t.trackId} />
+        <CoverArt track={a} trackId={t.trackId} playing={playing} />
         <div className="min-w-0 grow space-y-3">
           <div>
             <h1 className="font-display text-3xl font-semibold tracking-tight">{t.title}</h1>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PhotoBanner } from "../components/PhotoBanner";
 import { useSearchParams } from "react-router";
 
 import { searchTracks, type TrackQuery } from "../api/endpoints";
@@ -78,10 +79,10 @@ export default function LibraryPage() {
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-5 py-10">
-      <header className="space-y-1">
+      <PhotoBanner as="header" name="library" className="space-y-1 p-6">
         <h1 className="font-display text-3xl font-semibold tracking-tight">Library</h1>
         <p className="text-muted">Every track in the catalogue. Open one to play it, read its notes, or start a lounge from it.</p>
-      </header>
+      </PhotoBanner>
 
       <Panel labelledBy="filters-heading" className="space-y-4">
         <h2 id="filters-heading" className="text-sm font-medium text-muted">Search and filter</h2>

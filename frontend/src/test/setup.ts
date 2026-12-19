@@ -4,6 +4,7 @@ import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 
 import { resetActivity } from "../motion/activity";
+import { resetCoverCache } from "../components/tracks/coverImage";
 import { useMotion } from "../motion/level";
 import { useToasts } from "../motion/toast";
 import { useLikes } from "../state/likes";
@@ -30,6 +31,7 @@ beforeEach(() => {
   usePreview.getState().stop();
   useStartLounge.getState().close();
   resetActivity();
+  resetCoverCache();
 });
 
 afterEach(() => {

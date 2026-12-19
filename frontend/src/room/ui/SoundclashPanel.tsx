@@ -14,6 +14,7 @@ import { useNow } from "../useNow";
 import { useRoomActions } from "../useRoomClient";
 import { describeError } from "./errors";
 import { Panel } from "../../motion/Panel";
+import { MiniCover } from "../../components/tracks/MiniCover";
 
 const TIEBREAK_LABEL = { host: "the host", ai: "the AI DJ" } as const;
 
@@ -164,6 +165,7 @@ export function SoundclashPanel({ canManage, isHost }: { canManage: boolean; isH
               return (
                 <li key={id} className="space-y-1 rounded-(--radius-control) bg-raised p-3">
                   <div className="flex flex-wrap items-center gap-3">
+                    {tracks[id] && <MiniCover acoustic={tracks[id]!.acoustic} trackId={id} size={44} />}
                     <div className="min-w-0 grow">
                       <p className="truncate font-medium">
                         {tracks[id] ? <TrackLink trackId={id} title={title(id)} className="no-underline" /> : title(id)}

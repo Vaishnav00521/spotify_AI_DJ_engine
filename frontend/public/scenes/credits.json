@@ -1,0 +1,57 @@
+{
+ "login": {
+  "title": "PIXNIO-1094468-aurora borealis.jpg",
+  "creator": "Yuliya",
+  "creator_url": null,
+  "license": "CC0",
+  "license_version": null,
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "provider": "wikimedia commons",
+  "foreign_landing_url": "https://commons.wikimedia.org/wiki/File:PIXNIO-1094468-aurora_borealis.jpg",
+  "query": "aurora / aurora borealis night sky / northern lights over"
+ },
+ "dashboard": {
+  "title": "Price Building illuminated at night in Quebec City.jpg",
+  "creator": "Wilfredo Rodríguez (Wilfredor)",
+  "creator_url": null,
+  "license": "CC0",
+  "license_version": null,
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "provider": "wikimedia commons",
+  "foreign_landing_url": "https://commons.wikimedia.org/wiki/File:Price_Building_illuminated_at_night_in_Quebec_City.jpg",
+  "query": "city at night skyline / night city lights / nighttime skyline"
+ },
+ "waiting": {
+  "title": "Center of the Milky Way Galaxy IV – Composite.jpg",
+  "creator": "NASA/JPL-Caltech/ESA/CXC/STScI",
+  "creator_url": null,
+  "license": "Public domain",
+  "license_version": null,
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "provider": "wikimedia commons",
+  "foreign_landing_url": "https://commons.wikimedia.org/wiki/File:Center_of_the_Milky_Way_Galaxy_IV_%E2%80%93_Composite.jpg",
+  "query": "milky way / starry night sky / night sky stars"
+ },
+ "library": {
+  "title": "Vinyl collection at a record store (Unsplash).jpg",
+  "creator": "Mr Cup / Fabien Barral iammrcup",
+  "creator_url": null,
+  "license": "CC0",
+  "license_version": null,
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "provider": "wikimedia commons",
+  "foreign_landing_url": "https://commons.wikimedia.org/wiki/File:Vinyl_collection_at_a_record_store_(Unsplash).jpg",
+  "query": "vinyl records / record shelf / gramophone"
+ },
+ "empty": {
+  "title": "Lake Ontario Sunrise (44502790244).jpg",
+  "creator": "Joe deSousa",
+  "creator_url": null,
+  "license": "CC0",
+  "license_version": null,
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "provider": "wikimedia commons",
+  "foreign_landing_url": "https://commons.wikimedia.org/wiki/File:Lake_Ontario_Sunrise_(44502790244).jpg",
+  "query": "lake sunrise / misty lake / calm lake"
+ }
+}

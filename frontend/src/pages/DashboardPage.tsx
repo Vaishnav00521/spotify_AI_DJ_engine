@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { PhotoBanner } from "../components/PhotoBanner";
 import { Link, useNavigate } from "react-router";
 
 import { fetchDashboard, fetchRecommendations } from "../api/endpoints";
@@ -207,14 +208,14 @@ export default function DashboardPage() {
 
   return (
     <main className="mx-auto max-w-3xl space-y-10 px-5 py-10">
-      <header className="space-y-1">
+      <PhotoBanner as="header" name="dashboard" className="space-y-1 p-6">
         <h1 className="font-display text-3xl font-semibold tracking-tight">
           <SplitText text={`Hi, ${user?.displayName ?? "there"}`} />
         </h1>
         {state.kind === "ready" && (
           <p className="text-sm text-muted">{summarySentence(state.data.activeLounges.length, state.data.pastLounges.length)}</p>
         )}
-      </header>
+      </PhotoBanner>
 
       <section aria-labelledby="live-heading" className="space-y-3">
         <h2 id="live-heading" className="text-sm font-medium text-muted">
