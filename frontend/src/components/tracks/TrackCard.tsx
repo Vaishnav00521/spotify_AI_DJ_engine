@@ -1,0 +1,44 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router";
+
+import type { Track } from "../../api/types";
+import { MiniCover } from "./MiniCover";
+import { LikeButton, PlayButton, StartLoungeButton } from "./TrackActions";
+
+export function trackMeta(track: Pick<Track, "acoustic">): string {
+  return `${track.acoustic.bpm} BPM · ${track.acoustic.camelotKey} · energy ${track.acoustic.energy}`;
+}
+
+interface TrackCardProps {
+  track: Track;
+  children?: ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+  startLounge?: boolean;
+}
+
+export function TrackCard({ track, children, className = "", style, startLounge = true }: TrackCardProps) {
+  return (
+    <li
+      className={`card-lift relative flex flex-wrap items-center gap-3 rounded-(--radius-control) bg-raised p-3 ${className}`}
+      {...(style ? { style } : {})}
+    >
+      <MiniCover acoustic={track.acoustic} />
+      <div className="min-w-0 grow basis-48">
+        <p className="truncate font-medium">
+          <Link to={`/tracks/${encodeURIComponent(track.trackId)}`} className="after:absolute after:inset-0 after:content-['']">
+            {track.title}
+          </Link>
+        </p>
+        <p className="truncate text-sm text-muted">{track.artist}</p>
+        <p className="truncate font-mono text-xs text-muted">{trackMeta(track)}</p>
+        {children}
+      </div>
+      <div className="relative z-10 flex flex-wrap items-center gap-2">
+        <PlayButton track={track} />
+        <LikeButton track={track} />
+        {startLounge && <StartLoungeButton track={track} label="Start lounge" />}
+      </div>
+    </li>
+  );
+}

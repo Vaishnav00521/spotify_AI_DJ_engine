@@ -6,6 +6,9 @@ import { afterEach, beforeEach, vi } from "vitest";
 import { resetActivity } from "../motion/activity";
 import { useMotion } from "../motion/level";
 import { useToasts } from "../motion/toast";
+import { useLikes } from "../state/likes";
+import { usePreview } from "../state/preview";
+import { useStartLounge } from "../state/startLounge";
 
 if (!HTMLDialogElement.prototype.showModal) {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -23,6 +26,9 @@ beforeEach(() => {
   window.scrollTo = vi.fn();
   useMotion.setState({ setting: testLevel(), osReduced: false, quality: 1 });
   useToasts.setState({ toasts: [] });
+  useLikes.getState().reset();
+  usePreview.getState().stop();
+  useStartLounge.getState().close();
   resetActivity();
 });
 

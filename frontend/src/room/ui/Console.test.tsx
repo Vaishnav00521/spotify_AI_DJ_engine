@@ -262,7 +262,8 @@ describe("the lounge console", () => {
       const { socket } = await openRoom("co_dj");
       push(socket, "lounge.segue.pending", pending);
       const box = within(screen.getByTestId("pending-segue"));
-      expect(box.getByText("Afterglow Run - Lumen Park")).toBeInTheDocument();
+      expect(box.getByRole("link", { name: "Afterglow Run (opens in a new tab)" })).toHaveAttribute("href", "/tracks/t_2003");
+      expect(box.getByText(/- Lumen Park/)).toBeInTheDocument();
       await userEvent.click(box.getByRole("button", { name: "Approve" }));
       expect(socket.sentOf("lounge.segue.approve")[0]?.payload).toEqual({ selectedTrackId: "t_2003" });
       await userEvent.click(box.getByRole("button", { name: "Choose another" }));

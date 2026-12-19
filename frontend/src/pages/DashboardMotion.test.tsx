@@ -9,8 +9,8 @@ import { useMotion } from "../motion/level";
 import { useRise } from "../motion/rise";
 import { onSignal, type Signal } from "../motion/signals";
 import { SplitText, splitUnits } from "../motion/SplitText";
-import { apiError, emptyDashboard, mockApi, resetAuth, session } from "../test/api";
-import { partOfDay, REASON_LABEL } from "./dashboard";
+import { apiError, catalogue, emptyDashboard, mockApi, resetAuth, session, trackFixture } from "../test/api";
+import { REASON_LABEL, summarySentence } from "./dashboard";
 import { JoinRing } from "./JoinRing";
 
 const HEALTH = { "GET /health": () => ({ json: { status: "ok", db: "ok" } }) };
@@ -41,19 +41,15 @@ function full() {
 
 beforeEach(() => resetAuth());
 
-describe("greeting by time of day", () => {
+describe("the summary line under the greeting", () => {
   it.each([
-    [4, "Late night listening"],
-    [5, "Good morning"],
-    [11, "Good morning"],
-    [12, "Good afternoon"],
-    [16, "Good afternoon"],
-    [17, "Good evening"],
-    [21, "Good evening"],
-    [22, "Late night listening"],
-    [0, "Late night listening"],
-  ])("at %i o'clock says %s", (hour, text) => {
-    expect(partOfDay(hour)).toBe(text);
+    [0, 0, "You are not in a live lounge."],
+    [1, 0, "You are in 1 live lounge."],
+    [2, 0, "You are in 2 live lounges."],
+    [0, 1, "You are not in a live lounge. 1 past session below."],
+    [2, 7, "You are in 2 live lounges. 7 past sessions below."],
+  ])("with %i live and %i past says: %s", (live, past, text) => {
+    expect(summarySentence(live, past)).toBe(text);
   });
 });
 
@@ -107,12 +103,12 @@ describe("staggered rise", () => {
 });
 
 describe("dashboard motion", () => {
-  it("shows a greeting line above the name", async () => {
+  it("says where you stand under the name, not what time it is", async () => {
     mockApi({ ...signedIn, ...HEALTH, "GET /users/me/dashboard": () => ({ json: emptyDashboard }) });
     renderAt("/");
     await screen.findByRole("heading", { name: "Hi, Robin" });
-    const known = ["Good morning", "Good afternoon", "Good evening", "Late night listening"];
-    expect(known.some((text) => screen.queryByText(text))).toBe(true);
+    expect(await screen.findByText("You are not in a live lounge.")).toBeInTheDocument();
+    expect(screen.queryByText(/Good (morning|afternoon|evening)|Late night/)).toBeNull();
   });
 
   it("brings live lounges in one after another when motion is full, and not otherwise", async () => {
@@ -150,8 +146,11 @@ describe("dashboard motion", () => {
     full();
     renderAt("/");
     const list = (await screen.findByText("Lo-Fi Chill")).closest("li") as HTMLElement;
-    expect(within(list).getAllByRole("link")).toHaveLength(1);
-    expect(list.querySelector('[aria-hidden="true"]')).not.toBeNull();
+    const links = within(list).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute("href", "/lounge/lg_1");
+    expect(links[0]?.className).toContain("after:absolute");
+    expect(list.querySelector(".eq")).toBeNull();
   });
 
   it("shows the record drawing in the empty state", async () => {
@@ -167,6 +166,7 @@ describe("dashboard motion", () => {
       ...HEALTH,
       "GET /users/me/dashboard": () => ({ json: emptyDashboard }),
       "GET /recommendations/me": () => ({ json: RECS }),
+      ...catalogue(trackFixture("t_1", "Neon Tide", "Lumen Park"), trackFixture("t_2", "Slow Orbit", "Pale Harbour"), trackFixture("t_3", "Glass Harbour", "Nova Circuit")),
     });
     renderAt("/");
     const first = (await screen.findByText("Neon Tide")).closest("li") as HTMLElement;
@@ -186,6 +186,7 @@ describe("dashboard motion", () => {
       ...HEALTH,
       "GET /users/me/dashboard": () => ({ json: emptyDashboard }),
       "GET /recommendations/me": () => ({ json: RECS }),
+      ...catalogue(trackFixture("t_1", "Neon Tide", "Lumen Park"), trackFixture("t_2", "Slow Orbit", "Pale Harbour"), trackFixture("t_3", "Glass Harbour", "Nova Circuit")),
     });
     full();
     renderAt("/");
@@ -218,7 +219,6 @@ describe("dashboard motion", () => {
     renderAt("/");
     expect(await screen.findByText("118 to 132 BPM")).toBeInTheDocument();
     expect(screen.getAllByText("0.79").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("0.61").length).toBeGreaterThan(0);
   });
 });
 

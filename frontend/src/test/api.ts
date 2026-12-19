@@ -74,3 +74,28 @@ export function resetAuth() {
   setAccessToken(null);
   useAuth.setState({ status: "unknown", user: null });
 }
+
+export function trackFixture(
+  trackId: string,
+  title: string,
+  artist: string,
+  over: Partial<{ audioAssetUrl: string | null; bpm: number; camelotKey: string; energy: number; valence: number; durationSeconds: number }> = {},
+) {
+  return {
+    trackId,
+    title,
+    artist,
+    durationSeconds: over.durationSeconds ?? 200,
+    audioAssetUrl: over.audioAssetUrl === undefined ? null : over.audioAssetUrl,
+    acoustic: {
+      bpm: over.bpm ?? 124,
+      camelotKey: over.camelotKey ?? "8A",
+      energy: over.energy ?? 0.78,
+      valence: over.valence ?? 0.65,
+    },
+  };
+}
+
+export const catalogue = (...tracks: ReturnType<typeof trackFixture>[]) => ({
+  "GET /tracks": () => ({ json: { items: tracks, nextCursor: null } }),
+});

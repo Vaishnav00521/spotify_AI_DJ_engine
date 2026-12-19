@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import App from "../App";
 import { formatDuration } from "./AnalyticsPage";
-import { apiError, emptyDashboard, mockApi, resetAuth, session, USER } from "../test/api";
+import { apiError, catalogue, emptyDashboard, mockApi, resetAuth, session, trackFixture, USER } from "../test/api";
 
 const HEALTH = { "GET /health": () => ({ json: { status: "ok", db: "ok" } }) };
 const signedIn = (role = "listener") => ({ "POST /auth/refresh": () => ({ json: session({ user: { ...USER, role } }) }) });
@@ -42,10 +42,12 @@ describe("dashboard: taste and suggestions", () => {
       ...HEALTH, ...signedIn(),
       "GET /users/me/dashboard": () => ({ json: { ...emptyDashboard, tasteProfile: TASTE } }),
       "GET /recommendations/me": () => ({ json: RECS }),
+      ...catalogue(trackFixture("t_2007", "Neon Tide", "Lumen Park"), trackFixture("t_2009", "Slow Orbit", "Pale Harbour")),
     });
     renderAt("/");
     expect(await screen.findByText("118 to 132 BPM")).toBeInTheDocument();
-    expect(screen.getByText("8A, 9A")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Key 8A/ })).toHaveAttribute("href", "/library?key=8A");
+    expect(screen.getByRole("link", { name: /^Key 9A/ })).toHaveAttribute("href", "/library?key=9A");
     expect(screen.getByText("0.79")).toBeInTheDocument();
     expect(await screen.findByText("Neon Tide")).toBeInTheDocument();
     expect(screen.getByText("Similar to Night Drive, which you liked.")).toBeInTheDocument();
@@ -84,14 +86,26 @@ describe("dashboard: taste and suggestions", () => {
     expect(links.map((l) => l.getAttribute("href"))).toEqual(["/lounges/lg_a/analytics", "/lounges/lg_b/analytics"]);
   });
 
-  it("shows the admin link only to admins", async () => {
+  it("shows the admin link in the navigation only to admins", async () => {
     mockApi({
       ...HEALTH, ...signedIn("admin"),
       "GET /users/me/dashboard": () => ({ json: emptyDashboard }),
       "GET /recommendations/me": () => ({ json: { ...RECS, items: [] } }),
     });
     renderAt("/");
-    expect(await screen.findByRole("link", { name: "Admin tools" })).toHaveAttribute("href", "/admin");
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    expect(within(nav).getByRole("link", { name: "Admin" })).toHaveAttribute("href", "/admin");
+  });
+
+  it("does not show the admin link to anyone else", async () => {
+    mockApi({
+      ...HEALTH, ...signedIn("listener"),
+      "GET /users/me/dashboard": () => ({ json: emptyDashboard }),
+      "GET /recommendations/me": () => ({ json: { ...RECS, items: [] } }),
+    });
+    renderAt("/");
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    expect(within(nav).queryByRole("link", { name: "Admin" })).toBeNull();
   });
 });
 

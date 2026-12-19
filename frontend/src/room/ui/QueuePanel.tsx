@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { listTracks } from "../../api/endpoints";
 import type { Track } from "../../api/types";
 import { buttonSecondary } from "../../components/Field";
+import { LibraryLink, TrackLink } from "../../components/NewTabLink";
 import { useChanged, useNewKeys, useOvertakers } from "../../motion/hooks";
 import { useMotionLevel } from "../../motion/level";
 import { EmptyQueue } from "../../motion/EmptyQueue";
@@ -140,11 +141,11 @@ export function QueuePanel({ canManage }: Props) {
                 <span className="w-5 text-center font-mono text-sm text-muted" aria-hidden="true">{index + 1}</span>
                 <div className="min-w-0 grow">
                   <p className="truncate font-medium">
-                    {title}
+                    {track ? <TrackLink trackId={item.trackId} title={title} className="no-underline" /> : title}
                     {item.pinned && <span className={`ml-2 rounded bg-violet px-1.5 py-0.5 text-xs text-bg ${level === "full" ? "shimmer-badge" : ""}`}>Pinned</span>}
                   </p>
                   <p className="truncate text-sm text-muted">
-                    {track?.artist}
+                    {track && <LibraryLink query={{ q: track.artist }} label={`More by ${track.artist}`} className="no-underline">{track.artist}</LibraryLink>}
                     {track && ` · ${track.acoustic.bpm} BPM · ${track.acoustic.camelotKey}`}
                   </p>
                   <p className="text-xs">
@@ -205,10 +206,15 @@ export function QueuePanel({ canManage }: Props) {
         </p>
       )}
       {canManage && actions && (
-        <TrackPicker
-          disabled={offline || paused}
-          onAdd={(trackId) => run(() => actions.add(trackId), "Couldn't add that track.")}
-        />
+        <div className="space-y-2">
+          <TrackPicker
+            disabled={offline || paused}
+            onAdd={(trackId) => run(() => actions.add(trackId), "Couldn't add that track.")}
+          />
+          <p className="text-sm text-muted">
+            Not sure what to add? <LibraryLink query={{}} label="Browse the library">Browse the library</LibraryLink>, open a track, and send it here.
+          </p>
+        </div>
       )}
     </section>
   );

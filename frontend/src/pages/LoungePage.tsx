@@ -13,9 +13,11 @@ import { ChatPanel } from "../room/ui/ChatPanel";
 import { MoodPanel } from "../room/ui/MoodPanel";
 import { SoundclashPanel } from "../room/ui/SoundclashPanel";
 import { NowPlayingPanel } from "../room/ui/NowPlayingPanel";
+import { LoungeSettingsPanel } from "../room/ui/LoungeSettingsPanel";
 import { PeoplePanel } from "../room/ui/PeoplePanel";
 import { QueuePanel } from "../room/ui/QueuePanel";
 import { RoomBanner } from "../room/ui/RoomBanner";
+import { useHandoff } from "../room/ui/useHandoff";
 import { useAuth } from "../state/auth";
 import { LogoMark } from "../motion/LogoMark";
 import { useMotionLevel } from "../motion/level";
@@ -103,12 +105,12 @@ export default function LoungePage() {
   const { lounge } = state;
   return (
     <RoomClientProvider loungeId={lounge.loungeId}>
-      <Console lounge={lounge} />
+      <Console lounge={lounge} onLoungeChange={(next) => setState({ kind: "ready", lounge: next })} />
     </RoomClientProvider>
   );
 }
 
-function Console({ lounge }: { lounge: Lounge }) {
+function Console({ lounge, onLoungeChange }: { lounge: Lounge; onLoungeChange: (lounge: Lounge) => void }) {
   const user = useAuth((s) => s.user);
   const liveRole = useRoom((s) => s.participants.find((p) => p.userId === user?.id)?.loungeRole);
   const status = useRoom((s) => s.status);
@@ -116,6 +118,8 @@ function Console({ lounge }: { lounge: Lounge }) {
   const myRole = user?.role === "admin" ? "admin" : (liveRole ?? lounge.loungeRole);
   const canManage = atLeast(myRole, "co_dj");
   const isHost = atLeast(myRole, "host");
+  const live = useRoom((s) => s.settings);
+  useHandoff(canManage);
   const [busy, setBusy] = useState<"start" | "end" | null>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -174,7 +178,7 @@ function Console({ lounge }: { lounge: Lounge }) {
           )}
           <h1 className={`font-display text-3xl font-semibold tracking-tight ${level === "full" ? "rise-in" : ""}`}>{lounge.vibeProfile}</h1>
           <p className="text-muted">
-            {roleLabel(myRole)} · BPM tolerance {lounge.bpmTolerancePct}% · AI DJ {lounge.aiVerbosity}
+            {roleLabel(myRole)} · BPM tolerance {live?.bpmTolerancePct ?? lounge.bpmTolerancePct}% · AI DJ {live?.aiVerbosity ?? lounge.aiVerbosity}
           </p>
         </div>
         {isHost && status !== "ended" && !closed && (
@@ -216,6 +220,7 @@ function Console({ lounge }: { lounge: Lounge }) {
           <AiPanel canApprove={canManage} />
           <MoodPanel />
           <PeoplePanel />
+          {isHost && status !== "ended" && !closed && <LoungeSettingsPanel lounge={lounge} onSaved={onLoungeChange} />}
           <details className="unfold rounded-(--radius-panel) bg-surface p-5" onToggle={(event) => setInviteOpen(event.currentTarget.open)}>
             <summary className="cursor-pointer list-none text-sm font-medium text-muted">
               <span aria-hidden="true" className="chevron mr-2">▸</span>

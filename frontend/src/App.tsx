@@ -1,6 +1,7 @@
+import { lazy, Suspense } from "react";
 import { Link, Route, Routes, useLocation } from "react-router";
 
-import RequireAuth from "./components/RequireAuth";
+import RequireAuth, { PageSkeleton } from "./components/RequireAuth";
 import { Backdrop } from "./motion/Backdrop";
 import { LogoMark } from "./motion/LogoMark";
 import { MotionProvider } from "./motion/MotionProvider";
@@ -17,6 +18,11 @@ import AnalyticsPage from "./pages/AnalyticsPage";
 import DashboardPage from "./pages/DashboardPage";
 import JoinPage from "./pages/JoinPage";
 import LoungePage from "./pages/LoungePage";
+
+const LibraryPage = lazy(() => import("./pages/LibraryPage"));
+const LikedPage = lazy(() => import("./pages/LikedPage"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage"));
+const TrackPage = lazy(() => import("./pages/TrackPage"));
 
 function NotFound() {
   return (
@@ -59,6 +65,7 @@ export default function App() {
       <SuccessFlash />
       <ToastHost />
       <div className="relative z-10">
+        <Suspense fallback={<PageSkeleton />}>
         <Routes>
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<LoginPage />} />
@@ -66,6 +73,10 @@ export default function App() {
           </Route>
           <Route element={<RequireAuth />}>
             <Route path="/" element={<DashboardPage />} />
+            <Route path="/library" element={<LibraryPage />} />
+            <Route path="/tracks/:id" element={<TrackPage />} />
+            <Route path="/liked" element={<LikedPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
             <Route path="/join/:code" element={<JoinPage />} />
             <Route path="/lounge/:id" element={<LoungePage />} />
             <Route path="/lounges/:id/analytics" element={<AnalyticsPage />} />
@@ -73,6 +84,7 @@ export default function App() {
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
       </div>
     </MotionProvider>
   );

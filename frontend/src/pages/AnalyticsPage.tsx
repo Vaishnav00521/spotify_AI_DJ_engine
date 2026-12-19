@@ -1,18 +1,21 @@
 import { m } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 
 import { fetchAnalytics } from "../api/endpoints";
 import { ApiError } from "../api/http";
 import type { LoungeAnalytics } from "../api/types";
-import { buttonSecondary } from "../components/Field";
+import { buttonPrimary, buttonSecondary } from "../components/Field";
+import { TrackCard } from "../components/tracks/TrackCard";
 import { AnimatedNumber } from "../motion/AnimatedNumber";
 import { LogoMark } from "../motion/LogoMark";
 import { useMotionLevel } from "../motion/level";
 import { Panel } from "../motion/Panel";
 import { SplitText } from "../motion/SplitText";
 import { Skeleton } from "../motion/Skeleton";
+import { showToast } from "../motion/toast";
 import { spring } from "../motion/tokens";
+import { runItBack } from "./runItBack";
 
 type State = { kind: "loading" } | { kind: "ready"; data: LoungeAnalytics } | { kind: "error"; message: string };
 
@@ -33,19 +36,29 @@ export function Figure({
   index,
   format,
   empty,
+  href,
 }: {
   label: string;
   value: number | null;
   index: number;
   format?: (value: number) => string;
   empty?: string;
+  href?: string;
 }) {
   const level = useMotionLevel();
   return (
     <div className={`rounded-(--radius-control) bg-raised p-4 ${level === "full" ? "rise-in" : ""}`} style={level === "full" ? { animationDelay: `${index * TILE_STAGGER}s` } : undefined}>
       <dt className="text-xs text-muted">{label}</dt>
       <dd className="font-display text-2xl font-semibold">
-        {value === null ? (empty ?? "No data") : <AnimatedNumber value={value} from={0} delay={index * TILE_STAGGER} duration={0.9} {...(format ? { format } : {})} />}
+        {value === null ? (
+          (empty ?? "No data")
+        ) : href ? (
+          <a href={href} className="underline decoration-violet underline-offset-4" aria-label={`${value} ${label.toLowerCase()}. Jump to the list`}>
+            <AnimatedNumber value={value} from={0} delay={index * TILE_STAGGER} duration={0.9} {...(format ? { format } : {})} />
+          </a>
+        ) : (
+          <AnimatedNumber value={value} from={0} delay={index * TILE_STAGGER} duration={0.9} {...(format ? { format } : {})} />
+        )}
       </dd>
     </div>
   );
@@ -139,6 +152,33 @@ function Timeline({ points }: { points: LoungeAnalytics["sentimentTimeline"] }) 
   );
 }
 
+function RunItBack({ loungeId }: { loungeId: string }) {
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  async function again() {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const id = await runItBack(loungeId);
+      showToast("Started a new lounge with the same settings", "success");
+      navigate(`/lounge/${id}`);
+    } catch (error) {
+      setProblem(error instanceof ApiError ? error.message : "Couldn't start it again. Try again.");
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <button type="button" className={buttonPrimary} disabled={busy} onClick={() => void again()}>
+        {busy ? "Starting..." : "Run it back"}
+      </button>
+      <p className="text-sm text-muted">Start a new lounge with this one&apos;s first track and settings.</p>
+      {problem && <p role="alert" className="text-sm text-coral">{problem}</p>}
+    </div>
+  );
+}
+
 export default function AnalyticsPage() {
   const { id = "" } = useParams();
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -196,11 +236,24 @@ export default function AnalyticsPage() {
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Figure label="Duration" value={state.data.durationSeconds} index={0} format={(n) => formatDuration(Math.round(n))} />
             <Figure label="Peak listeners" value={state.data.peakConcurrent} index={1} />
-            <Figure label="Tracks played" value={state.data.tracksPlayed} index={2} />
+            <Figure label="Tracks played" value={state.data.tracksPlayed} index={2} {...((state.data.tracks?.length ?? 0) > 0 ? { href: "#played-heading" } : {})} />
             <Figure label="Battles held" value={state.data.battlesHeld} index={3} />
             <Figure label="Questions for the DJ" value={state.data.aiQuestions} index={4} />
             <Figure label="Average mood" value={state.data.avgSentiment === null ? null : state.data.avgSentiment * 100} index={5} format={(n) => `${Math.round(n)} / 100`} />
           </dl>
+          {(state.data.tracks?.length ?? 0) > 0 && (
+            <Panel labelledBy="played-heading" className="space-y-3">
+              <h2 id="played-heading" className="text-sm font-medium text-muted">Tracks played, in order</h2>
+              <ol className="space-y-2">
+                {state.data.tracks?.map((track, index) => (
+                  <TrackCard key={`${index}-${track.trackId}`} track={track} startLounge={false}>
+                    <p className="text-xs text-muted">Played {index + 1} of {state.data.tracks?.length}</p>
+                  </TrackCard>
+                ))}
+              </ol>
+            </Panel>
+          )}
+          <RunItBack loungeId={state.data.loungeId} />
           <Panel labelledBy="timeline-heading" className="space-y-3">
             <h2 id="timeline-heading" className="text-sm font-medium text-muted">Room mood over time</h2>
             <Timeline points={state.data.sentimentTimeline} />

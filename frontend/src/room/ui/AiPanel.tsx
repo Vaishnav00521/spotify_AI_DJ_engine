@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { buttonPrimary, buttonSecondary } from "../../components/Field";
+import { TrackLink } from "../../components/NewTabLink";
 import { useNewKeys } from "../../motion/hooks";
 import { useMotionLevel } from "../../motion/level";
 import { Skeleton } from "../../motion/Skeleton";
@@ -69,7 +70,16 @@ function PendingSegue({ canApprove }: { canApprove: boolean }) {
   return (
     <div className="rounded-(--radius-control) border border-amber p-3" data-testid="pending-segue">
       <p className="text-sm font-medium text-amber">Next track needs approval</p>
-      <p className="font-medium">{track ? `${track.title} - ${track.artist}` : segue.selectedTrackId}</p>
+      <p className="font-medium">
+        {track ? (
+          <>
+            <TrackLink trackId={segue.selectedTrackId} title={track.title} className="no-underline" />
+            {` - ${track.artist}`}
+          </>
+        ) : (
+          segue.selectedTrackId
+        )}
+      </p>
       {segue.transitionScript && <p className="mt-1 text-sm">&ldquo;{segue.transitionScript}&rdquo;</p>}
       {segue.matchReason && <WhyThisTrack reason={segue.matchReason} />}
       {canApprove ? (
@@ -218,7 +228,13 @@ export function AiPanel({ canApprove }: { canApprove: boolean }) {
               <article key={key} className={`rounded-(--radius-control) bg-raised p-3 ${isFresh ? "rise-in" : ""}`}>
                 <p className={isFresh ? wipeClass(true, a.text) : ""}>{a.text}</p>
                 <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-                  <span>{tracks[a.relatedTrackId]?.title ?? a.relatedTrackId}</span>
+                  <span>
+                    {tracks[a.relatedTrackId] ? (
+                      <TrackLink trackId={a.relatedTrackId} title={tracks[a.relatedTrackId]?.title ?? a.relatedTrackId} />
+                    ) : (
+                      a.relatedTrackId
+                    )}
+                  </span>
                   {a.generator === "template" && (
                     <span className={`rounded border border-control px-1.5 ${chip}`} style={isFresh ? popDelay(order++) : undefined}>
                       Auto-written

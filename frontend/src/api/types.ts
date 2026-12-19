@@ -33,6 +33,50 @@ export interface Track {
   acoustic: Acoustic;
 }
 
+export interface TrackDetail extends Track {
+  artistBio: string;
+}
+
+export interface TimelineItem {
+  id: string;
+  ts: number;
+  type: "sample_credit" | "trivia" | "glossary" | "artist_bio";
+  text: string;
+}
+
+export interface AcousticProfile {
+  trackId: string;
+  title: string;
+  artist: string;
+  acoustic: Acoustic;
+  timeline: TimelineItem[];
+}
+
+export interface CompatibleTrack extends Track {
+  bpmDeltaPct: number;
+  bpmRelation: "same" | "half_time" | "double_time";
+  keyRelation: "identical" | "adjacent" | "relative";
+}
+
+export interface CompatiblePage {
+  items: CompatibleTrack[];
+  tolerancePct: number;
+}
+
+export interface LikeState {
+  trackId: string;
+  liked: boolean;
+}
+
+export interface LoungeSettingsPatch {
+  vibeProfile?: string;
+  maxParticipants?: number;
+  bpmTolerancePct?: number;
+  soundclashEnabled?: boolean;
+  aiVerbosity?: AiVerbosity;
+  segueApprovalRequired?: boolean;
+}
+
 export interface TrackPage {
   items: Track[];
   nextCursor: string | null;
@@ -136,6 +180,7 @@ export interface LoungeAnalytics {
   tracksPlayed: number;
   avgSentiment: number | null;
   sentimentTimeline: { ts: number; score: number; sampleSize: number }[];
+  tracks?: Track[];
 }
 
 export interface ChatHistoryItem {

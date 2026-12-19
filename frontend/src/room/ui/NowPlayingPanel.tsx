@@ -6,6 +6,8 @@ import { expectedPosition, formatClock, inOutro } from "../sync";
 import { useNow } from "../useNow";
 import { useSyncedAudio } from "../useSyncedAudio";
 import { buttonPrimary } from "../../components/Field";
+import { LibraryLink, NewTabLink, TrackLink } from "../../components/NewTabLink";
+import { aroundBpm, aroundEnergy } from "../../pages/library";
 import { Equaliser } from "../../motion/Equaliser";
 import { useBeatVar, useChanged } from "../../motion/hooks";
 import { useMotionLevel } from "../../motion/level";
@@ -57,21 +59,33 @@ export function NowPlayingPanel({ canStart, onStart, starting }: { canStart: boo
         <Equaliser moving={audio.enabled && !audio.blocked && !waiting} bpm={track.acoustic.bpm} />
       </div>
       <div className="flex items-center gap-5">
-        <CoverArt track={a} playing={audio.enabled && !audio.blocked && !waiting} />
+        <NewTabLink href={`/tracks/${encodeURIComponent(nowPlaying.trackId)}`} label={`${track.title}, track page`} className="shrink-0 no-underline">
+          <CoverArt track={a} playing={audio.enabled && !audio.blocked && !waiting} />
+        </NewTabLink>
         <div className="min-w-0 space-y-3">
           <div>
-            <p key={nowPlaying.trackId} className={`font-display text-2xl font-semibold leading-tight ${level === "full" ? "rise-in" : ""}`}>{track.title}</p>
+            <p key={nowPlaying.trackId} className={`font-display text-2xl font-semibold leading-tight ${level === "full" ? "rise-in" : ""}`}>
+              <TrackLink trackId={nowPlaying.trackId} title={track.title} className="no-underline" />
+            </p>
             <p key={`${nowPlaying.trackId}-artist`} className={`text-muted ${level === "full" ? "rise-in" : ""}`} style={level === "full" ? { animationDelay: "0.06s" } : undefined}>
-              {track.artist}
+              <LibraryLink query={{ q: track.artist }} label={`More by ${track.artist}`}>{track.artist}</LibraryLink>
             </p>
           </div>
           <ul className="flex flex-wrap gap-2 font-mono text-xs" aria-label="Track details">
             <li className="rounded bg-raised px-2 py-1">
-              <Ticker value={a.bpm} from={Math.max(a.bpm - 24, 0)} /> BPM
+              <LibraryLink query={aroundBpm(a.bpm)} label={`${a.bpm} BPM, find tracks around this tempo`} className="no-underline">
+                <Ticker value={a.bpm} from={Math.max(a.bpm - 24, 0)} /> BPM
+              </LibraryLink>
             </li>
-            <li className="rounded bg-raised px-2 py-1">Key {a.camelotKey}</li>
             <li className="rounded bg-raised px-2 py-1">
-              Energy <Ticker value={a.energy} digits={2} />
+              <LibraryLink query={{ keys: [a.camelotKey] }} label={`Key ${a.camelotKey}, find tracks in this key`} className="no-underline">
+                Key {a.camelotKey}
+              </LibraryLink>
+            </li>
+            <li className="rounded bg-raised px-2 py-1">
+              <LibraryLink query={aroundEnergy(a.energy)} label={`Energy ${a.energy.toFixed(2)}, find tracks with similar energy`} className="no-underline">
+                Energy <Ticker value={a.energy} digits={2} />
+              </LibraryLink>
             </li>
           </ul>
         </div>
