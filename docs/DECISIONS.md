@@ -661,6 +661,25 @@ Where [IMPLEMENTATION.md](IMPLEMENTATION.md#3-decision-register) and this file d
 
 **Consequences:** the RBAC matrix has 128 cells (was 124) and 11 signed-out routes (was 10). Evidence for the earlier runs is kept as it was.
 
+### D-74 Cover photographs for every track, and photographs on the main pages
+**Date:** 2026-12-19 · **Status:** Accepted · **Type:** New feature, no deviation from the locked stack
+
+**Context:** Tracks were shown as generated gradients and a generated vinyl. The owner asked for realistic cover images, and chose free CC0 or public-domain photographs, on the tracks and as page hero images (not an admin cover upload).
+
+**Decision:** Each of the 60 seeded tracks has a square photograph at `frontend/public/covers/<trackId>.webp` (400 px) and a 32 px copy under `covers/tiny/`, used for a soft glow behind the now-playing panel and the track page. Five page photographs live in `frontend/public/scenes/`: sign-in, home, waiting room, library and the empty Liked page. The photographs come from Wikimedia Commons, filtered by licence (CC0 or Public domain) and then looked at by eye; anything with a recognisable face, a readable number plate, a logo, a weapon or text was rejected. Every one is credited in [CREDITS.md](CREDITS.md). A track with no file (a track an admin adds later) keeps the generated art, so nothing breaks.
+
+**Where it shows:** library rows, suggestion cards and the Liked list (`MiniCover`), queue rows and Soundclash candidates, the vinyl label on the track page and in the room (the photograph is the record's label and spins with it), and a blurred glow behind the now-playing panel and the track page header.
+
+**Contrast, measured:** a photograph under text is a legibility risk, so the rule is a measured limit, not a look. The page photographs are tone-mapped and always sit under a uniform shade; the brightest blended pixel across all five is 0.03068 luminance, and the six text colours still reach 4.5:1 on it. The glow copies are capped at channel 110 and measured the same way (0.03041). Both measurements are stored beside the images (`scenes/manifest.json`, `covers/manifest.json`), and tests compare them with the stylesheet, so changing the shade, opacity or overlay without re-measuring fails a test.
+
+**Tried and dropped:** a faint photograph on the global animated backdrop failed the existing contrast model (a white pixel under muted text), and the test was kept; the photographs moved to banners with a uniform shade instead. Processing settings are not trusted either: re-encoding to WebP raised some channel values above the cap, so the figures above are read from the encoded files. A "lounge" scene was dropped because every candidate showed people.
+
+**Not done:** image generation (the Gemini key's image models have no free quota), an admin cover upload, and photographs that match a track's real sound (the tracks are fictional, so a cover sets a mood only). Cover files for tracks beyond t_2060 do not exist; the two test tracks left in the dev database show the generated art.
+
+**Tests:** frontend 827 (44 new: 17 for the loader and components, 13 for the page photographs, 14 for the asset checks: every seeded track has both files, size ceilings, real WebP headers, an open licence and a source page for each, one photograph per track, and the glow measurement). Also run in Reduced: 824, the same three tests failing by design. Browser walk: no console error, no failed image, no horizontal scroll at 375 px.
+
+**Evidence:** `docs/evidence/covers.txt`.
+
 ### D-73 Remove Claude; the language model is Gemini (or any OpenAI-compatible provider)
 **Date:** 2026-12-19 · **Status:** Accepted · **Type:** Deviation from the PRD and the locked stack, at the owner's request
 

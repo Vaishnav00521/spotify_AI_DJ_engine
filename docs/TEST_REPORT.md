@@ -11,7 +11,7 @@ What was run, what it showed, and what was **not** shown. Raw output for every l
 | Area | Result | Target | Verdict |
 |---|---|---|---|
 | Backend tests | 976 passed (996 before D-73, when 49 Claude-specific and dev-adapter tests were replaced by 29 for the Gemini client; the 996 was 984 plus 12 for deleting tracks D-72) | all pass | Pass |
-| Frontend tests | 783 passed (38 files) | all pass | Pass |
+| Frontend tests | 827 passed (41 files; 783 before the cover photographs, D-74, which added 44) | all pass | Pass |
 | Type check and lint | `tsc --noEmit` clean; `ruff check` and `ruff format --check` clean (144 files) | clean | Pass |
 | Coverage, `ai_dj` + `gateway` | 95% (lowest module `gateway/handlers.py` 86%), re-measured after D-66 | ≥ 80% | Pass |
 | Harmonic validity (KPI-5) | Boundary tests and 1,200 randomised cases: every chosen segue satisfies the BPM and Camelot rules | 100% | Pass |

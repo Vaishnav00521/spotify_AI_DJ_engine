@@ -1,0 +1,33 @@
+# Cover photographs and page photographs (D-74)
+# Date: 2026-12-19 · Commit: eb14143 (+ uncommitted D-74 changes) · Windows 11, Docker stack on localhost, headless Chrome, seeded host account
+# Sourcing: Wikimedia Commons API, files whose licence reads CC0 or Public domain only; every pick looked at by eye (no faces, number plates, logos, weapons or text). Image generation was not available: the Gemini key's image models answer 429 (no free quota).
+# Part 1: assets (python Pillow on the chosen files, then `npx vitest run src/components/tracks/coverAssets.test.ts src/components/PhotoBanner.test.tsx`)
+# Part 2: contrast (measured on the encoded files, not assumed from the processing settings)
+# Part 3: headless Chrome walk (scenCovers.mjs and scenCovers2.mjs, outside the repository): sign-in, home, library, track page, liked, waiting room, lounge with three queued tracks, then Home, Library and a track at 375 px
+# Not covered: a person looking at it, a phone, Safari or Firefox.
+
+Part 1: assets
+  track covers          60 files, 400x400 WebP, 1,338,716 bytes in all, largest 57,826 bytes, mean 22,311 bytes
+  glow copies           60 files, 32x32 WebP, 11,278 bytes in all, largest 312 bytes
+  page photographs      5 files (login, dashboard, waiting, library, empty), 348,680 bytes in all
+  licences              covers: 56 CC0, 4 Public domain (NASA material); pages: 4 CC0, 1 Public domain
+  one photo per track   60 distinct source pages
+  tests                 coverAssets.test.ts 14 passed, PhotoBanner.test.tsx 13 passed, Covers.test.tsx 17 passed
+
+Part 2: contrast
+  page photographs     worst blended luminance 0.03068 under the fixed shade 0.78 (violet text needs at most 0.0357 for 4.5:1)
+  glow behind a cover  worst blended luminance 0.03041 (channel cap 110, opacity 0.6, overlay at least 0.5 over #171521)
+  six text colours     text, muted, violet, cyan, amber and coral all stay at 4.5:1 or better on both
+
+Part 3: browser walk
+  home                  7 photo images, 7 loaded; all 6 suggestion covers show a photo
+  library               25 photo images, 25 loaded; all 24 rows show a photo
+  track page            5 photo images, 5 loaded, 1 glow
+  liked                 37 photo images, 37 loaded
+  waiting room          1 photo layer, loaded
+  lounge, 3 queued      3 queue covers with a photo, vinyl label shows the photo, 1 glow
+  375 px                home, library and track page: no horizontal scroll (scrollWidth 375 of 375)
+  console               no errors, no failed image requests
+
+Tests, whole frontend: 827 passed (41 files); in Reduced motion 824 passed, and the same 3 tests that assert the Off default fail there by design.
+Type check: `tsc --noEmit` clean. Production build: succeeds; the images are static files and add no JavaScript beyond the small loader.

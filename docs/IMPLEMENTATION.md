@@ -216,7 +216,7 @@ With `t_2001` (energy 0.78), sentiment 0.72 and `t_2003` (energy 0.72), the engi
 | 4.10 | Clean-clone test: follow only the README on a fresh checkout | System runs and the demo works |
 | 4.11 | Record the walkthrough (owner) | EV-1 to EV-4 |
 
-**Delivered (2026-12-17).** Backend 976 tests and frontend 783 pass (976 after the language model moved to Gemini, D-73, which replaced 49 tests with 29; 783 includes the lounge journey and transitions, D-72, 45 new; 996 includes 11 for deleting a track; 738 and 984 before them; the 738 includes the motion upgrade phases M1 to M7, D-69, and the functionality work, D-71, which added 99; it was 639 before that; it was 275 before them, 263 before the admin track and audio upload forms, D-68, and the backend was 901 before those forms; 896 before the Q&A re-scoring, D-66). Evidence in `docs/evidence/`.
+**Delivered (2026-12-17).** Backend 976 tests and frontend 827 pass (827 includes the cover photographs, D-74, 44 new; 976 after the language model moved to Gemini, D-73, which replaced 49 tests with 29; 783 includes the lounge journey and transitions, D-72, 45 new; 996 includes 11 for deleting a track; 738 and 984 before them; the 738 includes the motion upgrade phases M1 to M7, D-69, and the functionality work, D-71, which added 99; it was 639 before that; it was 275 before them, 263 before the admin track and audio upload forms, D-68, and the backend was 901 before those forms; 896 before the Q&A re-scoring, D-66). Evidence in `docs/evidence/`.
 
 | Task | What exists |
 |---|---|
