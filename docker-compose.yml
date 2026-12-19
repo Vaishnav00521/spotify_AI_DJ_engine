@@ -5,6 +5,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-aidj}
       POSTGRES_DB: ${POSTGRES_DB:-aidj}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
     ports:
       - "127.0.0.1:${DB_HOST_PORT:-5432}:5432"
     volumes:
@@ -18,10 +19,33 @@ services:
 
   backend:
     build: ./backend
-    env_file: .env
     environment:
       WEB_CONCURRENCY: "1"
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: postgresql+asyncpg://aidj_app:${APP_DB_PASSWORD}@db:5432/${POSTGRES_DB:-aidj}
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-aidj}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-aidj}
       TEST_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-aidj}:${POSTGRES_PASSWORD}@db:5432/aidj_test
+      TEST_APP_DATABASE_URL: postgresql+asyncpg://aidj_app:${APP_DB_PASSWORD}@db:5432/aidj_test
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-15}
+      REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-7}
+      COOKIE_SECURE: ${COOKIE_SECURE:-}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-2.5}
+      OUTRO_WINDOW_SECONDS: ${OUTRO_WINDOW_SECONDS:-20}
+      HOST_GRACE_SECONDS: ${HOST_GRACE_SECONDS:-30}
+      SENTIMENT_WINDOW_SECONDS: ${SENTIMENT_WINDOW_SECONDS:-60}
+      BATCH_FLUSH_SECONDS: ${BATCH_FLUSH_SECONDS:-1}
+      BATCH_FLUSH_EVENTS: ${BATCH_FLUSH_EVENTS:-50}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      SEED_HOST_PASSWORD: ${SEED_HOST_PASSWORD:-}
+      SEED_CODJ_PASSWORD: ${SEED_CODJ_PASSWORD:-}
+      SEED_LISTENER_PASSWORD: ${SEED_LISTENER_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy
@@ -30,7 +54,7 @@ services:
     volumes:
       - ./backend:/app
       - media:/app/media
-    command: ["sh", "-c", "alembic upgrade head && exec uvicorn --factory app.main:create_app --host 0.0.0.0 --port 8000 --workers 1 --reload"]
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn --factory app.main:create_app --host 0.0.0.0 --port 8000 --workers 1 --ws-max-size 32768 --reload"]
 
   frontend:
     build: ./frontend
