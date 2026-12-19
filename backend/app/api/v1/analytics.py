@@ -7,10 +7,11 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import and_, or_, select
 
 from app.auth.deps import LoungeAccess, SessionDep, require_lounge_role
-from app.db.models import ChatMessage, SessionSummary, User
+from app.db.models import ChatMessage, SessionSummary, Track, User
 from app.errors import validation_error
 from app.schemas.analytics import AnalyticsOut, ChatItem, ChatPage
 from app.services import analytics as analytics_service
+from app.services import tracks as track_service
 
 router = APIRouter(tags=["analytics"])
 ParticipantDep = Annotated[LoungeAccess, Depends(require_lounge_role("listener"))]
@@ -43,6 +44,12 @@ async def lounge_analytics(
             if lounge.status == "ended":
                 await analytics_service.store_summary(db, lounge.id, summary)
                 await db.commit()
+    events = await analytics_service.load_events(db, lounge.id)
+    played_ids = analytics_service.played_track_ids(events, lounge.seed_track_id)
+    by_id = {
+        t.id: t
+        for t in (await db.execute(select(Track).where(Track.id.in_(set(played_ids))))).scalars()
+    }
     return AnalyticsOut(
         lounge_id=lounge.id,
         status=lounge.status,
@@ -53,6 +60,7 @@ async def lounge_analytics(
         tracks_played=summary.tracks_played,
         avg_sentiment=float(summary.avg_sentiment) if summary.avg_sentiment is not None else None,
         sentiment_timeline=summary.sentiment_timeline,
+        tracks=[track_service.track_out(by_id[i]) for i in played_ids if i in by_id],
     )
 
 

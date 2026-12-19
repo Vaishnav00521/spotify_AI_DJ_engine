@@ -66,6 +66,19 @@ def summarise(events: Sequence[EventRow], *, now_ms: int | None = None) -> Summa
     )
 
 
+def played_track_ids(events: Sequence[EventRow], seed_track_id: str | None) -> list[str]:
+    ordered = sorted(events, key=lambda e: e.ts)
+    started = any(e.type == "session" and e.payload.get("action") == "start" for e in ordered)
+    if not started or seed_track_id is None:
+        return []
+    later = [
+        str(e.payload["toTrackId"])
+        for e in ordered
+        if e.type == "segue" and e.payload.get("toTrackId")
+    ]
+    return [seed_track_id, *later]
+
+
 async def load_events(db: AsyncSession, lounge_id: str) -> list[EventRow]:
     rows = (
         await db.execute(

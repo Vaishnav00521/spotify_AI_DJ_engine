@@ -60,6 +60,11 @@ def test_public_routes_are_only_the_auth_and_health_routes():
 PROTECTED = [
     ("GET", "/users/me"),
     ("GET", "/users/me/dashboard"),
+    ("PATCH", "/users/me"),
+    ("GET", "/users/me/likes"),
+    ("PUT", "/tracks/t_2001/like"),
+    ("DELETE", "/tracks/t_2001/like"),
+    ("GET", "/tracks/t_2001/compatible"),
     ("GET", "/tracks"),
     ("GET", "/tracks/t_2001"),
     ("GET", "/tracks/t_2001/acoustic-profile"),

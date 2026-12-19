@@ -5,7 +5,13 @@ from fastapi import APIRouter, Query
 from app.ai_dj.camelot import KEY_HELP, is_valid_key
 from app.auth.deps import SessionDep, UserDep
 from app.errors import validation_error
-from app.schemas.tracks import AcousticProfileOut, TrackDetailOut, TrackPage
+from app.schemas.tracks import (
+    AcousticProfileOut,
+    CompatiblePage,
+    LikeState,
+    TrackDetailOut,
+    TrackPage,
+)
 from app.services import tracks as track_service
 
 router = APIRouter(prefix="/tracks", tags=["tracks"])
@@ -39,6 +45,27 @@ async def list_tracks(
         limit=limit,
         cursor=cursor,
     )
+
+
+@router.get("/{track_id}/compatible", response_model=CompatiblePage)
+async def compatible(
+    track_id: str,
+    _: UserDep,
+    db: SessionDep,
+    tolerance_pct: Annotated[int, Query(alias="tolerancePct", ge=1, le=8)] = 8,
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+) -> CompatiblePage:
+    return await track_service.compatible_tracks(db, track_id, tolerance_pct, limit)
+
+
+@router.put("/{track_id}/like", response_model=LikeState)
+async def like(track_id: str, user: UserDep, db: SessionDep) -> LikeState:
+    return await track_service.set_like(db, user.id, track_id, True)
+
+
+@router.delete("/{track_id}/like", response_model=LikeState)
+async def unlike(track_id: str, user: UserDep, db: SessionDep) -> LikeState:
+    return await track_service.set_like(db, user.id, track_id, False)
 
 
 @router.get("/{track_id}", response_model=TrackDetailOut)

@@ -1,6 +1,7 @@
 from typing import Any
 
 from app.schemas.base import ApiModel
+from app.schemas.tracks import TrackOut
 
 
 class AnalyticsOut(ApiModel):
@@ -13,6 +14,7 @@ class AnalyticsOut(ApiModel):
     tracks_played: int
     avg_sentiment: float | None
     sentiment_timeline: list[dict[str, Any]]
+    tracks: list[TrackOut] = []
 
 
 class ChatItem(ApiModel):

@@ -7,16 +7,22 @@ import uuid
 from decimal import Decimal
 from pathlib import Path
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Track, TrackTimelineEvent
+from app.ai_dj.camelot import KeyRelation, relation
+from app.ai_dj.matcher import bpm_check
+from app.db.models import Interaction, Track, TrackTimelineEvent
 from app.errors import AppError, not_found, validation_error
 from app.schemas.tracks import (
     AcousticIn,
     AcousticOut,
     AcousticProfileOut,
     AudioOut,
+    CompatibleOut,
+    CompatiblePage,
+    LikedPage,
+    LikeState,
     TimelineCreate,
     TimelineItem,
     TrackCreate,
@@ -244,3 +250,75 @@ async def add_timeline_event(db: AsyncSession, track_id: str, body: TimelineCrea
 
 async def count_tracks(db: AsyncSession) -> int:
     return (await db.execute(select(func.count()).select_from(Track))).scalar_one()
+
+
+async def compatible_tracks(
+    db: AsyncSession, track_id: str, tolerance_pct: int, limit: int
+) -> CompatiblePage:
+    current = await get_track(db, track_id)
+    others = (
+        (await db.execute(select(Track).where(Track.id != track_id).order_by(Track.id)))
+        .scalars()
+        .all()
+    )
+    found: list[CompatibleOut] = []
+    for candidate in others:
+        key = relation(current.camelot_key, candidate.camelot_key)
+        if key is KeyRelation.CLASH:
+            continue
+        bpm = bpm_check(current.bpm, candidate.bpm, Decimal(tolerance_pct))
+        if not bpm.valid:
+            continue
+        found.append(
+            CompatibleOut(
+                **track_out(candidate).model_dump(),
+                bpm_delta_pct=float(round(bpm.delta_pct, 1)),
+                bpm_relation=bpm.relation,
+                key_relation=key.value,
+            )
+        )
+    found.sort(key=lambda c: (c.key_relation != "identical", c.bpm_delta_pct, c.track_id))
+    return CompatiblePage(items=found[:limit], tolerance_pct=tolerance_pct)
+
+
+async def set_like(db: AsyncSession, user_id: uuid.UUID, track_id: str, liked: bool) -> LikeState:
+    await get_track(db, track_id)
+    already = (
+        await db.execute(
+            select(func.count())
+            .select_from(Interaction)
+            .where(
+                Interaction.user_id == user_id,
+                Interaction.track_id == track_id,
+                Interaction.liked.is_(True),
+            )
+        )
+    ).scalar_one()
+    if liked and already == 0:
+        db.add(Interaction(user_id=user_id, track_id=track_id, lounge_id=None, liked=True))
+    elif not liked and already:
+        await db.execute(
+            update(Interaction)
+            .where(
+                Interaction.user_id == user_id,
+                Interaction.track_id == track_id,
+                Interaction.liked.is_(True),
+            )
+            .values(liked=False)
+        )
+    await db.commit()
+    return LikeState(track_id=track_id, liked=liked)
+
+
+async def liked_tracks(db: AsyncSession, user_id: uuid.UUID, limit: int = 200) -> LikedPage:
+    rows = (
+        await db.execute(
+            select(Track)
+            .join(Interaction, Interaction.track_id == Track.id)
+            .where(Interaction.user_id == user_id, Interaction.liked.is_(True))
+            .group_by(Track.id)
+            .order_by(func.max(Interaction.created_at).desc(), Track.id)
+            .limit(limit)
+        )
+    ).scalars()
+    return LikedPage(items=[track_out(t) for t in rows])

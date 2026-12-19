@@ -173,3 +173,42 @@ async def test_chat_history_rejects_bad_cursors_and_strangers(team, connect, har
     assert huge.status_code == 422
     outsider = await make_user("outsider")
     assert (await harness.client.get(url, headers=outsider.headers)).status_code == 403
+
+
+async def test_the_summary_lists_the_tracks_that_were_played_in_order(
+    team, connect, harness, gw, clock
+):
+    t, _ = await run_session(team, connect, harness, gw, clock)
+    url = f"/api/v1/analytics/lounges/{t.lounge.id}"
+    body = (await harness.client.get(url, headers=t.listeners[0].headers)).json()
+    ids = [item["trackId"] for item in body["tracks"]]
+    assert len(ids) == body["tracksPlayed"] == 2
+    assert ids[0] == "t_2001"
+    assert set(body["tracks"][0]) >= {"trackId", "title", "artist", "acoustic", "audioAssetUrl"}
+    await harness.client.post(f"/api/v1/lounges/{t.lounge.id}/end", headers=t.host.headers)
+    done = (await harness.client.get(url, headers=t.listeners[0].headers)).json()
+    assert [item["trackId"] for item in done["tracks"]] == ids
+
+
+async def test_a_lounge_that_never_started_has_no_tracks_played(team, harness):
+    t = await team()
+    body = (
+        await harness.client.get(
+            f"/api/v1/analytics/lounges/{t.lounge.id}", headers=t.listeners[0].headers
+        )
+    ).json()
+    assert body["tracks"] == [] and body["tracksPlayed"] == 0
+
+
+def test_played_track_ids_start_with_the_seed_and_follow_the_segues():
+    from app.services.analytics import EventRow, played_track_ids
+
+    events = [
+        EventRow("session", 1, {"action": "start"}),
+        EventRow("segue", 100, {"toTrackId": "t_2"}),
+        EventRow("segue", 200, {"toTrackId": "t_3"}),
+        EventRow("join", 150, {"participantCount": 2}),
+    ]
+    assert played_track_ids(events, "t_1") == ["t_1", "t_2", "t_3"]
+    assert played_track_ids(events, None) == []
+    assert played_track_ids([EventRow("join", 1, {})], "t_1") == []

@@ -47,8 +47,11 @@ async def get_lounge(access: ParticipantDep, db: SessionDep) -> LoungeOut:
 
 
 @router.patch("/{lounge_id}/settings", response_model=LoungeOut)
-async def update_settings(body: LoungeSettingsUpdate, access: HostDep, db: SessionDep) -> LoungeOut:
+async def update_settings(
+    body: LoungeSettingsUpdate, request: Request, access: HostDep, db: SessionDep
+) -> LoungeOut:
     lounge = await lounge_service.update_settings(db, access.lounge.id, body)
+    await request.app.state.gateway.apply_settings(lounge.id, body.model_dump(exclude_unset=True))
     return await lounge_service.to_lounge_out(db, lounge, access.role)
 
 

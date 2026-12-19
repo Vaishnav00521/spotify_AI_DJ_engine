@@ -41,6 +41,26 @@ class TrackDetailOut(TrackOut):
     artist_bio: str
 
 
+class CompatibleOut(TrackOut):
+    bpm_delta_pct: float
+    bpm_relation: str
+    key_relation: str
+
+
+class CompatiblePage(ApiModel):
+    items: list[CompatibleOut]
+    tolerance_pct: int
+
+
+class LikedPage(ApiModel):
+    items: list[TrackOut]
+
+
+class LikeState(ApiModel):
+    track_id: str
+    liked: bool
+
+
 class AudioOut(ApiModel):
     audio_asset_url: str
 
