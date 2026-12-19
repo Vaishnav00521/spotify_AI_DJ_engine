@@ -1,6 +1,6 @@
 import { AnimatePresence, m } from "motion/react";
 import { useEffect, useRef } from "react";
-import { useLocation, useOutlet } from "react-router";
+import { useLocation, useNavigationType, useOutlet } from "react-router";
 
 import { useMotionLevel } from "./level";
 import { dur, ease } from "./tokens";
@@ -22,6 +22,7 @@ export function PageTransition() {
   const outlet = useOutlet();
   const { pathname } = useLocation();
   const level = useMotionLevel();
+  const back = useNavigationType() === "POP";
   const first = useRef(true);
 
   useEffect(() => {
@@ -39,14 +40,16 @@ export function PageTransition() {
   }, [pathname]);
 
   if (level === "off") return <div key={pathname}>{outlet}</div>;
-  const rise = level === "full" ? 12 : 0;
+  const full = level === "full";
+  const rise = full && !back ? 12 : 0;
+  const slide = full && back ? -18 : 0;
   return (
     <AnimatePresence mode="wait" initial={false}>
       <m.div
         key={pathname}
-        initial={{ opacity: 0, y: rise }}
-        animate={{ opacity: 1, y: 0, transition: { duration: dur.panel, ease: ease.out } }}
-        exit={{ opacity: 0, y: level === "full" ? -8 : 0, transition: { duration: dur.control } }}
+        initial={{ opacity: 0, y: rise, x: slide }}
+        animate={{ opacity: 1, y: 0, x: 0, transition: { duration: dur.panel, ease: ease.out } }}
+        exit={{ opacity: 0, y: full && !back ? -8 : 0, x: full && back ? 18 : 0, transition: { duration: dur.control } }}
       >
         {outlet}
       </m.div>

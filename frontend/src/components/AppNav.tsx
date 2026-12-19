@@ -1,5 +1,8 @@
+import { m } from "motion/react";
 import { NavLink } from "react-router";
 
+import { useMotionLevel } from "../motion/level";
+import { spring } from "../motion/tokens";
 import { useAuth } from "../state/auth";
 
 const link =
@@ -7,6 +10,7 @@ const link =
 
 export function AppNav() {
   const admin = useAuth((s) => s.user?.role === "admin");
+  const level = useMotionLevel();
   const items = [
     { to: "/", label: "Home", end: true },
     { to: "/library", label: "Library", end: false },
@@ -20,9 +24,16 @@ export function AppNav() {
           key={item.to}
           to={item.to}
           end={item.end}
-          className={({ isActive }) => `${link} ${isActive ? "bg-raised text-text" : ""}`}
+          className={({ isActive }) => `${link} relative ${isActive ? (level === "off" ? "bg-raised text-text" : "text-text") : ""}`}
         >
-          {item.label}
+          {({ isActive }) => (
+            <>
+              {isActive && level !== "off" && (
+                <m.span layoutId="nav-pill" aria-hidden="true" className="nav-pill" transition={level === "full" ? spring.snappy : { duration: 0.12 }} />
+              )}
+              <span className="relative">{item.label}</span>
+            </>
+          )}
         </NavLink>
       ))}
     </nav>

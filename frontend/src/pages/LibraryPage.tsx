@@ -149,8 +149,8 @@ export default function LibraryPage() {
         )}
         {state.kind === "ready" && state.items.length > 0 && (
           <ul className="space-y-2">
-            {state.items.map((track) => (
-              <TrackCard key={track.trackId} track={track} />
+            {state.items.map((track, index) => (
+              <TrackCard key={track.trackId} track={track} index={index} />
             ))}
           </ul>
         )}

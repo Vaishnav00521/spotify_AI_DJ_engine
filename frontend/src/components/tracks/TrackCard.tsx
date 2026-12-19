@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
+import { useRise } from "../../motion/rise";
+
 import type { Track } from "../../api/types";
 import { MiniCover } from "./MiniCover";
 import { LikeButton, PlayButton, StartLoungeButton } from "./TrackActions";
@@ -15,13 +17,16 @@ interface TrackCardProps {
   className?: string;
   style?: React.CSSProperties;
   startLounge?: boolean;
+  index?: number;
 }
 
-export function TrackCard({ track, children, className = "", style, startLounge = true }: TrackCardProps) {
+export function TrackCard({ track, children, className = "", style, startLounge = true, index }: TrackCardProps) {
+  const rise = useRise();
+  const entrance = index === undefined ? {} : rise(Math.min(index, 8));
   return (
     <li
-      className={`card-lift relative flex flex-wrap items-center gap-3 rounded-(--radius-control) bg-raised p-3 ${className}`}
-      {...(style ? { style } : {})}
+      className={`card-lift relative flex flex-wrap items-center gap-3 rounded-(--radius-control) bg-raised p-3 ${entrance.className ?? ""} ${className}`}
+      {...(style || entrance.style ? { style: { ...entrance.style, ...style } } : {})}
     >
       <MiniCover acoustic={track.acoustic} />
       <div className="min-w-0 grow basis-48">

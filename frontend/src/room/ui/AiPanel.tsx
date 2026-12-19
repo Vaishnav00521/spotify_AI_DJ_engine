@@ -11,6 +11,7 @@ import { useRoom } from "../store";
 import { useNow } from "../useNow";
 import { useRoomActions } from "../useRoomClient";
 import { describeError } from "./errors";
+import { Panel } from "../../motion/Panel";
 
 const SOURCE_LABEL: Record<SelectionSource, string> = {
   ai: "Chosen by the AI DJ",
@@ -205,7 +206,7 @@ export function AiPanel({ canApprove }: { canApprove: boolean }) {
   const deciding = useRoom((s) => s.nowPlaying?.phase === "awaiting_selection" || s.segue?.needsApproval === true);
 
   return (
-    <section aria-labelledby="ai-heading" className="space-y-3 rounded-(--radius-panel) bg-surface p-5">
+    <Panel labelledBy="ai-heading" className="space-y-3" delay={0.04}>
       <h2 id="ai-heading" className="flex items-center gap-2 text-sm font-medium text-muted">
         AI DJ
         {deciding && level === "full" && <span aria-hidden="true" data-testid="ai-ring" className="ai-ring" />}
@@ -271,6 +272,6 @@ export function AiPanel({ canApprove }: { canApprove: boolean }) {
         )}
       </div>
       <AskBox />
-    </section>
+    </Panel>
   );
 }

@@ -15,7 +15,7 @@ export function StartLoungeHost() {
       onClose={close}
       onCreated={(loungeId) => {
         close();
-        navigate(`/lounge/${loungeId}`);
+        navigate(`/lounge/${loungeId}?new=1`);
       }}
     />
   );

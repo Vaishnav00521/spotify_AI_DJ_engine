@@ -1054,3 +1054,76 @@ dialog[data-closing="true"]::backdrop {
     transform: translateX(3px);
   }
 }
+
+.orbit-spin {
+  animation: orbit-spin 52s linear infinite;
+}
+
+.orbit-counter {
+  animation: orbit-counter 52s linear infinite;
+}
+
+.orbit-ring {
+  animation: orbit-breath 3.6s ease-in-out infinite;
+}
+
+.ceremony {
+  animation: fade-in 0.3s ease-out backwards;
+}
+
+.ceremony-ring {
+  opacity: 0;
+  transform: scale(2.6);
+  animation: ring-ping 2.2s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.nav-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-raised);
+}
+
+@keyframes orbit-breath {
+  50% {
+    opacity: 0.45;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbit-counter {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes ring-ping {
+  from {
+    opacity: 0.7;
+    transform: scale(0.2);
+  }
+}
+
+@layer base {
+  a,
+  summary,
+  button {
+    transition-property: color, background-color, border-color, text-decoration-color, box-shadow, transform, opacity;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out;
+  }
+
+  :focus-visible {
+    transition: outline-offset 0.12s ease-out;
+  }
+}
+
+.chevron {
+  transition: transform 0.2s ease;
+}

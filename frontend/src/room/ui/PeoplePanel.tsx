@@ -12,6 +12,7 @@ import { atLeast, roleLabel } from "../roles";
 import { useRoom } from "../store";
 import { useRoomActions } from "../useRoomClient";
 import { describeError } from "./errors";
+import { Panel } from "../../motion/Panel";
 
 const QUALITY: Record<string, string> = { good: "Good connection", fair: "Fair connection", poor: "Poor connection", lost: "Connection lost" };
 const SHAPE: Record<string, string> = { good: "●", fair: "◐", poor: "○", lost: "✕" };
@@ -74,7 +75,7 @@ export function PeoplePanel() {
   }
 
   return (
-    <section aria-labelledby="people-heading" className="space-y-3 rounded-(--radius-panel) bg-surface p-5">
+    <Panel labelledBy="people-heading" className="space-y-3" delay={0.16}>
       <div className="flex items-center justify-between gap-2">
         <h2 id="people-heading" className="text-sm font-medium text-muted">
           People{" "}
@@ -182,6 +183,6 @@ export function PeoplePanel() {
         </Presence>
       </ul>
       {problem && <p role="alert" className="text-sm text-coral">{problem}</p>}
-    </section>
+    </Panel>
   );
 }
