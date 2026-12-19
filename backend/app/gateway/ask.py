@@ -77,7 +77,7 @@ class Ask:
         answer = await qa.answer_question(
             question,
             retrieved,
-            self.gw.llm,
+            self.gw.llm_for(room.lounge_id),
             model=self.gw.settings.llm_model_name,
             timeout_seconds=self.gw.settings.llm_timeout_seconds,
         )

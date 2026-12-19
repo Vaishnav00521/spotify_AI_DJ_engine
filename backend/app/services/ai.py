@@ -110,7 +110,7 @@ async def decide_segue(
             notes=tuple(transition_notes(selected.track.id, next_info.notes, next_info.bio)),
             verbosity=lounge.ai_verbosity,
         ),
-        gw.llm,
+        gw.llm_for(lounge.id),
         model=gw.settings.llm_model_name,
         timeout_seconds=gw.settings.llm_timeout_seconds,
     )
