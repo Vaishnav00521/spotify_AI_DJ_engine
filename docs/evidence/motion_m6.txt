@@ -1,0 +1,48 @@
+# Motion upgrade, phase M6 (session summary and Admin): checks and browser measurements
+# Date: 2026-12-19 · Commit: 60b3ca5 (+ uncommitted M6 work) · Windows 11, Docker dev stack, headless Chrome with software rendering (no GPU)
+# Frame rates come from one machine without a GPU and are best case. The summary page shows a real past lounge from the dev database (a 52-second lounge from an earlier test run); the Admin run created and uploaded to a new test track (t_2062; earlier runs left t_2061).
+# The 422 line in the problems list is the deliberate bad create (BPM 0, key 13B) used to show the field errors.
+# Docker Desktop had stopped between phases (the machine had restarted); it was started again and the project stack brought up with 'docker compose up -d'. No volume was removed and the seeded accounts and past lounges were still there.
+
+$ npx tsc --noEmit
+(no output means no errors)
+
+$ npx vitest run
+ Test Files  32 passed (32)
+      Tests  622 passed (622)
+
+$ MOTION_TEST_LEVEL=reduced npx vitest run
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/components/AccountMenu.test.tsx > AccountMenu > opens to show who is signed in and the motion choices, with the current one selected
+ FAIL  src/components/AccountMenu.test.tsx > AccountMenu > saves the chosen motion level
+ FAIL  src/motion/progress.test.tsx > TopProgress > stays out of the way entirely when motion is off
+ Test Files  2 failed | 30 passed (32)
+      Tests  3 failed | 619 passed (622)
+(Same three tests that assert the Off default as in M5; nothing new.)
+
+$ npm run build
+dist/assets/index-Bp3AkhfA.css                                     56.73 kB │ gzip:  15.48 kB
+dist/assets/index-Bys6iavA.js                                     442.88 kB │ gzip: 143.41 kB
+[32m✓ built in 700ms[39m
+
+$ node scenM6.mjs   (host account for the summary, admin account for Admin; throwaway script outside the repo)
+host -> / | admin -> /
+first Summary link: /lounges/lg_009027f3/analytics
+variant: report | tiles: 6 | readings: 6
+tile text: ["Duration=52 s\n52 s","Peak listeners=2\n2","Tracks played=1\n1","Battles held=1\n1","Questions for the DJ=1\n1","Average mood=85 / 100\n85 / 100"]
+hover point: {"x":706.8021850585938,"y":452.18788146972656,"n":6}
+tooltip: Minute 0.5 · mood 93 · 9 messages
+summary fps (full): avg 60.0 fps, median 16.7 ms, p95 16.8 ms, frames 150
+reduced -> infinite animations: 0 | entrance/draw classes: 0 | tile 1: 52 s
+off -> infinite animations: 0 | entrance/draw classes: 0 | tile 1: 52 s
+summary phone overflow x: false | avg 60.0 fps, median 16.7 ms, p95 16.8 ms, frames 119
+admin variant: console | canvas: false | infinite animations: 0
+error wrappers: 2 | alerts: bpm must be greater than 0 | '13B' is not a valid Camelot key. Use 1A-12A or 1B-12B | Some fields are invalid.
+created: t_2062 | toasts: Track created: Motion Track | Track created: Motion Track
+waveform bars: 56 | player src: http://localhost:8000/media/tracks/t_2062.ogg
+played bars at 45%: 25
+admin fps (full): avg 60.0 fps, median 16.7 ms, p95 16.8 ms, frames 121
+admin reduced -> infinite animations: 0 | entrance classes: 0
+admin off -> infinite animations: 0 | entrance classes: 0
+admin phone overflow x: false
+problems A: [] B: ["LOG Failed to load resource: the server responded with a status of 422 (Unprocessable Entity) http://localhost:8000/api/v1/admin/tracks"]
