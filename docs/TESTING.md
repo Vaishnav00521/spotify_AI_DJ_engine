@@ -214,6 +214,10 @@ The test setup (`frontend/src/test/setup.ts`) sets the motion level to **Off** b
 
 Set `MOTION_TEST_LEVEL=reduced` to run the whole suite with the setup in Reduced instead (PowerShell: `$env:MOTION_TEST_LEVEL="reduced"; npx vitest run`). Three tests assert the Off default itself and fail in that run by design; the other 591 pass. Tests for a motion effect set the level to Full for that test only (`useMotion.setState({ setting: "full" })`) and check classes and attributes, not timing. Effects on items that were already in the room must also be tested for "does not animate on arrival", because the panels mount before the first snapshot.
 
+## 9c. Every control does something (D-71)
+
+`docs/FUNCTIONALITY_PLAN.md` section 1 is the rule. Unit tests cover each control's behaviour (`pages/Functionality.test.tsx`, `room/ui/LoungeFeatures.test.tsx`, `pages/library.test.ts`, and the backend `test_functionality_api.py`). On top of that, a browser walk (a throwaway script outside the repository, like the motion audits) opens every page, clicks every visible button and summary, follows every link, and reports any control that causes no navigation, no request and no change to the page. It skips, and lists, the buttons that change data (sign out, end a lounge, save, upload, run it back, and similar); those are covered by the unit tests. Repeated kinds on one page (for example 50 Run it back buttons) are sampled, two of each. Its output is `docs/evidence/functionality_walk.txt`. Re-run the equivalent whenever a page gains a control.
+
 ## 10. Evidence index
 
 | PRD evidence | Source |

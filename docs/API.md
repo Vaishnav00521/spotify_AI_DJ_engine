@@ -148,6 +148,33 @@ One item in the same shape, plus `artistBio`.
 
 `timeline[].id` is an addition to the PRD shape, so that `sourceEvents` citations can be looked up (D-17).
 
+### `GET /tracks/{trackId}/compatible` (listener+) (D-71)
+
+Tracks that may follow this one by the same rules the AI DJ uses: tempo within `tolerancePct` (1 to 8, default 8; also half-time and double-time) and a Camelot key that is identical, adjacent or relative. It calls the matcher's own functions, never a copy of the rules. Query: `tolerancePct` (1 to 8; anything else is 422), `limit` (1 to 50, default 20). Sorted with the same key first, then the smallest tempo difference.
+
+```json
+{
+  "tolerancePct": 8,
+  "items": [
+    { "trackId": "t_2003", "title": "Afterglow Run", "artist": "Nova Circuit", "durationSeconds": 128,
+      "audioAssetUrl": null, "acoustic": { "bpm": 128, "camelotKey": "9A", "energy": 0.72, "valence": 0.6 },
+      "bpmDeltaPct": 3.2, "bpmRelation": "same", "keyRelation": "adjacent" }
+  ]
+}
+```
+
+### `PUT /tracks/{trackId}/like`, `DELETE /tracks/{trackId}/like` (listener+) (D-71)
+
+Like or unlike a track outside a lounge. Returns `{ "trackId": "t_2001", "liked": true }`. Both are safe to repeat. A like is written as an `interactions` row with no lounge (the recommender's own input); unliking clears the flag on the person's liked rows for that track. 404 for an unknown track. A running lounge is not told; the lounge's own like button is separate and is written when the room flushes.
+
+### `GET /users/me/likes` (listener+) (D-71)
+
+`{ "items": [ ...track items... ] }`: the tracks the person has liked, most recent first, at most 200.
+
+### `PATCH /users/me` (listener+) (D-71)
+
+Body `{ "displayName": "Robin" }`, the only field. Markup is stripped and the name is 1 to 40 characters. Any other field (`role`, `email`) is a 422. Returns the user as `GET /users/me` does.
+
 ---
 
 ## 5. Admin
@@ -225,7 +252,7 @@ Optional addition: `"segueApprovalRequired": false`. Limits: `maxParticipants` 2
 | `POST /lounges/join` | listener+ | Body `{ "inviteCode": "SP-9X2L" }` → `{ "loungeId", "loungeRole", "status" }`. Errors: 404, `LOUNGE_FULL`, `LOUNGE_LOCKED`, `LOUNGE_ENDED`, `REMOVED_FROM_LOUNGE` |
 | `POST /lounges/{id}/start` | host | `scheduled` → `live`; the seed track starts and the server's playback clock begins. Returns `{ "status": "live" }`; 409 `INVALID_STATE` if it is not `scheduled` |
 | `POST /lounges/{id}/end` | host | `live` → `ended`; closes sockets with 4410. Phase 2 returns `{ "status": "ended" }`; the session summary arrives in Phase 3. Anything but `live` is 409 `INVALID_STATE` |
-| `PATCH /lounges/{id}/settings` | host | Any of `vibeProfile`, `maxParticipants`, `bpmTolerancePct`, `soundclashEnabled`, `aiVerbosity`, `segueApprovalRequired` |
+| `PATCH /lounges/{id}/settings` | host | Any of `vibeProfile`, `maxParticipants`, `bpmTolerancePct`, `soundclashEnabled`, `aiVerbosity`, `segueApprovalRequired`. Saved first, then applied to the running room under its lock and broadcast as `lounge.settings.update` (D-71); a lounge that is not running just saves them |
 | `GET /lounges/{id}/queue` | participant | Same shape as `lounge.queue.update`, with `reason: "sync"` |
 | `GET /lounges/{id}/chat?before=<messageId>&limit=50` | participant | Newest first |
 
