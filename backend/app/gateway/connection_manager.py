@@ -13,11 +13,11 @@ log = get_logger("connections")
 QUEUE_LIMIT = 256
 CLOSE_SLOW = 1013
 CLOSE_REPLACED = 4000
+CLOSE_TOO_MANY = 4429
 
 
 class SocketLike(Protocol):
     requested_subprotocols: list[str]
-    query_token: str | None
     origin: str | None
 
     async def accept(self, subprotocol: str | None = None) -> None: ...

@@ -24,7 +24,6 @@ class StarletteSocket:
     def __init__(self, ws: WebSocket) -> None:
         self._ws = ws
         self.requested_subprotocols: list[str] = list(ws.scope.get("subprotocols", []))
-        self.query_token: str | None = ws.query_params.get("token")
         self.origin: str | None = ws.headers.get("origin")
 
     async def accept(self, subprotocol: str | None = None) -> None:
@@ -44,7 +43,7 @@ def extract_token(ws: SocketLike) -> str | None:
     protocols = ws.requested_subprotocols
     if len(protocols) >= 2 and protocols[0] == "bearer":
         return protocols[1]
-    return ws.query_token
+    return None
 
 
 async def authorise(
@@ -102,6 +101,9 @@ async def serve(
 
     outcome = await authorise(gw, claims, lounge_id)
     if isinstance(outcome, tuple):
+        log.warning(
+            "ws_rejected", code=outcome[0], user_id=str(claims.user_id), lounge_id=lounge_id
+        )
         await ws.close(*outcome)
         return
 

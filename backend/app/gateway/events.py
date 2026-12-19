@@ -237,7 +237,7 @@ def parse_message(raw: str) -> tuple[Envelope, _Payload]:
     try:
         data = json.loads(raw)
         envelope = Envelope.model_validate(data)
-    except (ValueError, ValidationError) as exc:
+    except (ValueError, ValidationError, RecursionError) as exc:
         raise BadMessage("INVALID_PAYLOAD", "Message is not a valid envelope") from exc
     cid = envelope.clientMsgId
     if envelope.event not in EVENT_PERMISSIONS or envelope.event not in PAYLOADS:
