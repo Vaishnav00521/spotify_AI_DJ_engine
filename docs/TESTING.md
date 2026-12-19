@@ -127,7 +127,7 @@ Target: **≥ 80% coverage** on `ai_dj/` and `gateway/`. Integration tests use P
 | Live room, Phase 2 | `python -m scripts.live_room_check` | All checks pass | `live_room_check.txt` |
 | Live room, Phase 3 | `python -m scripts.live_social_check` | All checks pass | `live_social_check.txt` |
 | Mood response | `python -m scripts.demo_chat_burst [--code SP-XXXX]` | Gauge below 0.5 within the PRD window | `demo_chat_burst.txt` |
-| Live Claude call | `python -m scripts.live_llm_check` | One real answer (needs credit) | `llm_live_check.txt` |
+| Live model call | `python -m scripts.live_llm_check 30` | Real lines from the configured provider (needs `LLM_API_KEY`) | `live_llm_gemini.txt` |
 | Seed audio | `python -m scripts.verify_audio_features` | ±3% of authored BPM | `audio_verification.txt` |
 | Grounding | Manual read of ≥ 30 live outputs against the notes | 0 invented facts | `grounding_review.md` |
 
@@ -198,11 +198,11 @@ Do this in two browsers (one private window) before each checkpoint. **Not yet d
 | Gateway | `tests/integration/test_gateway_connection.py`, `test_gateway_playback.py`, `test_batch_writer.py` | Handshake and close codes, presence and resume, permissions, concurrent votes, slow-client isolation, the host-disconnect machine, approval mode, `NO_VALID_SEGUE`, write counts, restart rebuild. Time is a `FakeClock`, so nothing sleeps |
 | REST | `test_ai_segue_api.py`, `test_route_audit_and_rbac.py` | The PRD example through HTTP, 422 cases, role checks, rate limit; every route is either public on purpose or needs a token |
 | Frontend | `src/room/**/*.test.ts(x)` | Store rules (version gating, no sorting, optimistic votes), the client against a fake socket (reconnect, close codes, token refresh, clock sync), the console as each role, and a source scan that only the client writes the store |
-| Live | `scripts/live_room_check.py`, `scripts/live_llm_check.py` | Three real WebSocket clients against the running server; one real Claude call (opt-in, costs a fraction of a cent) |
+| Live | `scripts/live_room_check.py`, `scripts/live_llm_check.py` | Three real WebSocket clients against the running server; real model calls (opt-in; free tiers are rate limited) |
 
 Commands: `docker compose exec -T backend python -m pytest -q`, `cd frontend; npx vitest run`, and the two live scripts above (`python -m scripts.<name>`). **Do not edit backend files while a live script runs:** the dev server reloads and drops the sockets (close code 1012).
 
-Known gaps, stated plainly: the audio staying in step was measured between two real headless Chrome windows (within 11 ms, `docs/evidence/visual_check.md`) but nobody has listened to it; the pages were driven and screenshot by the assistant, not walked through by a person; and no live Claude output has been read against its notes (no API credit). Phase 3 and 4 added `test_gateway_social.py`, `test_gateway_soundclash.py`, `test_qa.py`, `test_sentiment.py`, `test_recommender.py`, `test_analytics_summary.py` and the frontend `Social`, `Insights` tests; see [TEST_REPORT.md](TEST_REPORT.md) for the results.
+Known gaps, stated plainly: the audio staying in step was measured between two real headless Chrome windows (within 11 ms, `docs/evidence/visual_check.md`) but nobody has listened to it; the pages were driven and screenshot by the assistant, not walked through by a person; and live model output (Gemini, D-73) has been read against its notes only by the assistant, not by an independent reader. Phase 3 and 4 added `test_gateway_social.py`, `test_gateway_soundclash.py`, `test_qa.py`, `test_sentiment.py`, `test_recommender.py`, `test_analytics_summary.py` and the frontend `Social`, `Insights` tests; see [TEST_REPORT.md](TEST_REPORT.md) for the results.
 
 ---
 

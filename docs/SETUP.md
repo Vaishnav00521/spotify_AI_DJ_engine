@@ -14,7 +14,7 @@ Getting AI DJ Studio running on your machine.
 | Git | Any recent | Cloning |
 | Node.js | 22.12+ or 24 | Running the frontend outside Docker |
 | Python | 3.12+ | Running the backend outside Docker |
-| Anthropic credential | | Optional. Without it, AI text uses templates |
+| Language model key (Gemini by default) | | Optional. Without it, AI text uses templates |
 
 **Development machine, checked 17 December 2026** (Windows 11): Docker 29.10.2, Compose 5.8.1, Node 24.11.1, Python 3.14.0 and Git 2.56.1 are installed. Docker Desktop was **not running**, so start it first. `make` is not installed, so use `tasks.ps1`.
 
@@ -40,7 +40,7 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 
 **4. Port conflict?** If PostgreSQL already runs on this machine's port 5432, set `DB_HOST_PORT=5435` and change the port in `TEST_DATABASE_URL` to `5435`. `DATABASE_URL` keeps `db:5432`, because the containers reach each other directly. A clean clone was run this way (`docs/evidence/clean_clone.txt`).
 
-**5. Optional: add** `ANTHROPIC_API_KEY`
+**5. Optional: add** `LLM_API_KEY` (a Google AI Studio key for Gemini; other providers in [INTEGRATIONS.md](INTEGRATIONS.md#1-language-model-google-gemini-by-default))
 
 **6. Start, then seed**
 
@@ -93,9 +93,10 @@ To try two people at once, use a normal window and a private window. Two tabs of
 | `REFRESH_TOKEN_DAYS` | `7` | |
 | `COOKIE_SECURE` | `false` | `true` when served over HTTPS |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | CORS and WebSocket origin check |
-| `ANTHROPIC_API_KEY` | empty | Optional |
-| `ANTHROPIC_MODEL` | `claude-haiku-5-5` | Transitions |
-| `ANTHROPIC_QA_MODEL` | `claude-haiku-5-5` | Q&A |
+| `LLM_API_KEY` | empty | Optional; without it, templates |
+| `LLM_PROVIDER` | `gemini` | `gemini`, `groq`, `openrouter` or a custom name |
+| `LLM_MODEL` | provider default | `gemini-3.5-flash-lite` for Gemini; transitions and Q&A |
+| `LLM_BASE_URL` | provider default | Needed only for a custom provider |
 | `LLM_TIMEOUT_SECONDS` | `2.5` | Transitions |
 | `OUTRO_WINDOW_SECONDS` | `20` | |
 | `HOST_GRACE_SECONDS` | `30` | |

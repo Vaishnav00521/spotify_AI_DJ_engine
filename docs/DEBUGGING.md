@@ -91,7 +91,7 @@ In browser DevTools: **Network → WS → Messages** shows every event.
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Always `generator: "template"` | No credential in the **container**, or calls failing | Check the start-up warning; `docker compose exec backend printenv ANTHROPIC_MODEL`; look for `llm_fallback` in the logs |
+| Always `generator: "template"` | No credential in the **container**, or calls failing | Check the start-up log line (`llm_enabled`, `provider`, `model`) with `docker compose logs backend`; after editing `.env`, run `docker compose up -d --force-recreate backend`; look for `llm_fallback` in the logs |
 | Key added but nothing changed | Containers read `.env` when created | `docker compose up -d backend` recreates it; `restart` does not |
 | API 400 on `tool_choice` | Forced tool use on Sonnet 5.5 | Use structured outputs |
 | API 400 on `thinking` | `disabled` sent to a model that rejects it | Use `request_options(model)` in `llm.py` |

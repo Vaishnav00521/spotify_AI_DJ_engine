@@ -16,7 +16,7 @@ Every figure here comes from a script in `backend/scripts/`, and its raw output 
 | KPI-3 | 50 concurrent participants in one lounge | 50 sockets in one lounge, 50 simultaneous votes converge to one identical queue in 94 ms; `slowClosed` 0 | Met | `load_test.txt` |
 | NFR-P5 | No single-room assumption | 5 lounges × 10 clients at once: 0 foreign events, each lounge ends on its own identical queue | Met | `load_test.txt` |
 | Snapshot | Late join < 2 s | 8.9 ms to receive the snapshot among 49 others (worst connect-to-snapshot while 50 joined: 35 ms) | Met | `load_test.txt` |
-| NFR-P2 / KPI-2 | AI transition P95 < 3 s | **Template path only:** 8 lounges, median 0.5 ms, P95 1.7 ms. **Live Claude path not measured** | **Partly evidenced** | `transition_latency.txt` |
+| NFR-P2 / KPI-2 | AI transition P95 < 3 s | **Live model (Gemini, D-73):** 6 lounges, median 612 ms, P95 900 ms, 6 of 6 written by the model; 30 direct calls, median 589 ms, max 881 ms. Earlier template path: 8 lounges, P95 1.7 ms | **Met on one machine, free tier** | `live_llm_gemini.txt`, `transition_latency.txt` |
 
 ---
 
@@ -69,15 +69,26 @@ The AI segue endpoint has only **20 samples** because it is limited to 20 calls 
 
 ## 4. AI transition latency (KPI-2)
 
+**Live model, measured 2026-12-19 (D-73).** The same script on six lounges with Gemini (`gemini-3.5-flash-lite`, free tier) answering through the app's own client:
+
+| Samples | Median | P95 | Max | Written by the model |
+|---|---|---|---|---|
+| 6 lounges | 612 ms | 900 ms | 900 ms | **6 of 6** |
+| 30 direct calls (`live_llm_check`, spaced 6.5 s apart) | 589 ms | not computed | 881 ms | 28 of 30 (the other 2 were refused by the app's own checks: an invalid reply and a line over the word limit) |
+
+This meets the 3 s target with a large margin. Limits: six lounges is a small sample; the free tier allows few requests a minute, so a busy deployment would hit it, and the app then uses templates until the limit lapses (it never waits); one machine; no stress at the rate a larger room would produce. Output: `docs/evidence/live_llm_gemini.txt`.
+
+**Earlier measurement, template path only** (kept as history; at that time Claude was the planned provider and the account had no credit):
+
 `scripts/transition_latency.py` starts 8 lounges at once on the shortest tracks (90–99 s) and measures, per lounge, the time from the `lounge.nowplaying.update` that sets `phase: "outro"` to the `lounge.ai.dj_announcement` reaching a client.
 
-| Samples | Median | P95 | Max | Written by Claude |
+| Samples | Median | P95 | Max | Written by the model |
 |---|---|---|---|---|
 | 8 | 0.5 ms | 1.7 ms | 1.7 ms | **0 of 8** |
 
-**This is the template path.** The Anthropic account has no credit, so every call is refused with HTTP 400 (billing) and the app falls back to a template, then does not retry for five minutes (D-44). The figure shows the gateway's own decide-and-announce path is fast. It says **nothing about how long a real Claude response takes**, which will dominate in practice: the client uses an explicit timeout (`LLM_TIMEOUT_SECONDS`, default 2.5 s), and a call that exceeds it falls back to the template. By design the line is therefore never later than that timeout plus the template time, which is under the 3 s target. That bound comes from the code and the setting, not from a measurement of real Claude calls.
+**This is the template path.** The Anthropic account had no credit, so every call was refused with HTTP 400 (billing) and the app fell back to a template (D-44). The figure shows the gateway's own decide-and-announce path is fast. It says **nothing about how long a real Claude response takes**, which will dominate in practice: the client uses an explicit timeout (`LLM_TIMEOUT_SECONDS`, default 2.5 s), and a call that exceeds it falls back to the template. By design the line is therefore never later than that timeout plus the template time, which is under the 3 s target. That bound comes from the code and the setting, not from a measurement of real Claude calls.
 
-Task 4.5 (at least 30 live Claude calls, P50/P95 and the Claude-versus-template share) is **not done**. It needs API credit. When there is credit, run `python -m scripts.transition_latency 30` and `python -m scripts.live_llm_check`, and add the output to `docs/evidence/`.
+Task 4.5 (at least 30 live calls, P50/P95 and the model-versus-template share) is done with Gemini, not Claude (D-73): see the table above.
 
 ---
 

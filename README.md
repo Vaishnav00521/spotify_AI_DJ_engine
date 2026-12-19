@@ -2,19 +2,19 @@
 
 A listening room where the queue is alive. People vote tracks up and battle them head to head, while an AI DJ picks a next track that really mixes with the current one, says why, and reads the mood of the chat.
 
-> **Status: all four phases are complete, followed by three rounds of product work** (admin forms, a motion upgrade, and making every control do something), then track deletion and an animated lounge journey. Backend 996 tests and frontend 783 pass; the RBAC matrix is 132 of 132. Results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/PERFORMANCE.md](docs/PERFORMANCE.md); an honest look back is in [docs/RETROSPECTIVE.md](docs/RETROSPECTIVE.md); progress and every recorded decision are in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
+> **Status: all four phases are complete, followed by three rounds of product work** (admin forms, a motion upgrade, and making every control do something), then track deletion and an animated lounge journey. Backend 976 tests and frontend 783 pass; the RBAC matrix is 132 of 132. Results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/PERFORMANCE.md](docs/PERFORMANCE.md); an honest look back is in [docs/RETROSPECTIVE.md](docs/RETROSPECTIVE.md); progress and every recorded decision are in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
 
 | | |
 |---|---|
 | **Track** | A, Full-Stack (PRD §4.3) |
 | **Stack** | Option C: React 18 · FastAPI · native WebSockets · PostgreSQL 16 (PRD §8) |
-| **AI** | Anthropic Claude API, with a built-in fallback so the app runs without a credential |
+| **AI** | Google Gemini (`gemini-3.5-flash-lite`) through an OpenAI-compatible endpoint, with a built-in fallback so the app runs without a key. Groq and OpenRouter work too (D-73) |
 
 ### What is not done or not met
 
 - **Two targets are missed and reported:** sentiment accuracy 76.7% against 85% (D-53), and recommender Precision@5 0.543 against 0.6 (D-58).
-- **The live Claude call is not verified.** The account has no credit (D-44), so every DJ line in the app is a template. The prompt was checked once against a free model in development only (D-70, [evidence](docs/evidence/live_llm_check_free.txt)); that is not evidence about Claude.
-- **AI latency** is measured on the template path only (D-62).
+- **The PRD names the Claude API; the product uses Gemini.** The Anthropic account never had credit, so Claude was removed and the AI DJ moved to Gemini (D-73, a recorded deviation). The PRD itself is unchanged.
+- **The live model path is verified on one machine and a free tier:** 28 of 30 direct calls and 6 of 6 lines in real lounges came from the model (median about 600 ms, P95 900 ms; [evidence](docs/evidence/live_llm_gemini.txt)). The free tier is rate limited, so the app falls back to templates while a limit is in force, and it may use what it receives to improve Google's products. Nobody other than the author has read the lines against their notes.
 - **Nobody has watched the app on real screens.** Pages were driven by headless Chrome (two windows, which found and fixed one bug, D-67). No phone, no Safari or Firefox, no headed browser, and no walkthrough recording yet.
 
 ---
@@ -52,7 +52,9 @@ A listening room where the queue is alive. People vote tracks up and battle them
 - **Transitions everywhere:** forward pages rise and Back slides, the navigation highlight glides between links, track lists arrive in turn, and links and buttons share one base transition.
 - With Reduced or Off, the ceremony becomes a toast and the loops stop.
 
-**Smaller things:** an SVG favicon; a development-only free model provider for checking prompts when Claude is unavailable (never used by the app itself, D-70).
+**The language model** ([D-73](docs/DECISIONS.md)): Claude was removed. The AI DJ's lines and answers come from Gemini by default, or Groq or OpenRouter, or any OpenAI-compatible service, chosen with `LLM_PROVIDER` and `LLM_API_KEY` in `.env`. Every line is still checked for grounding and length, and the app works without a key.
+
+**Smaller things:** an SVG favicon.
 
 ```mermaid
 flowchart LR
@@ -60,7 +62,7 @@ flowchart LR
     B -->|REST| A[API]
     G --> E[AI DJ Engine]
     A --> E
-    E --> C[Claude API]
+    E --> C[Language model API]
     G -->|batched| D[(PostgreSQL)]
     A --> D
 ```
@@ -88,7 +90,7 @@ Full instructions, every setting, and running without Docker: **[docs/SETUP.md](
 Run the tests (Windows: `.\tasks.ps1 test`):
 
 ```powershell
-docker compose exec backend python -m pytest -q          # 996 tests
+docker compose exec backend python -m pytest -q          # 976 tests
 cd frontend; npx vitest run                              # 783 tests
 ```
 
@@ -125,7 +127,7 @@ Use a normal window as **Host** and a private window as **Listener**.
 | [API](docs/API.md) | REST endpoints and WebSocket events |
 | [Database](docs/DATABASE.md) | Schema and ER diagram |
 | [Security](docs/SECURITY.md) | Authentication, roles, protection |
-| [Integrations](docs/INTEGRATIONS.md) | Claude API and key libraries |
+| [Integrations](docs/INTEGRATIONS.md) | The language model API and key libraries |
 | [MCP](docs/MCP.md) | Optional tools for AI assistants |
 | [Testing](docs/TESTING.md) | Test plan, evaluation, evidence |
 | [Test report](docs/TEST_REPORT.md) | Results against each target |

@@ -138,6 +138,7 @@ Chat and questions are untrusted text that may try to steer the model.
 - Output is sanitised and length-limited like any other text before it is stored or broadcast.
 - No personal data is sent: only track metadata, match figures and the question. No names, emails or user IDs.
 - Chat used for sentiment is scored locally and never leaves the server.
+- The provider is a third party. On a free tier it may use what it receives to improve its products, so a listener's question text can leave the system and be kept there. Use a paid key, or no key (templates), where that is not acceptable (D-73).
 
 Prompt injection cannot be fully prevented. These measures limit what a successful attempt can do.
 

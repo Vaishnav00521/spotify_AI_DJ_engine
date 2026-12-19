@@ -38,7 +38,7 @@ flowchart TB
     BW -->|bulk insert| DB[(PostgreSQL 16)]
     REST --> DB
     REC --> DB
-    AI -->|HTTPS| CL[Claude API]
+    AI -->|HTTPS| CL[Language model API]
     REST -->|/media| FS[(Local audio files)]
 ```
 
@@ -148,7 +148,7 @@ sequenceDiagram
     participant T as Tick loop
     participant M as match_segue
     participant G as generate_transition
-    participant L as Claude API
+    participant L as Language model API
     participant R as Room
 
     T->>T: currentTs enters the outro window
@@ -217,7 +217,7 @@ stateDiagram-v2
 | `transitions.py` | `generate_transition(..., llm)` | LLM injected |
 | `qa.py` | `retrieve(question, ...)` and `answer_question(..., llm)` | Retrieval pure; answer has the LLM injected |
 | `soundclash.py` | `eligibility`, `plan_duration`, `choose_candidates`, `decide`, `ai_tiebreak`, `banter` | Yes |
-| `llm.py` | `LLMClient` protocol, `ClaudeClient`, `build_client` | I/O boundary |
+| `llm.py` | `LLMClient` protocol, `OpenAICompatClient`, `build_client` | I/O boundary |
 
 **Grounding is enforced in four layers:** retrieval limits what the model sees; the prompt allows only supplied facts; the output schema requires source IDs; the server removes any ID that was not supplied. For questions with no relevant metadata, the model is not called at all.
 
