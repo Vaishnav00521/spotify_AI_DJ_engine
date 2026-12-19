@@ -889,6 +889,23 @@ class GatewayService:
         async with hold_lock(room.lock, room.lounge_id):
             return snapshots.queue_update_payload(room, self.catalogue, self.clock, "sync")
 
+    def rooms_using_track(self, track_id: str) -> set[str]:
+        found: set[str] = set()
+        for room in self.registry.rooms():
+            held = {e.track_id for e in room.entries}
+            held.update(e.track_id for e in room.touched.values())
+            held.update(entry.track_id for entry, _ in room.retired.values())
+            held.update(c.track_id for c in room.challengers.values())
+            if room.battle is not None:
+                held.update(c.track_id for c in room.battle.candidates)
+            if room.now is not None:
+                held.add(room.now.track_id)
+            if room.current_track_hint:
+                held.add(room.current_track_hint)
+            if track_id in held:
+                found.add(room.lounge_id)
+        return found
+
     async def apply_settings(self, lounge_id: str, changes: dict[str, Any]) -> None:
         room = self.registry.get_loaded(lounge_id)
         if room is None:

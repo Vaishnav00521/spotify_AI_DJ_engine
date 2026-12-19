@@ -56,6 +56,11 @@ class LikedPage(ApiModel):
     items: list[TrackOut]
 
 
+class DeletedTrack(ApiModel):
+    track_id: str
+    removed_interactions: int
+
+
 class LikeState(ApiModel):
     track_id: str
     liked: bool

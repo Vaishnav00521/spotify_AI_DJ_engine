@@ -7,6 +7,7 @@ from app.schemas.tracks import (
     AcousticIn,
     AcousticOut,
     AudioOut,
+    DeletedTrack,
     TimelineCreate,
     TimelineItem,
     TrackCreate,
@@ -26,6 +27,17 @@ async def create_track(body: TrackCreate, request: Request, db: SessionDep) -> T
     track = await track_service.create_track(db, body)
     await _refresh(request, track.id)
     return track_service.track_detail(track)
+
+
+@router.delete("/tracks/{track_id}", response_model=DeletedTrack)
+async def delete_track(track_id: str, request: Request, db: SessionDep) -> DeletedTrack:
+    running = request.app.state.gateway.rooms_using_track(track_id)
+    result = await track_service.delete_track(
+        db, request.app.state.settings.media_dir, track_id, running
+    )
+    await _refresh(request, track_id)
+    request.app.state.recommender.trigger()
+    return result
 
 
 @router.put("/tracks/{track_id}/acoustic-profile", response_model=AcousticOut)
