@@ -10,7 +10,7 @@ What was run, what it showed, and what was **not** shown. Raw output for every l
 
 | Area | Result | Target | Verdict |
 |---|---|---|---|
-| Backend tests | 959 passed (936 plus 23 for the free-provider adapter, D-70) | all pass | Pass |
+| Backend tests | 961 passed (936 plus 25 for the free-provider adapter, D-70) | all pass | Pass |
 | Frontend tests | 639 passed (33 files) | all pass | Pass |
 | Type check and lint | `tsc --noEmit` clean; `ruff check` and `ruff format --check` clean (144 files) | clean | Pass |
 | Coverage, `ai_dj` + `gateway` | 95% (lowest module `gateway/handlers.py` 86%), re-measured after D-66 | ≥ 80% | Pass |
@@ -105,7 +105,7 @@ Read these with care:
 | Item | Reason | To close it |
 |---|---|---|
 | Live Claude call verified (D-44) | Account has no credit: HTTP 400 billing | Top up, run `live_llm_check`, then `transition_latency 30` (task 4.5). A free provider can stand in for the grounding and word-limit part of `live_llm_check` only (D-70); it does not close this row |
-| Grounding review of ≥ 30 live outputs | Needs live Claude | Read each output against its notes; save as `grounding_review.md` |
+| Grounding review of ≥ 30 live outputs | Done on a free model (Gemini), not Claude, by the assistant, not independently: 26 live lines, 20 clean, 6 minor, 0 false claims (`grounding_review_free.md`, D-70) | Repeat on Claude output, by someone other than the author |
 | Visual check of every state in a browser | Done in headless Chrome for the main screens, the Soundclash battle, the Mellow mood and the admin form (`visual_check.md`). Not seen: other browsers, keyboard-only use, screen readers, real phones, listening by ear | Walk the five-minute demo in README |
 | Audio in step across two browsers | Measured by reading both playheads (see above), never listened to by ear | Open two browsers on one lounge and listen |
 | Motion on a GPU, a phone, Safari or Firefox, or in a headed browser | Every motion figure is from headless Chrome with software rendering on one machine | Open the app on the target devices and watch it |

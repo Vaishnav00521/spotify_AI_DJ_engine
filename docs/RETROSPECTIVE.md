@@ -68,7 +68,7 @@ I chose not to tune on the test split to close these gaps, and not to make the s
 
 | Item | Owner | Effort |
 |---|---|---|
-| Top up the API credit; run `live_llm_check`, `transition_latency 30`; read at least 30 outputs against their notes (`grounding_review.md`) | Owner | An hour |
+| Top up the API credit; run `live_llm_check`, `transition_latency 30`; read at least 30 Claude outputs against their notes. A free-model version of the check and the review exists (D-70, `grounding_review_free.md`); it does not replace this | Owner | An hour |
 | Walk the five-minute demo in two real browsers; tick the manual QA list in TESTING.md | Owner | An hour |
 | Record the walkthrough (task 4.11; EV-1 to EV-3) | Owner | An hour |
 | Write a human-authored Q&A question set, to replace the assistant-written ones | Someone other than the author | An hour |
