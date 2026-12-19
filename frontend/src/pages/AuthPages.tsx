@@ -1,4 +1,5 @@
 import { AnimatePresence, m, useAnimationControls } from "motion/react";
+import { PhotoBanner } from "../components/PhotoBanner";
 import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useOutlet } from "react-router";
 
@@ -124,7 +125,7 @@ export function AuthLayout() {
 
   return (
     <main className="relative mx-auto grid min-h-screen max-w-7xl items-center gap-8 px-5 py-6 lg:grid-cols-[1.35fr_1fr] lg:gap-14 lg:px-10">
-      <section aria-label="About AI DJ Studio" className="space-y-5 lg:space-y-4">
+      <PhotoBanner as="section" name="login" label="About AI DJ Studio" className="space-y-5 p-6 lg:space-y-4 lg:p-8">
         <div className="flex items-center gap-3">
           <LogoMark size={44} entrance={entrance} bounceKey={bounce} />
           <span className="font-display text-lg text-violet">AI DJ Studio</span>
@@ -137,7 +138,7 @@ export function AuthLayout() {
           A shared listening room where everyone steers the music and an AI DJ explains every pick.
         </p>
         <LivePreview className="hidden max-w-xl lg:block [@media(max-height:740px)]:!hidden" />
-      </section>
+      </PhotoBanner>
       <m.div animate={controls} className="w-full max-w-md justify-self-center lg:justify-self-end">
         <div className={`glass-card rounded-(--radius-panel) p-6 transition-colors duration-200 sm:p-8 ${flash ? "!border-coral" : ""}`}>
           {level === "off" ? (

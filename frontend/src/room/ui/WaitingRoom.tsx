@@ -1,4 +1,5 @@
 import { m } from "motion/react";
+import { PhotoLayer } from "../../components/PhotoBanner";
 import { useState } from "react";
 
 import { NewTabLink } from "../../components/NewTabLink";
@@ -66,7 +67,8 @@ export function WaitingRoom({ inviteCode, inviteLink, vibe, isHost }: { inviteCo
   }
 
   const body = (
-    <Panel labelledBy="waiting-heading" className="overflow-hidden" live={level === "full"}>
+    <Panel labelledBy="waiting-heading" className="relative isolate overflow-hidden" live={level === "full"}>
+      <PhotoLayer name="waiting" />
       <div className="flex flex-wrap items-center gap-6">
         <OrbitRoom people={people} />
         <div className="min-w-0 grow basis-64 space-y-4">

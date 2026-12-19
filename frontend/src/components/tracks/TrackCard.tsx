@@ -28,7 +28,7 @@ export function TrackCard({ track, children, className = "", style, startLounge 
       className={`card-lift relative flex flex-wrap items-center gap-3 rounded-(--radius-control) bg-raised p-3 ${entrance.className ?? ""} ${className}`}
       {...(style || entrance.style ? { style: { ...entrance.style, ...style } } : {})}
     >
-      <MiniCover acoustic={track.acoustic} />
+      <MiniCover acoustic={track.acoustic} trackId={track.trackId} />
       <div className="min-w-0 grow basis-48">
         <p className="truncate font-medium">
           <Link to={`/tracks/${encodeURIComponent(track.trackId)}`} className="after:absolute after:inset-0 after:content-['']">

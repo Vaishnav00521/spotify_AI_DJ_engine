@@ -1,0 +1,17 @@
+{
+ "shade": 0.78,
+ "grain": 5.76,
+ "background": [
+  14,
+  13,
+  20
+ ],
+ "worstLuminance": 0.03068,
+ "scenes": {
+  "login": 0.02876,
+  "dashboard": 0.02973,
+  "waiting": 0.02709,
+  "library": 0.03068,
+  "empty": 0.0269
+ }
+}

@@ -14,6 +14,7 @@ import { RoomError } from "../client";
 import { useRoom } from "../store";
 import { useRoomActions } from "../useRoomClient";
 import { Panel } from "../../motion/Panel";
+import { MiniCover } from "../../components/tracks/MiniCover";
 
 interface Props {
   canManage: boolean;
@@ -140,6 +141,7 @@ export function QueuePanel({ canManage }: Props) {
                 className={`relative flex flex-wrap items-center gap-3 rounded-(--radius-control) bg-raised p-3 ${fresh.has(item.entryId) && level === "full" ? "slide-in row-sweep" : ""} ${overtaking.has(item.entryId) && level !== "off" ? "row-trail" : ""}`}
               >
                 <span className="w-5 text-center font-mono text-sm text-muted" aria-hidden="true">{index + 1}</span>
+                {track && <MiniCover acoustic={track.acoustic} trackId={item.trackId} size={44} />}
                 <div className="min-w-0 grow">
                   <p className="truncate font-medium">
                     {track ? <TrackLink trackId={item.trackId} title={title} className="no-underline" /> : title}
