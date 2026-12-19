@@ -4,7 +4,10 @@ import { createLounge, listTracks } from "../api/endpoints";
 import { ApiError } from "../api/http";
 import type { AiVerbosity, CreateLoungeRequest, Track } from "../api/types";
 import { buttonPrimary, buttonSecondary, Field } from "./Field";
+import { useMotionLevel } from "../motion/level";
 import { Skeleton } from "../motion/Skeleton";
+
+const CLOSE_MS = 170;
 
 interface Props {
   open: boolean;
@@ -40,12 +43,27 @@ export default function CreateLoungeDialog({ open, onClose, onCreated }: Props) 
   const [general, setGeneral] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const level = useMotionLevel();
   useEffect(() => {
     const el = dialog.current;
     if (!el) return;
-    if (open && !el.open) el.showModal();
-    if (!open && el.open) el.close();
-  }, [open]);
+    if (open) {
+      el.removeAttribute("data-closing");
+      if (!el.open) el.showModal();
+      return;
+    }
+    if (!el.open) return;
+    if (level !== "full") {
+      el.close();
+      return;
+    }
+    el.setAttribute("data-closing", "true");
+    const timer = window.setTimeout(() => {
+      el.removeAttribute("data-closing");
+      el.close();
+    }, CLOSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [open, level]);
 
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -110,6 +128,11 @@ export default function CreateLoungeDialog({ open, onClose, onCreated }: Props) 
     <dialog
       ref={dialog}
       onClose={onClose}
+      onCancel={(event) => {
+        if (level !== "full") return;
+        event.preventDefault();
+        onClose();
+      }}
       aria-labelledby="create-lounge-title"
       className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-(--radius-panel) border border-border bg-surface p-0 text-text backdrop:bg-black/60"
     >

@@ -13,6 +13,7 @@ import {
 import { ApiError, mediaUrl } from "../api/http";
 import type { Track } from "../api/types";
 import { buttonPrimary, buttonSecondary, Field } from "../components/Field";
+import { LogoMark } from "../motion/LogoMark";
 import { Panel } from "../motion/Panel";
 import { showToast } from "../motion/toast";
 import { useAuth } from "../state/auth";
@@ -63,6 +64,7 @@ function AcousticForm({ track, onSaved }: { track: Track; onSaved: (t: Track) =>
     try {
       const saved = await replaceAcousticProfile(track.trackId, next);
       onSaved({ ...track, acoustic: saved });
+      showToast(`Profile saved for ${track.title}`, "success");
       setMessage({ ok: true, text: "Saved." });
     } catch (error) {
       if (error instanceof ApiError) setFieldErrors(error.fields);
@@ -240,6 +242,7 @@ function TimelineForm({ track }: { track: Track }) {
     try {
       await addTimelineEntry(track.trackId, { ts: seconds, type, text: text.trim() });
       setText("");
+      showToast(`Note added to ${track.title}`, "success");
       setMessage({ ok: true, text: "Note added." });
     } catch (error) {
       setMessage({ ok: false, text: say(error, "Couldn't add the note. Try again.") });
@@ -293,6 +296,7 @@ export default function AdminPage() {
   if (user?.role !== "admin") {
     return (
       <main className="mx-auto max-w-md space-y-4 px-5 py-16">
+        <LogoMark size={44} idle={false} skip />
         <h1 className="font-display text-2xl font-semibold">Admins only</h1>
         <p role="alert">You don&apos;t have access to this page.</p>
         <Link to="/" className={`${buttonSecondary} inline-flex items-center`}>Back to the dashboard</Link>
@@ -307,6 +311,7 @@ export default function AdminPage() {
     try {
       const result = await retrainRecommender();
       setRetrain({ ok: true, text: result.status === "already_running" ? "A retrain is already running." : "Retraining started. New suggestions appear when it finishes." });
+      if (result.status !== "already_running") showToast("Recommender retrain queued", "success");
     } catch (error) {
       setRetrain({ ok: false, text: say(error, "Couldn't start the retrain.") });
     }

@@ -30,7 +30,7 @@ export function AudioPreview({ src, seed }: { src: string; seed: string }) {
           <span key={index} className={`w-full rounded-full transition-colors duration-150 ${index < played ? "bg-violet" : "bg-raised"}`} style={{ height: `${height}%` }} />
         ))}
       </div>
-      <audio ref={ref} controls preload="none" src={src} className="w-full" />
+      <audio ref={ref} controls preload="none" src={src} className="w-full rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" />
     </div>
   );
 }

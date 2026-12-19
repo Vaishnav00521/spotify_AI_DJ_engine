@@ -7,6 +7,7 @@ import { ApiError } from "../api/http";
 import type { LoungeAnalytics } from "../api/types";
 import { buttonSecondary } from "../components/Field";
 import { AnimatedNumber } from "../motion/AnimatedNumber";
+import { LogoMark } from "../motion/LogoMark";
 import { useMotionLevel } from "../motion/level";
 import { Panel } from "../motion/Panel";
 import { SplitText } from "../motion/SplitText";
@@ -185,6 +186,7 @@ export default function AnalyticsPage() {
       )}
       {state.kind === "error" && (
         <div role="alert" className="space-y-3 rounded-(--radius-panel) bg-surface p-5">
+          <LogoMark size={40} idle={false} skip />
           <p>{state.message}</p>
           <button type="button" className={buttonSecondary} onClick={() => void load()}>Try again</button>
         </div>

@@ -12,12 +12,14 @@ export function LogoMark({
   entrance = false,
   bounceKey = 0,
   idle = true,
+  skip = false,
   label,
 }: {
   size?: number;
   entrance?: boolean;
   bounceKey?: number;
   idle?: boolean;
+  skip?: boolean;
   label?: string;
 }) {
   return (
@@ -28,7 +30,7 @@ export function LogoMark({
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
-      className="logo-mark"
+      className={`logo-mark ${skip ? "logo-skip" : ""}`}
     >
       <rect width="64" height="64" rx="14" fill={palette.surface} />
       <g key={bounceKey} className={bounceKey > 0 ? "logo-bounce" : undefined}>
