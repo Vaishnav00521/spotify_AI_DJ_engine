@@ -40,6 +40,18 @@ class RegisterRequest(RequestModel):
         return cleaned
 
 
+class ProfileUpdate(RequestModel):
+    display_name: str
+
+    @field_validator("display_name")
+    @classmethod
+    def _display_name(cls, v: str) -> str:
+        cleaned = sanitize_line(v)
+        if not 1 <= len(cleaned) <= 40:
+            raise ValueError("Display name must be 1 to 40 characters.")
+        return cleaned
+
+
 class UserOut(ApiModel):
     id: uuid.UUID
     email: str

@@ -889,6 +889,22 @@ class GatewayService:
         async with hold_lock(room.lock, room.lounge_id):
             return snapshots.queue_update_payload(room, self.catalogue, self.clock, "sync")
 
+    async def apply_settings(self, lounge_id: str, changes: dict[str, Any]) -> None:
+        room = self.registry.get_loaded(lounge_id)
+        if room is None:
+            return
+        async with hold_lock(room.lock, room.lounge_id):
+            for name in (
+                "bpm_tolerance_pct",
+                "segue_approval_required",
+                "ai_verbosity",
+                "soundclash_enabled",
+                "max_participants",
+            ):
+                if name in changes:
+                    setattr(room.settings, name, changes[name])
+            self._broadcast(room, Ev.SETTINGS, snapshots.settings_payload(room))
+
     async def end_room(self, lounge_id: str) -> None:
         room = self.registry.get_loaded(lounge_id)
         if room is None:
