@@ -84,6 +84,13 @@ describe("the ambient glow behind a cover", () => {
     expect(ambient.background).toEqual([14, 13, 20]);
   });
 
+  it("is held to the same limit for an uploaded cover, whatever the image", () => {
+    const block = /\.ambient-cover-uploaded \{[^}]*\}/.exec(css)?.[0] ?? "";
+    const brightness = Number(/brightness\(([0-9.]+)\)/.exec(block)?.[1]);
+    expect(brightness).toBeGreaterThan(0);
+    expect(Math.floor(255 * brightness)).toBeLessThanOrEqual(ambient.tinyCap);
+  });
+
   it("has a measurement for every track", () => {
     expect(Object.keys(ambient.tracks).sort()).toEqual([...ids].sort());
     expect(Math.max(...Object.values(ambient.tracks))).toBe(ambient.worstLuminance);

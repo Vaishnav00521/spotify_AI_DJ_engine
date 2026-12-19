@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import binascii
+import hashlib
 import os
 import re
 import uuid
@@ -30,6 +31,7 @@ from app.schemas.tracks import (
     AudioOut,
     CompatibleOut,
     CompatiblePage,
+    CoverOut,
     DeletedTrack,
     LikedPage,
     LikeState,
@@ -46,6 +48,8 @@ from app.schemas.tracks import (
 MAX_PAGE = 100
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
 AUDIO_TYPES = ("ogg", "wav", "mp3")
+MAX_COVER_BYTES = 5 * 1024 * 1024
+COVER_TYPES = ("png", "jpg", "webp")
 _TRACK_ID_LOCK = 71_001
 _EVENT_ID_LOCK = 71_002
 
@@ -63,6 +67,7 @@ def track_out(t: Track) -> TrackOut:
         artist=t.artist,
         duration_seconds=t.duration_seconds,
         audio_asset_url=t.audio_asset_url,
+        cover_asset_url=t.cover_asset_url,
         acoustic=acoustic_of(t),
     )
 
@@ -192,12 +197,24 @@ def sniff_audio(head: bytes) -> str | None:
     return None
 
 
-def _write_audio(folder: Path, track_id: str, ext: str, data: bytes) -> None:
+def sniff_image(head: bytes) -> str | None:
+    if head[:8] == b"\x89PNG\r\n\x1a\n":
+        return "png"
+    if head[:3] == b"\xff\xd8\xff":
+        return "jpg"
+    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+        return "webp"
+    return None
+
+
+def _write_media(
+    folder: Path, track_id: str, ext: str, data: bytes, kinds: tuple[str, ...]
+) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     partial = folder / f".{track_id}.{uuid.uuid4().hex}.part"
     partial.write_bytes(data)
     os.replace(partial, folder / f"{track_id}.{ext}")
-    for other in AUDIO_TYPES:
+    for other in kinds:
         if other != ext:
             (folder / f"{track_id}.{other}").unlink(missing_ok=True)
 
@@ -211,10 +228,42 @@ async def store_audio(db: AsyncSession, media_dir: str, track_id: str, data: byt
         raise validation_error(
             {"file": "Use a WAV, OGG or MP3 file."}, "That isn't a supported audio file."
         )
-    await asyncio.to_thread(_write_audio, Path(media_dir) / "tracks", track.id, ext, data)
+    await asyncio.to_thread(
+        _write_media, Path(media_dir) / "tracks", track.id, ext, data, AUDIO_TYPES
+    )
     track.audio_asset_url = f"/media/tracks/{track.id}.{ext}"
     await db.commit()
     return AudioOut(audio_asset_url=track.audio_asset_url)
+
+
+async def store_cover(db: AsyncSession, media_dir: str, track_id: str, data: bytes) -> CoverOut:
+    track = await get_track(db, track_id)
+    if not data:
+        raise validation_error({"file": "The file is empty."})
+    ext = sniff_image(data[:16])
+    if ext is None:
+        raise validation_error(
+            {"file": "Use a PNG, JPEG or WebP image."}, "That isn't a supported image."
+        )
+    await asyncio.to_thread(
+        _write_media, Path(media_dir) / "covers", track.id, ext, data, COVER_TYPES
+    )
+    version = hashlib.sha256(data).hexdigest()[:10]
+    track.cover_asset_url = f"/media/covers/{track.id}.{ext}?v={version}"
+    await db.commit()
+    return CoverOut(cover_asset_url=track.cover_asset_url)
+
+
+def _unlink_cover(folder: Path, track_id: str) -> None:
+    for ext in COVER_TYPES:
+        (folder / f"{track_id}.{ext}").unlink(missing_ok=True)
+
+
+async def remove_cover(db: AsyncSession, media_dir: str, track_id: str) -> None:
+    track = await get_track(db, track_id)
+    track.cover_asset_url = None
+    await db.commit()
+    await asyncio.to_thread(_unlink_cover, Path(media_dir) / "covers", track.id)
 
 
 async def create_track(db: AsyncSession, body: TrackCreate) -> Track:
@@ -398,4 +447,5 @@ async def delete_track(
             "TRACK_IN_USE", f"{title} was just used in a lounge, so it can't be deleted."
         ) from error
     await asyncio.to_thread(_unlink_audio, Path(media_dir) / "tracks", track_id)
+    await asyncio.to_thread(_unlink_cover, Path(media_dir) / "covers", track_id)
     return DeletedTrack(track_id=track_id, removed_interactions=removed or 0)

@@ -115,6 +115,18 @@ export const uploadTrackAudio = (trackId: string, file: File) => {
   });
 };
 
+export const uploadTrackCover = (trackId: string, file: File) => {
+  const multipart = new FormData();
+  multipart.append("file", file);
+  return request<{ coverAssetUrl: string }>(`/admin/tracks/${encodeURIComponent(trackId)}/cover`, {
+    method: "POST",
+    multipart,
+  });
+};
+
+export const removeTrackCover = (trackId: string) =>
+  request<void>(`/admin/tracks/${encodeURIComponent(trackId)}/cover`, { method: "DELETE" });
+
 export interface TimelineInput {
   ts: number;
   type: "sample_credit" | "trivia" | "glossary" | "artist_bio";

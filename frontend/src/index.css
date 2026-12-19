@@ -1144,6 +1144,10 @@ dialog[data-closing="true"]::backdrop {
   animation: ambient-in 0.9s ease-out backwards;
 }
 
+.ambient-cover-uploaded {
+  filter: blur(14px) brightness(0.43);
+}
+
 .ambient-cover::after {
   content: "";
   position: absolute;

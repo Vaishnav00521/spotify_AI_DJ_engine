@@ -56,14 +56,14 @@ export function NowPlayingPanel({ canStart, onStart, starting }: { canStart: boo
 
   return (
     <Panel labelledBy="np-heading" className="relative isolate space-y-4 overflow-hidden" translucent>
-      <AmbientCover trackId={nowPlaying.trackId} />
+      <AmbientCover trackId={nowPlaying.trackId} coverUrl={track.coverUrl} />
       <div className="flex items-center justify-between">
         <h2 id="np-heading" className="text-sm font-medium text-muted">Now playing</h2>
         <Equaliser moving={audio.enabled && !audio.blocked && !waiting} bpm={track.acoustic.bpm} />
       </div>
       <div className="flex items-center gap-5">
         <NewTabLink href={`/tracks/${encodeURIComponent(nowPlaying.trackId)}`} label={`${track.title}, track page`} className="shrink-0 no-underline">
-          <CoverArt track={a} trackId={nowPlaying.trackId} playing={audio.enabled && !audio.blocked && !waiting} />
+          <CoverArt track={a} trackId={nowPlaying.trackId} coverUrl={track.coverUrl} playing={audio.enabled && !audio.blocked && !waiting} />
         </NewTabLink>
         <div className="min-w-0 space-y-3">
           <div>

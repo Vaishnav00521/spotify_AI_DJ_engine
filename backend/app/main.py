@@ -25,7 +25,14 @@ from app.observability.logging import configure_logging, get_logger
 from app.persistence.batch_writer import BatchWriter
 from app.recommender.service import RecommenderService
 
-for _ext, _type in ((".ogg", "audio/ogg"), (".wav", "audio/wav"), (".mp3", "audio/mpeg")):
+for _ext, _type in (
+    (".ogg", "audio/ogg"),
+    (".wav", "audio/wav"),
+    (".mp3", "audio/mpeg"),
+    (".png", "image/png"),
+    (".jpg", "image/jpeg"),
+    (".webp", "image/webp"),
+):
     mimetypes.add_type(_type, _ext)
 
 

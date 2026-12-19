@@ -79,7 +79,7 @@ export function trackFixture(
   trackId: string,
   title: string,
   artist: string,
-  over: Partial<{ audioAssetUrl: string | null; bpm: number; camelotKey: string; energy: number; valence: number; durationSeconds: number }> = {},
+  over: Partial<{ audioAssetUrl: string | null; coverAssetUrl: string | null; bpm: number; camelotKey: string; energy: number; valence: number; durationSeconds: number }> = {},
 ) {
   return {
     trackId,
@@ -87,6 +87,7 @@ export function trackFixture(
     artist,
     durationSeconds: over.durationSeconds ?? 200,
     audioAssetUrl: over.audioAssetUrl === undefined ? null : over.audioAssetUrl,
+    ...(over.coverAssetUrl === undefined ? {} : { coverAssetUrl: over.coverAssetUrl }),
     acoustic: {
       bpm: over.bpm ?? 124,
       camelotKey: over.camelotKey ?? "8A",

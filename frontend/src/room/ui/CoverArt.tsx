@@ -8,9 +8,9 @@ const CENTER = SIZE / 2;
 const DISC = 70;
 const RING_RADIUS = 82;
 
-export function CoverArt({ track, playing, trackId }: { track: CoverInput; playing: boolean; trackId?: string | undefined }) {
+export function CoverArt({ track, playing, trackId, coverUrl }: { track: CoverInput; playing: boolean; trackId?: string | undefined; coverUrl?: string | null | undefined }) {
   const id = useId();
-  const photo = useCover(trackId);
+  const photo = useCover(trackId, coverUrl);
   const spec = coverSpec(track);
   const { from, to } = coverColors(spec);
   const step = (DISC - 16) / spec.rings;

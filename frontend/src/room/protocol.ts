@@ -18,6 +18,7 @@ export interface TrackFacts {
   artist: string;
   durationSeconds: number;
   audioUrl: string | null;
+  coverUrl?: string | null;
   acoustic: { bpm: number; camelotKey: string; energy: number; valence: number };
 }
 
