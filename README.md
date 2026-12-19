@@ -2,13 +2,20 @@
 
 A listening room where the queue is alive. People vote tracks up and battle them head to head, while an AI DJ picks a next track that really mixes with the current one, says why, and reads the mood of the chat.
 
-> **Status: Phase 4 of 4 complete.** You can register, sign in, create a lounge, join it by code, vote on a shared queue that reorders live for everyone, chat (the room's mood shapes the AI DJ's next pick), run Soundclash battles, ask the DJ about the music, and see your taste, suggestions and a session summary. Two targets are missed and reported: sentiment accuracy (76.7% against 85%) and recommender Precision@5 (0.543 against 0.6). The live Claude call is not yet verified (no API credit); everything works with templates. Phase 4 added the load test (50 clients in one lounge: drift P95 2.7 ms on one machine), the RBAC matrix (132 of 132), API latency, a Postman collection, a security review and a clean-clone run. Not done: AI latency with a live Claude call (no credit), a person's walkthrough (the pages were driven by two real headless Chrome windows, which found and fixed one bug, D-67; nobody has watched or listened to them), and the recording. Results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/PERFORMANCE.md](docs/PERFORMANCE.md); an honest look back is in [docs/RETROSPECTIVE.md](docs/RETROSPECTIVE.md). Progress is tracked in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md). Every control in the app does something (D-71, [docs/FUNCTIONALITY_PLAN.md](docs/FUNCTIONALITY_PLAN.md)): there is a Library with search and filters, a page for each track (notes, preview, like, send to a lounge, tracks that mix well), liked tracks, a profile, a main navigation, working "Suggested for you" cards, links from taste tiles to the Library, Run it back for past lounges, and a host settings panel that changes a running lounge. A browser walk found no inert button and no broken link. A motion and visual upgrade is built and audited ([docs/MOTION_PLAN.md](docs/MOTION_PLAN.md), D-69): animated backgrounds on every page, an animated sign-in and create-account scene, a shared header with an account menu (motion setting: Auto, Full, Reduced or Off), page transitions, and motion in the dashboard, the lounge (a beat-driven room scene, generated cover art, Soundclash and chat effects), the session summary and Admin. Reduced and Off remove every loop and make every state instant. The audit (60 fps and no long task on the production build, text contrast, a reduced-motion walkthrough, bundle size) is in section 17 of the plan; it was measured headless on one machine with no GPU, and nobody has watched it in a headed browser.
+> **Status: all four phases are complete, followed by three rounds of product work** (admin forms, a motion upgrade, and making every control do something), then track deletion and an animated lounge journey. Backend 996 tests and frontend 783 pass; the RBAC matrix is 132 of 132. Results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/PERFORMANCE.md](docs/PERFORMANCE.md); an honest look back is in [docs/RETROSPECTIVE.md](docs/RETROSPECTIVE.md); progress and every recorded decision are in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
 
 | | |
 |---|---|
 | **Track** | A, Full-Stack (PRD §4.3) |
 | **Stack** | Option C: React 18 · FastAPI · native WebSockets · PostgreSQL 16 (PRD §8) |
 | **AI** | Anthropic Claude API, with a built-in fallback so the app runs without a credential |
+
+### What is not done or not met
+
+- **Two targets are missed and reported:** sentiment accuracy 76.7% against 85% (D-53), and recommender Precision@5 0.543 against 0.6 (D-58).
+- **The live Claude call is not verified.** The account has no credit (D-44), so every DJ line in the app is a template. The prompt was checked once against a free model in development only (D-70, [evidence](docs/evidence/live_llm_check_free.txt)); that is not evidence about Claude.
+- **AI latency** is measured on the template path only (D-62).
+- **Nobody has watched the app on real screens.** Pages were driven by headless Chrome (two windows, which found and fixed one bug, D-67). No phone, no Safari or Firefox, no headed browser, and no walkthrough recording yet.
 
 ---
 
@@ -20,7 +27,32 @@ A listening room where the queue is alive. People vote tracks up and battle them
 - **Answers questions.** "Where's this sample from?" gets a sourced answer, or an honest "I don't have anything on that".
 - **Reads the room.** Chat mood moves a live gauge and changes which tracks are favoured.
 - **Soundclash.** Challenge the next track, vote against the clock, and the winner plays next.
-- **Afterwards.** Session analytics, a taste profile and personal recommendations.
+- **Afterwards.** Session analytics, a taste profile, personal recommendations, and "Run it back" to start a new lounge from a past one.
+
+## What was added since Phase 4
+
+**Every control does something** ([D-71](docs/DECISIONS.md), [plan](docs/FUNCTIONALITY_PLAN.md)). A browser walk found no inert button and no broken link (139 links followed).
+- **Library:** search plus tempo, energy and key filters, with paging; the filters live in the address, so a view can be shared.
+- **Track page:** facts, notes, a preview player, like, start a lounge from the track, send it to a running lounge, and tracks that mix well with it (checked by the same tempo and key rules as the DJ).
+- **Liked tracks, a profile** (display name), a main navigation, and "Suggested for you" cards that open, play, like and start a lounge.
+- **Host lounge settings** that change a running lounge for everyone, live.
+
+**Admin** ([D-68](docs/DECISIONS.md), [D-72](docs/DECISIONS.md))
+- Create a track, edit its acoustic profile, upload audio (type-checked by content, 25 MB limit), and **delete a track**.
+- A track that any lounge has used is refused with a clear message, so old lounges and summaries stay readable. Deleting also removes the track's likes, plays, notes and audio file.
+
+**Motion and visual upgrade** ([D-69](docs/DECISIONS.md), [plan](docs/MOTION_PLAN.md))
+- Animated backgrounds on every page, an animated sign-in and create-account scene, a shared header with an account menu, and motion in the dashboard, the lounge (a beat-driven room scene, generated cover art, Soundclash and chat effects), the summary and Admin.
+- **Motion setting in the account menu:** Auto (follows the device), Full, Reduced or Off. Reduced and Off remove every loop and make every state instant.
+- Measured on the production build: 60 fps and no long task. The motion code loads lazily (22.8 kB gzip).
+
+**Creating a lounge, then going live** ([D-72](docs/DECISIONS.md), [plan §18](docs/MOTION_PLAN.md))
+- A short **"Lounge created" ceremony** with the invite code (skippable), then an animated **waiting room**: people orbit a logo as they join, a Share button, and a checklist that ticks itself.
+- Starting the lounge plays a **going-live moment**; lounge panels arrive in a stagger.
+- **Transitions everywhere:** forward pages rise and Back slides, the navigation highlight glides between links, track lists arrive in turn, and links and buttons share one base transition.
+- With Reduced or Off, the ceremony becomes a toast and the loops stop.
+
+**Smaller things:** an SVG favicon; a development-only free model provider for checking prompts when Claude is unavailable (never used by the app itself, D-70).
 
 ```mermaid
 flowchart LR
@@ -49,9 +81,16 @@ docker compose exec backend python -m scripts.generate_audio
 docker compose exec backend python -m scripts.seed
 ```
 
-Open http://localhost:5173 and sign in as `host@example.com`, using the password you set.
+Open http://localhost:5173 and sign in as `host@example.com`, using the password you set. The Admin page needs the admin seed account.
 
 Full instructions, every setting, and running without Docker: **[docs/SETUP.md](docs/SETUP.md)**.
+
+Run the tests (Windows: `.\tasks.ps1 test`):
+
+```powershell
+docker compose exec backend python -m pytest -q          # 996 tests
+cd frontend; npx vitest run                              # 783 tests
+```
 
 ---
 
@@ -59,13 +98,14 @@ Full instructions, every setting, and running without Docker: **[docs/SETUP.md](
 
 Use a normal window as **Host** and a private window as **Listener**.
 
-1. **Join.** Host creates a lounge from "Night Drive" and shares the code. Listener joins.
-2. **Live queue.** Host starts and adds three tracks. Listener votes for the last one, and it rises in both windows.
+1. **Create and join.** Host presses "Create lounge" (try it from the track page of "Night Drive"). Watch the creation ceremony, then the waiting room. Listener joins with the code and appears in the orbit; the checklist ticks as the room fills.
+2. **Go live.** Host adds three tracks and presses Start the lounge. Listener votes for the last one, and it rises in both windows.
 3. **Soundclash.** Listener submits a challenger and Host opens the battle. Both vote, and the winner takes the next slot. Do this early: battles must finish before the track's last 30 seconds.
 4. **Mood.** Run `docker compose exec backend python -m scripts.demo_chat_burst --code SP-XXXX` (your lounge's code) and watch the Room mood panel. It chats as the Co-DJ seed account for about 75 seconds: warm messages, then complaints. The gauge turns to "Mellow" about 14 seconds into the complaints.
 5. **AI segue.** As the track ends, the AI DJ announces the next one. Open "Why this track?" for tempo, key, energy and sources.
 6. **Ask.** On "Night Drive", "Where was the vocal chop sampled from?" gives a sourced answer with its note id. "Where's this sample from?" also works, and "Who won the 1998 World Cup?" is politely declined. Retrieval matches keywords, so a question with several words that no note contains can be refused; rephrase it with the thing you mean (D-66).
-7. **Afterwards.** Host ends the session and opens its analytics.
+7. **Explore.** Open the Library, filter by tempo, like a track, and open "Mixes well with". Try the motion setting in the account menu.
+8. **Afterwards.** Host ends the session, opens its analytics, and uses Run it back.
 
 ---
 
@@ -75,17 +115,25 @@ Use a normal window as **Host** and a private window as **Listener**.
 |---|---|
 | [PRD](docs/PRD.md) | Requirements and grading criteria |
 | [Implementation plan](docs/IMPLEMENTATION.md) | Phases, decisions, risks, progress |
+| [Decisions](docs/DECISIONS.md) | Every recorded decision and deviation (D-1 to D-72) |
 | [Setup](docs/SETUP.md) | Installing and running |
 | [Architecture](docs/ARCHITECTURE.md) | How the system fits together |
 | [Feature development](docs/FEATURE_DEVELOPMENT.md) | Exact rules, and how to add a feature |
 | [Design](docs/DESIGN.md) | Screens, colours, interaction |
+| [Motion plan](docs/MOTION_PLAN.md) | Motion system, backgrounds, the lounge journey, and the audit |
+| [Functionality plan](docs/FUNCTIONALITY_PLAN.md) | The "every control does something" rule and what it built |
 | [API](docs/API.md) | REST endpoints and WebSocket events |
 | [Database](docs/DATABASE.md) | Schema and ER diagram |
 | [Security](docs/SECURITY.md) | Authentication, roles, protection |
 | [Integrations](docs/INTEGRATIONS.md) | Claude API and key libraries |
 | [MCP](docs/MCP.md) | Optional tools for AI assistants |
 | [Testing](docs/TESTING.md) | Test plan, evaluation, evidence |
+| [Test report](docs/TEST_REPORT.md) | Results against each target |
+| [Performance](docs/PERFORMANCE.md) | Load test and latency figures |
+| [Retrospective](docs/RETROSPECTIVE.md) | What went well, what did not, what remains |
 | [Debugging](docs/DEBUGGING.md) | Fixing common problems |
+
+Evidence for every figure is in [docs/evidence/](docs/evidence/), including browser-run screenshots.
 
 ---
 
@@ -94,6 +142,8 @@ Use a normal window as **Host** and a private window as **Listener**.
 - **One server process.** Live rooms are held in memory, so the backend runs a single worker.
 - **Crossfades are simulated.** Tracks are scheduled, not mixed as audio.
 - **After a crash,** up to about a second of activity can be lost and the current track restarts.
+- **Deleting a track** is refused once any lounge has used it, by design; a deleted track's id can be reused if it was the highest one.
+- **Likes made outside a lounge** are not shown to a room that is already running.
 - **Built for demonstration,** not as a public multi-tenant service.
 
 ## About the data
