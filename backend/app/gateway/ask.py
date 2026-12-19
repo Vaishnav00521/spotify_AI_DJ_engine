@@ -78,7 +78,7 @@ class Ask:
             question,
             retrieved,
             self.gw.llm,
-            model=self.gw.settings.anthropic_model,
+            model=self.gw.settings.llm_model_name,
             timeout_seconds=self.gw.settings.llm_timeout_seconds,
         )
         question_id = self.gw.new_id()

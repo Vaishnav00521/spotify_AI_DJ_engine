@@ -42,9 +42,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        log.info("startup", llm_enabled=settings.llm_enabled, model=settings.anthropic_model)
+        log.info(
+            "startup",
+            llm_enabled=settings.llm_enabled,
+            provider=settings.llm_provider,
+            model=settings.llm_model_name,
+        )
         if not settings.llm_enabled:
-            log.warning("llm_disabled", detail="ANTHROPIC_API_KEY not set; using template text")
+            log.warning("llm_disabled", detail="LLM_API_KEY not set; using template text")
         app.state.gateway.writer.start()
         app.state.recommender.start()
         try:
@@ -65,7 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.limiters = Limiters(settings)
     sessionmaker = app.state.sessionmaker
     app.state.recommender = RecommenderService(sessionmaker)
-    api_key = settings.anthropic_api_key.get_secret_value() if settings.anthropic_api_key else None
+    api_key = settings.llm_api_key.get_secret_value() if settings.llm_api_key else None
     app.state.gateway = GatewayService(
         settings=settings,
         sessionmaker=sessionmaker,
@@ -77,7 +82,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             flush_interval=settings.batch_flush_seconds,
             max_batch=settings.batch_flush_events,
         ),
-        llm=build_client(api_key),
+        llm=build_client(
+            api_key, settings.llm_endpoint, settings.llm_model_name, settings.llm_provider
+        ),
         clock=SystemClock(),
         autotick=settings.gateway_autotick,
     )

@@ -6,6 +6,7 @@ import statistics
 import sys
 from decimal import Decimal
 
+from app.ai_dj.llm import build_client
 from app.ai_dj.matcher import match_segue
 from app.ai_dj.retrieval import transition_notes
 from app.ai_dj.transitions import (
@@ -18,17 +19,17 @@ from app.ai_dj.transitions import (
 from app.config import get_settings
 from app.db.session import create_engine, create_sessionmaker
 from app.gateway.catalogue import TrackCatalogue
-from scripts.free_llm import pick_client
 
 
 async def main(n: int) -> int:
     settings = get_settings()
-    key = settings.anthropic_api_key.get_secret_value() if settings.anthropic_api_key else None
-    choice = pick_client(key, settings.anthropic_model)
-    if choice is None:
-        print("No credential configured: nothing to check.")
+    key = settings.llm_api_key.get_secret_value() if settings.llm_api_key else None
+    client = build_client(
+        key, settings.llm_endpoint, settings.llm_model_name, settings.llm_provider
+    )
+    if client is None:
+        print("No credential configured: set LLM_API_KEY. Nothing to check.")
         return 2
-    client = choice.client
     engine = create_engine(settings)
     catalogue = TrackCatalogue(create_sessionmaker(engine))
     everything = await catalogue.ensure_all()
@@ -47,16 +48,15 @@ async def main(n: int) -> int:
         if decision.selected:
             pairs.append((cur, decision.selected))
 
-    timeout = float(os.environ.get("FREE_LLM_TIMEOUT_SECONDS", settings.llm_timeout_seconds))
+    timeout = settings.llm_timeout_seconds
+    interval = float(os.environ.get("LLM_CHECK_INTERVAL_SECONDS", "6.5"))
     print(
-        f"provider={choice.provider}{'' if choice.is_claude else ' (NOT Claude: this does not verify the Claude call)'} "
-        f"model={choice.model} timeout={timeout:g}s pairs={len(pairs)}"
+        f"provider={settings.llm_provider} model={settings.llm_model_name} "
+        f"timeout={timeout:g}s spacing={interval:g}s pairs={len(pairs)}"
     )
     rows = []
     for cur, pick in pairs:
-        pace = getattr(client, "pace", None)
-        if pace is not None:
-            await pace()
+        await asyncio.sleep(interval)
         info = infos[pick.track.id]
         notes = tuple(transition_notes(pick.track.id, info.notes, info.bio))
         supplied = {n_.id for n_ in notes}
@@ -64,7 +64,7 @@ async def main(n: int) -> int:
         res = await generate_transition(
             request,
             client,
-            model=choice.model,
+            model=settings.llm_model_name,
             timeout_seconds=timeout,
         )
         grounded = set(res.source_events) <= supplied
@@ -89,15 +89,13 @@ async def main(n: int) -> int:
     if closer is not None:
         await closer()
 
-    live = [r for r in rows if r[0].generator == "claude"]
+    live = [r for r in rows if r[0].generator == "llm"]
     lat = sorted(r[0].latency_ms for r in live)
-    label = (
-        "claude"
-        if choice.is_claude
-        else f"{choice.provider} (the generator field says claude for any live model)"
-    )
     print("---")
-    print(f"calls={len(rows)} live_model={len(live)} [{label}] template={len(rows) - len(live)}")
+    print(
+        f"calls={len(rows)} live_model={len(live)} [{settings.llm_provider}] "
+        f"template={len(rows) - len(live)}"
+    )
     print(
         f"all grounded={all(r[1] for r in rows)} all within word limit={all(r[2] <= WORD_LIMITS['normal'] for r in rows)}"
     )

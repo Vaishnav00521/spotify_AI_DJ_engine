@@ -37,7 +37,7 @@ async def test_the_prd_example_picks_the_afterglow_run_and_explains_the_rejectio
     assert "8A to 3B is not compatible" in rejected["t_2002"]["detail"]
     assert rejected["t_2004"]["reason"] == "BPM_OUT_OF_RANGE"
     assert "140 BPM is 12.9% from 124" in rejected["t_2004"]["detail"]
-    assert body["generator"] == "claude" and body["sourceEvents"] == ["evt_5561"]
+    assert body["generator"] == "llm" and body["sourceEvents"] == ["evt_5561"]
     assert body["transitionScript"] and body["generatedAt"]
 
 

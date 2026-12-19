@@ -1,9 +1,16 @@
 from functools import lru_cache
+from typing import Self
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _PLACEHOLDER_PREFIX = "change-me"
+
+LLM_PRESETS: dict[str, tuple[str, str]] = {
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash-lite"),
+    "groq": ("https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
+    "openrouter": ("https://openrouter.ai/api/v1", "meta-llama/llama-3.3-70b-instruct:free"),
+}
 
 
 class Settings(BaseSettings):
@@ -22,9 +29,10 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     frontend_origin: str = "http://localhost:5173"
 
-    anthropic_api_key: SecretStr | None = None
-    anthropic_model: str = "claude-haiku-5-5"
-    anthropic_qa_model: str = "claude-haiku-5-5"
+    llm_api_key: SecretStr | None = None
+    llm_provider: str = "gemini"
+    llm_model: str = ""
+    llm_base_url: str = ""
     llm_timeout_seconds: float = Field(default=2.5, gt=0, le=30)
 
     outro_window_seconds: int = Field(default=20, ge=5, le=120)
@@ -65,14 +73,37 @@ class Settings(BaseSettings):
             )
         return v
 
-    @field_validator("anthropic_api_key")
+    @field_validator("llm_api_key")
     @classmethod
     def _blank_key_is_none(cls, v: SecretStr | None) -> SecretStr | None:
         return v if v is not None and v.get_secret_value().strip() else None
 
+    @field_validator("llm_provider")
+    @classmethod
+    def _provider_name(cls, v: str) -> str:
+        return v.strip().lower()
+
+    @model_validator(mode="after")
+    def _custom_provider_is_complete(self) -> Self:
+        if self.llm_provider not in LLM_PRESETS and not (self.llm_base_url and self.llm_model):
+            raise ValueError(
+                "LLM_PROVIDER is not gemini, groq or openrouter: set LLM_BASE_URL and LLM_MODEL"
+            )
+        return self
+
     @property
     def llm_enabled(self) -> bool:
-        return self.anthropic_api_key is not None
+        return self.llm_api_key is not None
+
+    @property
+    def llm_model_name(self) -> str:
+        preset = LLM_PRESETS.get(self.llm_provider)
+        return self.llm_model.strip() or (preset[1] if preset else "")
+
+    @property
+    def llm_endpoint(self) -> str:
+        preset = LLM_PRESETS.get(self.llm_provider)
+        return self.llm_base_url.strip() or (preset[0] if preset else "")
 
 
 @lru_cache

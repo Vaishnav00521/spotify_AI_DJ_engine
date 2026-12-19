@@ -265,7 +265,7 @@ async def answer_question(
     if not text or len(text.split()) > MAX_ANSWER_WORDS:
         return template("too_long")
     confidence = answer.confidence if answer.confidence in ("grounded", "partial") else "partial"
-    return QaAnswer(text, confidence, kept, "claude", _ms(started, clock))
+    return QaAnswer(text, confidence, kept, "llm", _ms(started, clock))
 
 
 def _ms(started: float, clock: Callable[[], float]) -> int:

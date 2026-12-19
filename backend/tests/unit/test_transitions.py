@@ -38,7 +38,9 @@ def req(**kw):
 
 
 async def run(request, llm):
-    return await generate_transition(request, llm, model="claude-haiku-5-5", timeout_seconds=2.5)
+    return await generate_transition(
+        request, llm, model="gemini-3.5-flash-lite", timeout_seconds=2.5
+    )
 
 
 class TestTemplate:
@@ -94,14 +96,14 @@ class TestGeneration:
             )
         )
         result = await run(req(), llm)
-        assert result.generator == "claude"
+        assert result.generator == "llm"
         assert result.source_events == ("evt_5562",)
 
     async def test_the_request_has_the_documented_shape(self):
         llm = FakeLLM(grounded("Smooth step to Afterglow Run.", "evt_5561"))
         await run(req(), llm)
         call = llm.calls[0]
-        assert call["model"] == "claude-haiku-5-5"
+        assert call["model"] == "gemini-3.5-flash-lite"
         assert call["timeout_seconds"] == 2.5 and call["max_tokens"] == 400
         assert "[evt_5561]" in call["user"] and "[evt_5562]" in call["user"]
         assert "adjacent" in call["user"]
@@ -111,7 +113,7 @@ class TestGeneration:
     async def test_unknown_source_ids_are_removed_not_trusted(self):
         llm = FakeLLM(grounded("Here we go.", "evt_5561", "evt_9999", "made_up"))
         result = await run(req(), llm)
-        assert result.generator == "claude"
+        assert result.generator == "llm"
         assert result.source_events == ("evt_5561",)
 
     async def test_duplicate_source_ids_are_collapsed(self):
@@ -155,9 +157,7 @@ class TestGeneration:
         long_line = " ".join(["word"] * 26)
         result = await run(req(), FakeLLM(grounded(long_line)))
         assert result.fallback_reason == "too_long"
-        assert (
-            await run(req(verbosity="chatty"), FakeLLM(grounded(long_line)))
-        ).generator == "claude"
+        assert (await run(req(verbosity="chatty"), FakeLLM(grounded(long_line)))).generator == "llm"
 
     async def test_markup_in_a_model_line_is_stripped(self):
         result = await run(req(), FakeLLM(grounded("Go <script>alert(1)</script>time", "evt_5561")))

@@ -531,7 +531,7 @@ class GatewayService:
             result = await generate_transition(
                 request,
                 self.llm,
-                model=self.settings.anthropic_model,
+                model=self.settings.llm_model_name,
                 timeout_seconds=self.settings.llm_timeout_seconds,
             )
             self._scripts[key] = result

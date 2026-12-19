@@ -11,7 +11,7 @@ def make_settings(**overrides: object) -> Settings:
     values: dict[str, object] = {
         "database_url": "postgresql+asyncpg://nobody:nopass@127.0.0.1:1/none",
         "jwt_secret": TEST_JWT_SECRET,
-        "anthropic_api_key": None,
+        "llm_api_key": None,
     }
     values.update(overrides)
     return Settings(_env_file=None, **values)  # type: ignore[arg-type]

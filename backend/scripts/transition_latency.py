@@ -66,16 +66,16 @@ async def main(count: int) -> int:
     for r in results:
         print(f"{r['track']:8} {r['ms']:8.1f}  {r['generator']:9}  {r['words']}")
     times = [r["ms"] for r in results]
-    claude = sum(1 for r in results if r["generator"] == "claude")
+    live = sum(1 for r in results if r["generator"] == "llm")
     p95 = sorted(times)[min(len(times) - 1, int(0.95 * len(times)))]
     print(
         f"\nsamples={len(times)} median={statistics.median(times):.1f} p95={p95:.1f} "
-        f"max={max(times):.1f} ms; written by Claude: {claude}/{len(times)}"
+        f"max={max(times):.1f} ms; written by the model: {live}/{len(times)}"
     )
     ok = p95 < TARGET_P95_MS
     print(
         f"KPI-2 target P95 under {TARGET_P95_MS} ms: {'met' if ok else 'NOT met'}"
-        f"{'' if claude else ' (template path only: no sample used Claude)'}"
+        f"{'' if live else ' (template path only: no sample used the model)'}"
     )
     return 0 if ok else 1
 
