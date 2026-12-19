@@ -1,5 +1,5 @@
 from functools import lru_cache
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,13 +20,16 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
+    app_env: Literal["development", "production"] = "development"
     database_url: SecretStr
+    migration_database_url: SecretStr | None = None
     test_database_url: SecretStr | None = None
 
     jwt_secret: SecretStr
     access_token_minutes: int = Field(default=15, ge=1, le=60)
     refresh_token_days: int = Field(default=7, ge=1, le=30)
-    cookie_secure: bool = False
+    cookie_secure: bool | None = None
+    docs_enabled: bool | None = None
     frontend_origin: str = "http://localhost:5173"
 
     llm_api_key: SecretStr | None = None
@@ -34,6 +37,8 @@ class Settings(BaseSettings):
     llm_model: str = ""
     llm_base_url: str = ""
     llm_timeout_seconds: float = Field(default=2.5, gt=0, le=30)
+    llm_lounge_calls_per_hour: int = Field(default=120, ge=1)
+    llm_daily_calls: int = Field(default=2000, ge=1)
 
     outro_window_seconds: int = Field(default=20, ge=5, le=120)
     host_grace_seconds: int = Field(default=30, ge=5, le=300)
@@ -73,6 +78,11 @@ class Settings(BaseSettings):
             )
         return v
 
+    @field_validator("cookie_secure", "docs_enabled", mode="before")
+    @classmethod
+    def _blank_flag_is_unset(cls, v: object) -> object:
+        return None if isinstance(v, str) and not v.strip() else v
+
     @field_validator("llm_api_key")
     @classmethod
     def _blank_key_is_none(cls, v: SecretStr | None) -> SecretStr | None:
@@ -84,12 +94,35 @@ class Settings(BaseSettings):
         return v.strip().lower()
 
     @model_validator(mode="after")
+    def _cookie_matches_origin(self) -> Self:
+        if self.cookie_secure is False and self.frontend_origin.lower().startswith("https://"):
+            raise ValueError("COOKIE_SECURE=false cannot be used with an https FRONTEND_ORIGIN")
+        return self
+
+    @model_validator(mode="after")
     def _custom_provider_is_complete(self) -> Self:
         if self.llm_provider not in LLM_PRESETS and not (self.llm_base_url and self.llm_model):
             raise ValueError(
                 "LLM_PROVIDER is not gemini, groq or openrouter: set LLM_BASE_URL and LLM_MODEL"
             )
         return self
+
+    @property
+    def secure_cookies(self) -> bool:
+        if self.cookie_secure is not None:
+            return self.cookie_secure
+        return self.app_env == "production" or self.frontend_origin.lower().startswith("https://")
+
+    @property
+    def api_docs_enabled(self) -> bool:
+        if self.docs_enabled is not None:
+            return self.docs_enabled
+        return self.app_env != "production"
+
+    @property
+    def migration_url(self) -> str:
+        chosen = self.migration_database_url or self.database_url
+        return chosen.get_secret_value()
 
     @property
     def llm_enabled(self) -> bool:

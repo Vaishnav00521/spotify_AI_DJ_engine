@@ -21,7 +21,7 @@ def _database_url() -> str:
         return url
     from app.config import get_settings
 
-    return get_settings().database_url.get_secret_value()
+    return get_settings().migration_url
 
 
 def _configure(connection: Connection) -> None:
