@@ -181,6 +181,23 @@ async def test_spaces_calls_apart_to_stay_under_a_free_rate_limit() -> None:
     assert slept == [pytest.approx(4.5)]
 
 
+async def test_the_check_script_can_pace_outside_the_timed_call() -> None:
+    now = [100.0]
+    rec = Recorder(httpx.Response(200, json=reply("{}")), httpx.Response(200, json=reply("{}")))
+    client, slept = make(rec, clock=lambda: now[0], min_interval_seconds=6.5, pace_calls=False)
+    await client.pace()
+    await ask(client)
+    await ask(client)
+    assert slept == []
+    now[0] = 102.0
+    await client.pace()
+    assert slept == [pytest.approx(4.5)]
+
+
+def test_the_default_gemini_model_is_not_the_one_closed_to_new_users() -> None:
+    assert PRESETS["gemini"][1] == "gemini-3.5-flash-lite"
+
+
 async def test_lists_models_for_the_person_choosing_one() -> None:
     rec = Recorder(httpx.Response(200, json={"data": [{"id": "b-model"}, {"id": "a-model"}]}))
     client, _ = make(rec)

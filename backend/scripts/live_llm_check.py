@@ -1,13 +1,20 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import statistics
 import sys
 from decimal import Decimal
 
 from app.ai_dj.matcher import match_segue
 from app.ai_dj.retrieval import transition_notes
-from app.ai_dj.transitions import WORD_LIMITS, TransitionRequest, generate_transition, word_count
+from app.ai_dj.transitions import (
+    WORD_LIMITS,
+    TransitionRequest,
+    generate_transition,
+    match_lines,
+    word_count,
+)
 from app.config import get_settings
 from app.db.session import create_engine, create_sessionmaker
 from app.gateway.catalogue import TrackCatalogue
@@ -40,20 +47,25 @@ async def main(n: int) -> int:
         if decision.selected:
             pairs.append((cur, decision.selected))
 
+    timeout = float(os.environ.get("FREE_LLM_TIMEOUT_SECONDS", settings.llm_timeout_seconds))
     print(
         f"provider={choice.provider}{'' if choice.is_claude else ' (NOT Claude: this does not verify the Claude call)'} "
-        f"model={choice.model} timeout={settings.llm_timeout_seconds}s pairs={len(pairs)}"
+        f"model={choice.model} timeout={timeout:g}s pairs={len(pairs)}"
     )
     rows = []
     for cur, pick in pairs:
+        pace = getattr(client, "pace", None)
+        if pace is not None:
+            await pace()
         info = infos[pick.track.id]
         notes = tuple(transition_notes(pick.track.id, info.notes, info.bio))
         supplied = {n_.id for n_ in notes}
+        request = TransitionRequest(cur, pick.track, pick.reason, notes, "normal")
         res = await generate_transition(
-            TransitionRequest(cur, pick.track, pick.reason, notes, "normal"),
+            request,
             client,
             model=choice.model,
-            timeout_seconds=settings.llm_timeout_seconds,
+            timeout_seconds=timeout,
         )
         grounded = set(res.source_events) <= supplied
         words = word_count(res.script)
@@ -64,6 +76,14 @@ async def main(n: int) -> int:
             f"fallback={res.fallback_reason}"
         )
         print(f"    {res.script}")
+        print(
+            f"    facts: {cur.title} {cur.bpm} BPM {cur.camelot_key} -> "
+            f"{pick.track.title} {pick.track.bpm} BPM {pick.track.camelot_key}"
+        )
+        print(f"    rules: {'; '.join(match_lines(request))}")
+        for note in notes:
+            print(f"    note {note.id}: {note.text}")
+        print(f"    cited: {', '.join(res.source_events) or 'none'}")
     await engine.dispose()
     closer = getattr(client, "aclose", None)
     if closer is not None:
