@@ -125,6 +125,7 @@ REST_ACTIONS = [
         json={},
     ),
     Action("POST retrain", "admin", "rest", method="POST", path="/admin/recommender/retrain"),
+    Action("DELETE track", "admin", "rest", method="DELETE", path="/admin/tracks/t_2001"),
     Action(
         "another lounge's analytics",
         "admin",

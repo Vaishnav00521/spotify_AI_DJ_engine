@@ -72,6 +72,7 @@ PROTECTED = [
     ("PUT", "/admin/tracks/t_2001/acoustic-profile"),
     ("POST", "/admin/tracks/t_2001/timeline"),
     ("POST", "/admin/tracks/t_2001/audio"),
+    ("DELETE", "/admin/tracks/t_2001"),
     ("POST", "/lounges"),
     ("POST", "/lounges/join"),
     ("GET", "/lounges/lg_demo01"),

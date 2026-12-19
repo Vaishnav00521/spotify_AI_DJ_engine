@@ -7,13 +7,22 @@ import uuid
 from decimal import Decimal
 from pathlib import Path
 
-from sqlalchemy import func, select, text, update
+from sqlalchemy import delete, func, select, text, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai_dj.camelot import KeyRelation, relation
 from app.ai_dj.matcher import bpm_check
-from app.db.models import Interaction, Track, TrackTimelineEvent
-from app.errors import AppError, not_found, validation_error
+from app.db.models import (
+    DjLounge,
+    Interaction,
+    QueueEntry,
+    SoundclashBattle,
+    SoundclashCandidate,
+    Track,
+    TrackTimelineEvent,
+)
+from app.errors import AppError, conflict, not_found, validation_error
 from app.schemas.tracks import (
     AcousticIn,
     AcousticOut,
@@ -21,6 +30,7 @@ from app.schemas.tracks import (
     AudioOut,
     CompatibleOut,
     CompatiblePage,
+    DeletedTrack,
     LikedPage,
     LikeState,
     TimelineCreate,
@@ -322,3 +332,70 @@ async def liked_tracks(db: AsyncSession, user_id: uuid.UUID, limit: int = 200) -
         )
     ).scalars()
     return LikedPage(items=[track_out(t) for t in rows])
+
+
+def _unlink_audio(folder: Path, track_id: str) -> None:
+    for ext in AUDIO_TYPES:
+        (folder / f"{track_id}.{ext}").unlink(missing_ok=True)
+
+
+async def lounges_using(db: AsyncSession, track_id: str) -> set[str]:
+    found: set[str] = set()
+    rows = await db.execute(
+        select(DjLounge.id).where(
+            (DjLounge.seed_track_id == track_id) | (DjLounge.current_track_id == track_id)
+        )
+    )
+    found.update(rows.scalars())
+    found.update(
+        (
+            await db.execute(select(QueueEntry.lounge_id).where(QueueEntry.track_id == track_id))
+        ).scalars()
+    )
+    found.update(
+        (
+            await db.execute(
+                select(SoundclashBattle.lounge_id)
+                .join(SoundclashCandidate, SoundclashCandidate.battle_id == SoundclashBattle.id)
+                .where(SoundclashCandidate.track_id == track_id)
+            )
+        ).scalars()
+    )
+    found.update(
+        (
+            await db.execute(
+                select(SoundclashBattle.lounge_id).where(
+                    SoundclashBattle.winning_track_id == track_id
+                )
+            )
+        ).scalars()
+    )
+    return found
+
+
+async def delete_track(
+    db: AsyncSession, media_dir: str, track_id: str, running: set[str] | None = None
+) -> DeletedTrack:
+    track = await get_track(db, track_id)
+    title = track.title
+    used = await lounges_using(db, track_id) | (running or set())
+    if used:
+        raise conflict(
+            "TRACK_IN_USE",
+            f"{title} appears in the history of {len(used)} "
+            f"{'lounge' if len(used) == 1 else 'lounges'} (as a starting track, in a queue or in "
+            "a battle), so it can't be deleted.",
+        )
+    try:
+        removed = (
+            await db.execute(delete(Interaction).where(Interaction.track_id == track_id))
+        ).rowcount
+        await db.execute(delete(Track).where(Track.id == track_id))
+        await db.commit()
+    except IntegrityError as error:
+        await db.rollback()
+        raise conflict(
+            "TRACK_IN_USE", f"{title} was just used in a lounge, so it can't be deleted."
+        ) from error
+    await asyncio.to_thread(_unlink_audio, Path(media_dir) / "tracks", track_id)
+    return DeletedTrack(track_id=track_id, removed_interactions=removed or 0)
