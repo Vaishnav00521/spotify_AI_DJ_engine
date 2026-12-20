@@ -12,6 +12,8 @@ from tests.integration.conftest import join, set_lounge_role
 PUBLIC = {
     ("GET", "/health"),
     ("GET", "/health/live"),
+    ("HEAD", "/health"),
+    ("HEAD", "/health/live"),
     ("GET", "/health/gateway"),
     ("POST", "/auth/register"),
     ("POST", "/auth/login"),

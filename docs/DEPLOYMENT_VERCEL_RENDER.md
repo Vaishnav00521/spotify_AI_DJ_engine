@@ -178,6 +178,7 @@ Things to know:
 
 - An always-awake service uses about 744 of Render's 750 free instance hours a month. That fits one service. If the workspace has another free web service, the hours run out and Render suspends them until the next month.
 - It does not stop redeploys and restarts, which still end live lounges and lose uploads, and it does not extend the free database's 30 days.
+- UptimeRobot checks with `HEAD` requests. The two health paths answer `HEAD` as well as `GET` (D-86); before that they returned 405 and the monitor showed the service as down while it was fine.
 - Do not check more often than every 5 minutes; it gains nothing and uses hours.
 - The health paths are not written to the request log (D-86), so the monitor and Render's own health check do not fill it.
 

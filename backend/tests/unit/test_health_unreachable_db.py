@@ -63,3 +63,14 @@ async def test_health_checks_are_not_logged_as_requests_but_other_paths_are():
     logged = [e["path"] for e in logs if e["event"] == "request"]
     assert logged == ["/api/v1/health/gateway"]
     await app.state.engine.dispose()
+
+
+async def test_uptime_monitors_that_send_head_get_the_same_answer_as_get():
+    app = create_app(make_settings())
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        live = await client.head("/api/v1/health/live")
+        ready = await client.head("/api/v1/health")
+    assert live.status_code == 200 and live.content == b""
+    assert ready.status_code == 503
+    await app.state.engine.dispose()

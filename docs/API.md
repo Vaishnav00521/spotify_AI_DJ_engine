@@ -393,8 +393,8 @@ Computed from `queue_events` ([definitions](DATABASE.md#reconciliation)). For a 
 
 | Endpoint | Example |
 |---|---|
-| `GET /health/live` | `{ "status": "ok" }`; never touches the database (D-86); used as the Render health check |
-| `GET /health` | `{ "status": "ok", "db": "ok" }`; 503 if the database is unreachable |
+| `GET` or `HEAD /health/live` | `{ "status": "ok" }`; never touches the database (D-86); used as the Render health check |
+| `GET` or `HEAD /health` | `{ "status": "ok", "db": "ok" }`; 503 if the database is unreachable |
 | `GET /health/gateway` | Public (D-42), counts only: `{ "status": "ok", "activeRooms": 2, "sockets": 11, "lastTickAgeMs": 140, "eventBufferDepth": 3, "slowClosed": 0 }` |
 
 ---

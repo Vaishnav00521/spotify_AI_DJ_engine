@@ -12,12 +12,12 @@ log = get_logger(__name__)
 DB_CHECK_TIMEOUT_SECONDS = 2.0
 
 
-@router.get("/health/live")
+@router.api_route("/health/live", methods=["GET", "HEAD"])
 async def liveness() -> JSONResponse:
     return JSONResponse(content={"status": "ok"})
 
 
-@router.get("/health")
+@router.api_route("/health", methods=["GET", "HEAD"])
 async def health(request: Request) -> JSONResponse:
     try:
         async with request.app.state.engine.connect() as conn:
