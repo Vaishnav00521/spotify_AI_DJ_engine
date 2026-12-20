@@ -12,8 +12,8 @@ The API, the WebSocket gateway and the frontend in this repository, as deployed 
 
 ## Secrets
 
-No real credential belongs in this repository. `.env` is ignored by git, `.env.example` and `.env.production.example` hold placeholders only, and a pre-commit hook refuses staged lines that look like credentials. If you find a secret in the history, report it privately so it can be revoked.
+No real credential belongs in this repository. `.env` is ignored by git, `.env.example` holds placeholders only, and a pre-commit hook refuses staged lines that look like credentials. If you find a secret in the history, report it privately so it can be revoked.
 
 ## More
 
-The threat model, the audit and its fixes are in [docs/security/](docs/security/) and [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md). Settings that matter in production are listed in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and [docs/DEPLOYMENT_VERCEL_RENDER.md](docs/DEPLOYMENT_VERCEL_RENDER.md).
+The threat model, the audit and its fixes are in [docs/security/](docs/security/) and [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md). Settings that matter in production are listed in [docs/DEPLOYMENT_VERCEL_RENDER.md](docs/DEPLOYMENT_VERCEL_RENDER.md).
