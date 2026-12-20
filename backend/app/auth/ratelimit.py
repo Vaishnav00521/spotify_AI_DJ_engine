@@ -1,3 +1,5 @@
+import hmac
+import ipaddress
 import time
 from collections import defaultdict, deque
 from collections.abc import Callable
@@ -87,5 +89,39 @@ class Limiters:
         self.create_lounge = SlidingWindowLimiter(10, 60 * 60, clock, on)
 
 
+EDGE_HEADER = "x-aidj-edge"
+
+
+def _valid_ip(value: str) -> str | None:
+    try:
+        return str(ipaddress.ip_address(value.strip()))
+    except ValueError:
+        return None
+
+
+def _forwarded_for(request: Request) -> list[str]:
+    joined = ",".join(request.headers.getlist("x-forwarded-for"))
+    return [part.strip() for part in joined.split(",") if part.strip()]
+
+
 def client_ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+    peer = request.client.host if request.client else "unknown"
+    settings: Settings = request.app.state.settings
+    secret = settings.edge_shared_secret
+    if secret is not None:
+        presented = request.headers.get(EDGE_HEADER, "")
+        if hmac.compare_digest(presented.encode(), secret.get_secret_value().encode()):
+            real = _valid_ip(request.headers.get("x-real-ip", ""))
+            if real is None:
+                entries = _forwarded_for(request)
+                real = _valid_ip(entries[0]) if entries else None
+            if real is not None:
+                return real
+    hops = settings.trusted_proxy_hops
+    if hops:
+        entries = _forwarded_for(request)
+        if len(entries) >= hops:
+            chosen = _valid_ip(entries[-hops])
+            if chosen is not None:
+                return chosen
+    return peer

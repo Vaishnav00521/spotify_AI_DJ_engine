@@ -44,3 +44,46 @@ def test_api_key_enables_llm_and_is_never_shown_in_repr():
     assert s.llm_enabled is True
     assert "fake-key-for-test" not in repr(s)
     assert "x" * 32 not in repr(s)
+
+
+def test_edge_secret_defaults_to_unset_and_blank_means_unset():
+    assert make_settings().edge_shared_secret is None
+    assert make_settings(edge_shared_secret="  ").edge_shared_secret is None
+    assert make_settings().trusted_proxy_hops == 0
+
+
+def test_short_or_placeholder_edge_secret_is_refused():
+    with pytest.raises(ValidationError, match="at least 32 bytes"):
+        make_settings(edge_shared_secret="short")
+    with pytest.raises(ValidationError, match="placeholder"):
+        make_settings(edge_shared_secret="change-me-" + "x" * 40)
+
+
+def test_edge_secret_is_never_shown_in_repr():
+    s = make_settings(edge_shared_secret="q" * 40)
+    assert "q" * 40 not in repr(s)
+
+
+def test_proxy_hops_are_bounded():
+    with pytest.raises(ValidationError):
+        make_settings(trusted_proxy_hops=6)
+    with pytest.raises(ValidationError):
+        make_settings(trusted_proxy_hops=-1)
+
+
+@pytest.mark.parametrize(
+    ("given", "expected"),
+    [
+        ("postgresql://u:p@h:5432/d", "postgresql+asyncpg://u:p@h:5432/d"),
+        ("postgres://u:p@h:5432/d", "postgresql+asyncpg://u:p@h:5432/d"),
+        (
+            "postgresql://u:p@h:5432/d?sslmode=require",
+            "postgresql+asyncpg://u:p@h:5432/d?ssl=require",
+        ),
+        ("postgresql+asyncpg://u:p@h:5432/d", "postgresql+asyncpg://u:p@h:5432/d"),
+    ],
+)
+def test_database_urls_are_given_the_async_driver(given, expected):
+    s = make_settings(database_url=given, migration_database_url=given)
+    assert s.database_url.get_secret_value() == expected
+    assert s.migration_url == expected

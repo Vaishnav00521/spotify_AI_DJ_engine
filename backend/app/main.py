@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from app.ai_dj.llm import build_client
 from app.api import ws as ws_api
 from app.api.v1 import ROUTERS
-from app.auth.ratelimit import Limiters
+from app.auth.ratelimit import Limiters, client_ip
 from app.config import Settings, get_settings
 from app.db.session import create_engine, create_sessionmaker
 from app.errors import register_error_handlers
@@ -150,7 +150,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if lounge_id:
             fields["lounge_id"] = lounge_id
         if response.status_code in (401, 403):
-            log.warning("access_denied", **fields)
+            log.warning("access_denied", ip=client_ip(request), **fields)
         elif request.url.path != "/api/v1/health":
             log.info("request", **fields)
         return response

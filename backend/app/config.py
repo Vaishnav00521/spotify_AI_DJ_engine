@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     cookie_secure: bool | None = None
     docs_enabled: bool | None = None
     frontend_origin: str = "http://localhost:5173"
+    edge_shared_secret: SecretStr | None = None
+    trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
 
     llm_api_key: SecretStr | None = None
     llm_provider: str = "gemini"
@@ -72,6 +74,19 @@ class Settings(BaseSettings):
             raise ValueError("JWT_SECRET is still the .env.example placeholder; generate one")
         return v
 
+    @field_validator("database_url", "migration_database_url")
+    @classmethod
+    def _async_driver_url(cls, v: SecretStr | None) -> SecretStr | None:
+        if v is None:
+            return v
+        raw = v.get_secret_value().strip()
+        for prefix in ("postgres://", "postgresql://"):
+            if raw.startswith(prefix):
+                raw = "postgresql+asyncpg://" + raw[len(prefix) :]
+                break
+        raw = raw.replace("?sslmode=", "?ssl=").replace("&sslmode=", "&ssl=")
+        return SecretStr(raw)
+
     @field_validator("web_concurrency")
     @classmethod
     def _single_worker(cls, v: int) -> int:
@@ -85,6 +100,18 @@ class Settings(BaseSettings):
     @classmethod
     def _blank_flag_is_unset(cls, v: object) -> object:
         return None if isinstance(v, str) and not v.strip() else v
+
+    @field_validator("edge_shared_secret")
+    @classmethod
+    def _edge_secret_is_strong(cls, v: SecretStr | None) -> SecretStr | None:
+        if v is None or not v.get_secret_value().strip():
+            return None
+        raw = v.get_secret_value()
+        if len(raw.encode()) < 32:
+            raise ValueError("EDGE_SHARED_SECRET must be at least 32 bytes long")
+        if raw.startswith(_PLACEHOLDER_PREFIX):
+            raise ValueError("EDGE_SHARED_SECRET is still a placeholder; generate one")
+        return v
 
     @field_validator("llm_api_key")
     @classmethod
