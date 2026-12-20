@@ -125,7 +125,6 @@ async def test_an_existing_non_admin_account_is_never_promoted(harness, fresh, b
     [
         ({"bootstrap_admin_email": None}, "BOOTSTRAP_ADMIN_EMAIL"),
         ({"bootstrap_admin_email": "not-an-email"}, "BOOTSTRAP_ADMIN_EMAIL"),
-        ({"bootstrap_admin_password": None}, "BOOTSTRAP_ADMIN_PASSWORD is not set"),
         ({"bootstrap_admin_password": SecretStr("short-pass1")}, "at least 12"),
         ({"bootstrap_admin_password": SecretStr("change-me-with-a-long-tail")}, "placeholder"),
     ],
@@ -136,4 +135,80 @@ async def test_bad_admin_settings_are_refused_before_anything_is_written(
     with pytest.raises(BootstrapError, match=message):
         await bootstrap.run(boot_settings.model_copy(update=overrides))
     assert await _count(fresh, User) == 0
+    assert await _count(fresh, Track) == 0
+
+
+@pytest.fixture
+def promote_settings(boot_settings):
+    return boot_settings.model_copy(update={"bootstrap_admin_password": None})
+
+
+async def test_without_an_admin_email_only_the_catalogue_is_imported(harness, fresh, boot_settings):
+    settings = boot_settings.model_copy(
+        update={"bootstrap_admin_email": None, "bootstrap_admin_password": None}
+    )
+    result = await bootstrap.run(settings)
+    assert result == {
+        "catalogue": "imported",
+        "tracks": 60,
+        "admin": "not requested",
+        "email": None,
+    }
+    assert await _count(fresh, User) == 0
+
+
+async def test_an_email_alone_creates_no_account_and_waits_for_registration(
+    harness, fresh, promote_settings
+):
+    result = await bootstrap.run(promote_settings)
+    assert result["admin"] == "waiting for that account to register"
+    assert await _count(fresh, User) == 0
+
+
+async def test_an_email_alone_promotes_the_account_that_registered_it(
+    harness, fresh, promote_settings
+):
+    fresh.add(User(email=ADMIN_EMAIL, display_name="Owner", role="listener", password_hash="own"))
+    fresh.add(
+        User(email="other@studio.test", display_name="Other", role="listener", password_hash="x")
+    )
+    await fresh.commit()
+    result = await bootstrap.run(promote_settings)
+    assert result["admin"] == "promoted"
+    roles = {u.email: u.role for u in (await fresh.execute(select(User))).scalars()}
+    assert roles == {ADMIN_EMAIL: "admin", "other@studio.test": "listener"}
+    again = await bootstrap.run(promote_settings)
+    assert again["admin"] == "exists"
+
+
+async def test_promotion_keeps_the_password_the_owner_chose(harness, fresh, promote_settings):
+    from app.auth.passwords import hash_password
+
+    hashed = await hash_password("the-owners-own-password", 4)
+    fresh.add(User(email=ADMIN_EMAIL, display_name="Owner", role="listener", password_hash=hashed))
+    await fresh.commit()
+    await bootstrap.run(promote_settings)
+    user = (await fresh.execute(select(User))).scalar_one()
+    await fresh.refresh(user)
+    assert await verify_password("the-owners-own-password", user.password_hash, 4)
+
+
+async def test_nobody_is_promoted_while_another_administrator_exists(
+    harness, fresh, promote_settings
+):
+    fresh.add(
+        User(email="first@studio.test", display_name="First", role="admin", password_hash="x")
+    )
+    fresh.add(User(email=ADMIN_EMAIL, display_name="Owner", role="listener", password_hash="y"))
+    await fresh.commit()
+    result = await bootstrap.run(promote_settings)
+    assert result["admin"] == "skipped, an administrator already exists"
+    roles = {u.email: u.role for u in (await fresh.execute(select(User))).scalars()}
+    assert roles[ADMIN_EMAIL] == "listener"
+
+
+async def test_a_password_without_an_email_is_refused(harness, fresh, boot_settings):
+    settings = boot_settings.model_copy(update={"bootstrap_admin_email": None})
+    with pytest.raises(BootstrapError, match="without BOOTSTRAP_ADMIN_EMAIL"):
+        await bootstrap.run(settings)
     assert await _count(fresh, Track) == 0

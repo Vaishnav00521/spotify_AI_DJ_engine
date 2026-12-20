@@ -2,7 +2,7 @@
 set -eu
 mkdir -p /app/media
 chown -R 10001:10001 /app/media
-if [ -n "${BOOTSTRAP_ADMIN_EMAIL:-}" ] && [ -n "${BOOTSTRAP_ADMIN_PASSWORD:-}" ]; then
+if [ "${BOOTSTRAP_ON_START:-0}" = "1" ]; then
   setpriv --reuid=10001 --regid=10001 --clear-groups -- python -m scripts.bootstrap \
     || echo "bootstrap did not complete; the server starts anyway"
 fi
