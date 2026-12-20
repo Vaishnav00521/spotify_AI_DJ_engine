@@ -5,6 +5,7 @@ import {
   addTimelineEntry,
   createTrack,
   deleteTrack,
+  issuePasswordReset,
   listTracks,
   removeTrackCover,
   replaceAcousticProfile,
@@ -14,7 +15,7 @@ import {
   type TimelineInput,
 } from "../api/endpoints";
 import { ApiError, mediaUrl } from "../api/http";
-import type { Track } from "../api/types";
+import type { PasswordResetIssued, Track } from "../api/types";
 import { buttonPrimary, buttonSecondary, Field } from "../components/Field";
 import StatusPanel from "../components/StatusPanel";
 import { TrackCover } from "../components/tracks/TrackCover";
@@ -409,6 +410,65 @@ function TimelineForm({ track }: { track: Track }) {
   );
 }
 
+function PasswordResetForm() {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<Note>(null);
+  const [issued, setIssued] = useState<{ link: string; expiresAt: string } | null>(null);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setMessage(null);
+    setIssued(null);
+    setBusy(true);
+    try {
+      const result: PasswordResetIssued = await issuePasswordReset(email.trim());
+      setIssued({ link: `${window.location.origin}${result.path}`, expiresAt: result.expiresAt });
+    } catch (error) {
+      setMessage({ ok: false, text: say(error, "Couldn't create the link.") });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copy(link: string) {
+    try {
+      await navigator.clipboard.writeText(link);
+      showToast("Reset link copied", "success");
+    } catch {
+      setMessage({ ok: false, text: "Couldn't copy. Select the link and copy it by hand." });
+    }
+  }
+
+  return (
+    <form onSubmit={(e) => void submit(e)} className="space-y-3">
+      <Field label="Account email" floating type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <button type="submit" disabled={busy || !email.includes("@")} className={buttonSecondary}>
+        {busy ? "Creating" : "Create reset link"}
+      </button>
+      <FormMessage message={message} />
+      {issued && (
+        <div className="space-y-2" role="status">
+          <p className="text-sm">
+            Send this link to the person. It works once and expires at {new Date(issued.expiresAt).toLocaleTimeString()}. Anyone who
+            holds it can set that account&apos;s password, so share it privately.
+          </p>
+          <input
+            readOnly
+            aria-label="Reset link"
+            value={issued.link}
+            onFocus={(e) => e.currentTarget.select()}
+            className="w-full rounded-(--radius-control) border border-control bg-transparent px-3 py-2 font-mono text-xs"
+          />
+          <button type="button" className={buttonSecondary} onClick={() => void copy(issued.link)}>
+            Copy link
+          </button>
+        </div>
+      )}
+    </form>
+  );
+}
+
 export default function AdminPage() {
   const user = useAuth((s) => s.user);
   const [tracks, setTracks] = useState<Track[] | null>(null);
@@ -521,6 +581,12 @@ export default function AdminPage() {
             )}
           </>
         )}
+      </Panel>
+
+      <Panel labelledBy="reset-heading" className="space-y-3">
+        <h2 id="reset-heading" className="text-sm font-medium text-muted">Password reset</h2>
+        <p className="text-sm">Someone locked out? Create a one-time link for their account. Opening it signs them out everywhere and lets them choose a new password.</p>
+        <PasswordResetForm />
       </Panel>
 
       <Panel labelledBy="rec-heading" className="space-y-3">

@@ -3,8 +3,10 @@ import { PhotoBanner } from "../components/PhotoBanner";
 import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useOutlet } from "react-router";
 
+import { redeemPasswordReset } from "../api/endpoints";
 import { ApiError } from "../api/http";
-import { Field } from "../components/Field";
+import { BackButton } from "../components/BackButton";
+import { buttonPrimary, Field } from "../components/Field";
 import { safeDestination } from "../components/RequireAuth";
 import { LogoMark } from "../motion/LogoMark";
 import { useMotionLevel } from "../motion/level";
@@ -140,6 +142,7 @@ export function AuthLayout() {
         <LivePreview className="hidden max-w-xl lg:block [@media(max-height:740px)]:!hidden" />
       </PhotoBanner>
       <m.div animate={controls} className="w-full max-w-md justify-self-center lg:justify-self-end">
+        <BackButton className="mb-2 -ml-3" />
         <div className={`glass-card rounded-(--radius-panel) p-6 transition-colors duration-200 sm:p-8 ${flash ? "!border-coral" : ""}`}>
           {level === "off" ? (
             <div key={pathname}>{content}</div>
@@ -184,12 +187,12 @@ function EyeIcon({ shown }: { shown: boolean }) {
   );
 }
 
-function PasswordField(props: Omit<ComponentProps<typeof Field>, "type" | "label" | "floating" | "trailing">) {
+function PasswordField({ label = "Password", ...props }: Omit<ComponentProps<typeof Field>, "type" | "label" | "floating" | "trailing"> & { label?: string }) {
   const [shown, setShown] = useState(false);
   return (
     <Field
       {...props}
-      label="Password"
+      label={label}
       floating
       type={shown ? "text" : "password"}
       onFocus={(event) => {
@@ -308,6 +311,11 @@ export function LoginPage() {
       </form>
       <Rise index={3}>
         <p className="text-sm text-muted">
+          <Link to="/forgot-password" className="text-violet underline">
+            Forgot your password?
+          </Link>
+        </p>
+        <p className="mt-2 text-sm text-muted">
           New here?{" "}
           <Link to="/register" state={{ from }} className="text-violet underline">
             Create an account
@@ -435,6 +443,171 @@ export function RegisterPage() {
             Sign in
           </Link>
         </p>
+      </Rise>
+    </div>
+  );
+}
+
+export function ForgotPasswordPage() {
+  return (
+    <div className="space-y-6">
+      <AuthHeading title="Locked out?" eyebrow="Forgot your password" />
+      <Rise index={0}>
+        <p className="text-sm text-muted">
+          AI DJ Studio does not send email. Ask an admin of your studio to create a one-time reset link for your
+          account. They send it to you, you open it, and you choose a new password.
+        </p>
+      </Rise>
+      <Rise index={1}>
+        <p className="text-sm text-muted">
+          The link works once and expires after an hour. Opening it signs you out everywhere.
+        </p>
+      </Rise>
+      <Rise index={2}>
+        <p className="text-sm text-muted">
+          Running the server yourself and locked out of the admin account? Run{" "}
+          <code className="rounded bg-raised px-1">python -m scripts.reset_password --email you@example.com</code> on the
+          server to print a link.
+        </p>
+      </Rise>
+      <Rise index={3}>
+        <Link to="/login" className="text-sm text-violet underline">
+          Back to sign in
+        </Link>
+      </Rise>
+    </div>
+  );
+}
+
+function tokenFromHash(hash: string): string {
+  return new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : hash).get("token") ?? "";
+}
+
+export function ResetPasswordPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [token] = useState(() => tokenFromHash(location.hash));
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [errors, setErrors] = useState<Errors>({});
+  const [general, setGeneral] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const cooldown = useCooldown();
+
+  useEffect(() => {
+    if (location.hash) navigate({ pathname: location.pathname, search: location.search }, { replace: true });
+  }, [location.hash, location.pathname, location.search, navigate]);
+
+  if (done) {
+    return (
+      <div className="space-y-6">
+        <AuthHeading title="Password changed" eyebrow="All set" />
+        <Rise index={0}>
+          <p role="status" className="text-sm text-muted">
+            You were signed out everywhere. Sign in with your new password.
+          </p>
+        </Rise>
+        <Rise index={1}>
+          <Link to="/login" className={`${buttonPrimary} inline-flex w-full items-center justify-center`}>
+            Sign in
+          </Link>
+        </Rise>
+      </div>
+    );
+  }
+
+  if (!token) {
+    return (
+      <div className="space-y-6">
+        <AuthHeading title="Reset link needed" eyebrow="Choose a new password" />
+        <p role="alert" className="text-sm text-coral">
+          This page needs the link an admin made for you. Open the whole link, or ask for a new one.
+        </p>
+        <Link to="/forgot-password" className="text-sm text-violet underline">
+          How to get a link
+        </Link>
+      </div>
+    );
+  }
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    const next: Errors = {};
+    if (password.length < MIN_PASSWORD) {
+      next.password = `Use at least ${MIN_PASSWORD} characters.`;
+    } else if (new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES) {
+      next.password = `Use at most ${MAX_PASSWORD_BYTES} bytes.`;
+    }
+    if (confirm !== password) next.confirm = "The two passwords differ.";
+    setErrors(next);
+    setGeneral(null);
+    if (Object.keys(next).length > 0) {
+      emit("error");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      await redeemPasswordReset(token, password);
+      emit("success");
+      setDone(true);
+    } catch (error) {
+      const { fields, general: message, retryAfter } = describe(error);
+      setErrors(fields.newPassword ? { password: fields.newPassword } : {});
+      setGeneral(message);
+      if (retryAfter > 0) cooldown.start(retryAfter);
+      emit("error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <AuthHeading title="Choose a new password" eyebrow="Almost there" />
+      <form onSubmit={onSubmit} noValidate className="space-y-4">
+        <Rise index={0}>
+          <PasswordField
+            label="New password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              emit("keystroke");
+            }}
+            error={errors.password}
+            hint={`At least ${MIN_PASSWORD} characters.`}
+          />
+          <div className="mt-2">
+            <StrengthBar password={password} />
+          </div>
+        </Rise>
+        <Rise index={1}>
+          <PasswordField
+            label="Repeat the password"
+            autoComplete="new-password"
+            value={confirm}
+            onChange={(e) => {
+              setConfirm(e.target.value);
+              emit("keystroke");
+            }}
+            error={errors.confirm}
+          />
+        </Rise>
+        {general && (
+          <p role="alert" className="text-sm text-coral">
+            {general}
+          </p>
+        )}
+        <Rise index={2}>
+          <SubmitButton busy={busy} busyText="Saving" label="Change password" cooldown={cooldown} />
+        </Rise>
+      </form>
+      <Rise index={3}>
+        <Link to="/forgot-password" className="text-sm text-violet underline">
+          Link expired? How to get a new one
+        </Link>
       </Rise>
     </div>
   );

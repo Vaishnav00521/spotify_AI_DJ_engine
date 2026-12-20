@@ -11,6 +11,7 @@ import type {
   JoinResult,
   Lounge,
   LoungeAnalytics,
+  PasswordResetIssued,
   LoungeCreated,
   ChatPage,
   Recommendations,
@@ -53,6 +54,12 @@ export async function logout(): Promise<void> {
     setAccessToken(null);
   }
 }
+
+export const redeemPasswordReset = (token: string, newPassword: string) =>
+  request<void>("/auth/password-reset", { method: "POST", json: { token, newPassword }, auth: false });
+
+export const issuePasswordReset = (email: string) =>
+  request<PasswordResetIssued>("/admin/password-resets", { method: "POST", json: { email } });
 
 export const fetchMe = () => request<User>("/users/me");
 export const fetchDashboard = () => request<Dashboard>("/users/me/dashboard");

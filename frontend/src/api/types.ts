@@ -14,6 +14,12 @@ export interface AuthResponse {
   user: User;
 }
 
+export interface PasswordResetIssued {
+  token: string;
+  expiresAt: string;
+  path: string;
+}
+
 export type LoungeRole = "listener" | "co_dj" | "host" | "admin";
 export type AiVerbosity = "quiet" | "normal" | "chatty";
 

@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Link, Route, Routes, useLocation } from "react-router";
 
+import { BackButton } from "./components/BackButton";
 import RequireAuth, { PageSkeleton } from "./components/RequireAuth";
 import { Backdrop } from "./motion/Backdrop";
 import { LogoMark } from "./motion/LogoMark";
@@ -12,7 +13,7 @@ import { useBeatSource } from "./motion/beat";
 import { variantForPath } from "./motion/variants";
 import { moodKey } from "./room/ui/mood";
 import { useRoom } from "./room/store";
-import { AuthLayout, LoginPage, RegisterPage } from "./pages/AuthPages";
+import { AuthLayout, ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage } from "./pages/AuthPages";
 import AdminPage from "./pages/AdminPage";
 import AnalyticsPage from "./pages/AnalyticsPage";
 import DashboardPage from "./pages/DashboardPage";
@@ -27,6 +28,7 @@ const TrackPage = lazy(() => import("./pages/TrackPage"));
 function NotFound() {
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-4 px-5">
+      <BackButton className="self-start -ml-3" />
       <LogoMark size={48} idle={false} skip />
       <h1 className="font-display text-3xl">Page not found</h1>
       <Link to="/" className="text-violet underline">
@@ -70,6 +72,8 @@ export default function App() {
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
           </Route>
           <Route element={<RequireAuth />}>
             <Route path="/" element={<DashboardPage />} />

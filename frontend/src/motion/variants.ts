@@ -106,7 +106,7 @@ export const moodBlobs: Record<Mood, readonly Blob[]> = {
 };
 
 export function variantForPath(pathname: string): VariantName {
-  if (pathname === "/login" || pathname === "/register") return "stage";
+  if (["/login", "/register", "/forgot-password", "/reset-password"].includes(pathname)) return "stage";
   if (pathname === "/") return "lobby";
   if (pathname.startsWith("/join/")) return "entry";
   if (/^\/lounges\/[^/]+\/analytics$/.test(pathname)) return "report";
