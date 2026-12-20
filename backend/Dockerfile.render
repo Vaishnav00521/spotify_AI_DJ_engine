@@ -2,7 +2,9 @@ FROM python:3.12.16-slim-trixie
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_ROOT_USER_ACTION=ignore
 
 WORKDIR /app
 ARG EXTRAS=audio
@@ -12,7 +14,7 @@ RUN useradd --create-home --uid 10001 app && mkdir -p /app/media && chown -R app
 COPY --chown=app:app . .
 RUN chmod 0755 /app/render-entrypoint.sh
 ARG BAKE_AUDIO=0
-RUN if [ "$BAKE_AUDIO" = "1" ]; then setpriv --reuid=10001 --regid=10001 --clear-groups python -m scripts.generate_audio; fi
+RUN if [ "$BAKE_AUDIO" = "1" ]; then HOME=/home/app setpriv --reuid=10001 --regid=10001 --clear-groups python -m scripts.generate_audio; fi
 
 EXPOSE 10000
 ENTRYPOINT ["/app/render-entrypoint.sh"]

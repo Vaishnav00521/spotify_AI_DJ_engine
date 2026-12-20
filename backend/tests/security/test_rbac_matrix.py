@@ -14,6 +14,7 @@ ROLE_LEVEL = {"anonymous": 0, "outsider": 1, "listener": 2, "co_dj": 3, "host": 
 
 REST_ROWS = [
     ("GET", "/health", "public"),
+    ("GET", "/health/live", "public"),
     ("GET", "/health/gateway", "public"),
     ("GET", "/users/me", "user"),
     ("PATCH", "/users/me", "user"),

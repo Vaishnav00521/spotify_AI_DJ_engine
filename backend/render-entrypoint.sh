@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+export HOME=/home/app
 mkdir -p /app/media
 chown -R 10001:10001 /app/media
 if [ "${BOOTSTRAP_ON_START:-0}" = "1" ]; then

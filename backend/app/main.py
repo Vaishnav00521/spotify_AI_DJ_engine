@@ -72,8 +72,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             restored = await app.state.gateway.restore_live_rooms()
             log.info("rooms_restored", count=restored)
-        except Exception:
-            log.exception("room_restore_failed")
+        except Exception as exc:
+            log.error("room_restore_failed", error=type(exc).__name__)
         yield
         await app.state.recommender.stop()
         await app.state.gateway.shutdown()

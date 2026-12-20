@@ -24,3 +24,27 @@ async def test_cors_allows_only_the_frontend_origin():
     assert ok.headers.get("access-control-allow-origin") == "http://localhost:5173"
     assert "access-control-allow-origin" not in other.headers
     await app.state.engine.dispose()
+
+
+async def test_liveness_is_200_without_touching_the_database():
+    app = create_app(make_settings())
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        r = await client.get("/api/v1/health/live")
+    assert r.status_code == 200
+    assert r.json() == {"status": "ok"}
+    await app.state.engine.dispose()
+
+
+async def test_an_unreachable_database_is_logged_in_one_line_without_a_traceback():
+    from structlog.testing import capture_logs
+
+    app = create_app(make_settings())
+    transport = httpx.ASGITransport(app=app)
+    with capture_logs() as logs:
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            await client.get("/api/v1/health")
+    entry = next(e for e in logs if e["event"] == "health_db_unreachable")
+    assert "exc_info" not in entry
+    assert set(entry) <= {"event", "log_level", "error"}
+    await app.state.engine.dispose()

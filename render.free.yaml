@@ -15,7 +15,7 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile.render
     dockerContext: .
-    healthCheckPath: /api/v1/health
+    healthCheckPath: /api/v1/health/live
     autoDeployTrigger: "off"
     envVars:
       - key: BAKE_AUDIO

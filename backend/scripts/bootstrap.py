@@ -121,6 +121,9 @@ def main() -> int:
     except BootstrapError as exc:
         print(f"bootstrap: {exc}", file=sys.stderr)
         return 1
+    except Exception as exc:
+        print(f"bootstrap: could not reach the database ({type(exc).__name__})", file=sys.stderr)
+        return 1
     print(f"catalogue {result['catalogue']}: {result['tracks']} tracks")
     label = result["email"] or "-"
     print(f"admin {label}: {result['admin']}")
