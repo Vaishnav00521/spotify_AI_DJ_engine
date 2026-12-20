@@ -43,17 +43,29 @@ What the free plans do, from Render's own pages:
 |---|---|
 | The web service sleeps after 15 minutes without traffic (HTTP requests, or messages on an open WebSocket) and takes about a minute to wake | The first visit after a quiet period waits about a minute. A lounge with people actively playing and voting should keep it awake; an empty one will not. Live lounges are in memory, so a sleep or a restart ends them. |
 | The filesystem is wiped on every restart, redeploy and sleep | The 60 audio files are generated when the image is built (`BAKE_AUDIO=1`) so they are part of the image and survive. Anything an administrator uploads later (covers, new audio) is lost at the next restart. |
-| No Shell and no persistent disk | The catalogue and the administrator are created automatically each time the service starts (`render-entrypoint.sh` runs `scripts.bootstrap` when `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` are set). It is safe to run repeatedly: it imports only into an empty table and never changes an existing password. |
+| No Shell and no persistent disk | The catalogue is imported automatically each time the service starts (`BOOTSTRAP_ON_START=1` makes `render-entrypoint.sh` run `scripts.bootstrap`). It is safe to run repeatedly: it imports only into an empty table. No admin password is stored anywhere; see "Making yourself the administrator" below. |
 | 0.1 CPU and 512 MB RAM | Slower start-up and slower responses than the paid plan. |
 | The free database expires 30 days after creation, then has 14 days to upgrade before Render deletes it. No backups. Only one free database per workspace. | See "When the free database expires" below. |
 | 750 free instance hours a month per workspace | One always-awake service fits in a month; if the hours run out, the service is suspended until the next month. |
 
 The steps are the ones below with these differences:
 
-- Step 1: the form also asks for `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`. Enter the administrator's email and passphrase there.
+- Step 1: no administrator values are asked for. Leave `LLM_API_KEY` empty if you have no Gemini key.
 - Steps 2 and 3 are unchanged.
-- Step 4 does not exist. When the service starts after step 3, the logs show `catalogue imported: 60 tracks` and `admin <email>: created`. After you have signed in once, delete `BOOTSTRAP_ADMIN_PASSWORD` (and the email) from the service's Environment page, so the passphrase is not kept there. They are needed again only if the database is recreated.
-- Steps 5 and 6 are unchanged. In step 6, skip the audio upload test; uploads do not survive a restart on this plan.
+- Step 4 does not exist. When the service starts after step 3, the logs show `catalogue imported: 60 tracks`.
+- Steps 5 and 6 are unchanged, except that you register as a normal user first (below). Skip the audio upload test; uploads do not survive a restart on this plan.
+
+### Making yourself the administrator
+
+An administrator is only needed to manage tracks and to issue password-reset links. Nobody has to be one for the app to work, and no admin password is ever stored in Render.
+
+1. Open the site and **Register** with your own email and a password only you know, like any user.
+2. Sign in once to make sure the password works.
+3. In Render, open the web service's **Environment** page and add one variable: `BOOTSTRAP_ADMIN_EMAIL` = the email you just registered. It is not a secret.
+4. Save. The service restarts, and the logs show `admin <email>: promoted`. Sign out and in again; the Admin page is now available.
+5. You can delete the variable afterwards. It does nothing once an administrator exists.
+
+Safety rules built into this: the account must already exist, so the script never creates one; nobody is promoted while another administrator exists; the password you chose is never read or changed. Register first and confirm you can sign in before you add the variable, so the address cannot be taken by someone else.
 
 ### When the free database expires
 
