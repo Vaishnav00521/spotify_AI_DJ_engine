@@ -18,10 +18,15 @@ export function RoomClientProvider({ loungeId, children }: { loungeId: string; c
       refreshToken: async () => (await refreshSession())?.accessToken ?? null,
       subscribeToken: (listener) => onSessionChange((session) => listener(session?.accessToken ?? null)),
     });
-    created.start();
-    setClient(created);
+    let started = false;
+    const timer = setTimeout(() => {
+      started = true;
+      created.start();
+      setClient(created);
+    }, 0);
     return () => {
-      created.stop();
+      clearTimeout(timer);
+      if (started) created.stop();
       setClient(null);
     };
   }, [loungeId]);
