@@ -36,7 +36,7 @@ From section 6 of the report. INF-15 (no healthcheck) was closed by the SEC-010 
 
 | Priority | Ref | Item |
 |---|---|---|
-| P2 | INF-17 | Behind a proxy on another host, start Uvicorn with `--forwarded-allow-ips` set to that proxy, or every caller shares one rate-limit key |
+| P2 | INF-17 | Behind a proxy on another host, start Uvicorn with `--forwarded-allow-ips` set to that proxy, or every caller shares one rate-limit key. Vercel plus Render: handled in the application with `EDGE_SHARED_SECRET` and `TRUSTED_PROXY_HOPS` (D-82), unverified on the real platforms until the first deploy |
 | P2 | INF-09 | REST role checks ignore `left_at`; a member who left keeps read access until removed |
 | P2 | INF-08 | Refresh tokens slide for 7 days with no absolute session limit |
 | P2 | INF-12 | No account deletion or data export |

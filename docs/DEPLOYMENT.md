@@ -1,5 +1,7 @@
 # Deployment
 
+Frontend on Vercel and the API on Render is a different route: see [DEPLOYMENT_VERCEL_RENDER.md](DEPLOYMENT_VERCEL_RENDER.md).
+
 One small server, Docker Compose, and Caddy for automatic HTTPS. The same files were rehearsed locally with `DOMAIN=localhost` (D-77); only the domain and the secrets change on a real server.
 
 ## What runs
