@@ -11,6 +11,8 @@ RUN pip install pip==26.3.1 && mkdir app && touch app/__init__.py && pip install
 RUN useradd --create-home --uid 10001 app && mkdir -p /app/media && chown -R app:app /app
 COPY --chown=app:app . .
 RUN chmod 0755 /app/render-entrypoint.sh
+ARG BAKE_AUDIO=0
+RUN if [ "$BAKE_AUDIO" = "1" ]; then setpriv --reuid=10001 --regid=10001 --clear-groups python -m scripts.generate_audio; fi
 
 EXPOSE 10000
 ENTRYPOINT ["/app/render-entrypoint.sh"]
