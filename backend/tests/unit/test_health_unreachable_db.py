@@ -48,3 +48,18 @@ async def test_an_unreachable_database_is_logged_in_one_line_without_a_traceback
     assert "exc_info" not in entry
     assert set(entry) <= {"event", "log_level", "error"}
     await app.state.engine.dispose()
+
+
+async def test_health_checks_are_not_logged_as_requests_but_other_paths_are():
+    from structlog.testing import capture_logs
+
+    app = create_app(make_settings())
+    transport = httpx.ASGITransport(app=app)
+    with capture_logs() as logs:
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            await client.get("/api/v1/health/live")
+            await client.get("/api/v1/health")
+            await client.get("/api/v1/health/gateway")
+    logged = [e["path"] for e in logs if e["event"] == "request"]
+    assert logged == ["/api/v1/health/gateway"]
+    await app.state.engine.dispose()

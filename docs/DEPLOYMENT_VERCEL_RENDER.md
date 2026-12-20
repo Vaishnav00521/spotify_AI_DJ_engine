@@ -165,6 +165,22 @@ Skip any upload test on the free plan; uploads do not survive a restart.
 | `PermissionError ... /root/.postgresql/postgresql.key` | An old image. The entrypoint now sets `HOME=/home/app` before dropping privileges (D-86); deploy the latest commit. |
 | Deploy "canceled" or never Live | Check the Health Check Path is `/api/v1/health/live`, then Manual Deploy, Deploy latest commit. |
 
+## Keeping the service awake with an uptime monitor
+
+The free web service sleeps after 15 minutes without traffic. A monitor that calls it every 5 minutes keeps it awake and emails you when it is down. UptimeRobot's free plan is enough; check its current limits first. Add two HTTP(s) monitors, both at a 5-minute interval, with your email as the alert contact:
+
+| Name | URL | What it proves |
+|---|---|---|
+| `aidj api live` | `https://aidj-studio-api.onrender.com/api/v1/health/live` | The API process is up; keeps it awake without touching the database |
+| `aidj site health` | `https://<name>.vercel.app/api/v1/health` | Vercel, the proxy, Render and the database all work |
+
+Things to know:
+
+- An always-awake service uses about 744 of Render's 750 free instance hours a month. That fits one service. If the workspace has another free web service, the hours run out and Render suspends them until the next month.
+- It does not stop redeploys and restarts, which still end live lounges and lose uploads, and it does not extend the free database's 30 days.
+- Do not check more often than every 5 minutes; it gains nothing and uses hours.
+- The health paths are not written to the request log (D-86), so the monitor and Render's own health check do not fill it.
+
 ## When the free database expires
 
 Before day 30, either upgrade the database to a paid plan in Render, or move the data to a new free one:

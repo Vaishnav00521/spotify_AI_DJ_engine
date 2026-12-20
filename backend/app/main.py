@@ -44,6 +44,7 @@ API_SECURITY_HEADERS = {
 }
 HSTS = "max-age=31536000; includeSubDomains"
 _DOCS_PATHS = frozenset({"/docs", "/redoc", "/openapi.json"})
+_QUIET_PATHS = frozenset({"/api/v1/health", "/api/v1/health/live"})
 
 
 class MediaFiles(StaticFiles):
@@ -151,7 +152,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             fields["lounge_id"] = lounge_id
         if response.status_code in (401, 403):
             log.warning("access_denied", ip=client_ip(request), **fields)
-        elif request.url.path != "/api/v1/health":
+        elif request.url.path not in _QUIET_PATHS:
             log.info("request", **fields)
         return response
 
