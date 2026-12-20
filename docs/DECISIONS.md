@@ -661,6 +661,21 @@ Where [IMPLEMENTATION.md](IMPLEMENTATION.md#3-decision-register) and this file d
 
 **Consequences:** the RBAC matrix has 128 cells (was 124) and 11 signed-out routes (was 10). Evidence for the earlier runs is kept as it was.
 
+### D-83 The repository is public: scan, licence, security policy
+**Date:** 2026-12-20 · **Status:** Accepted · **Type:** Publication and confidentiality
+
+**Context:** The repository turned out to be public, not private as assumed since D-74. Everything in all 162 commits is therefore readable. `docs/evidence/security/public_repo_scan.md` records the checks.
+
+**Findings:** No real secret is in any commit or tracked file: gitleaks over every commit found two test-fixture passwords, and every secret-like value in the local `.env` was searched as an exact string in all history and files with no match. `.env`, `AGENTS.md` and key files were never committed. What was found: a Windows user directory in three evidence files and in old commits; the author's personal email address in every commit's metadata; a screenshots PDF whose filename carried a third party's brand; no licence and no vulnerability-reporting policy; and `docs/PRD.md`, a Markdown copy of a source document marked "Confidential: Internal Intern Program Use".
+
+**Decisions:**
+- `docs/PRD.md` stays as it is. This was the owner's explicit choice; whether the internship programme allows its PRD to be published is the owner's to confirm, and the copy can be replaced with a summary later.
+- The user directory in the three evidence files is replaced with `<repo>` and the PDF is renamed to `docs/AI_DJ_Studio_Screenshots.pdf`.
+- MIT licence (`LICENSE`) and a private vulnerability-reporting policy (`SECURITY.md`).
+- History rewrite: the owner approved preparing it. The prepared version changes the author and committer email to the GitHub no-reply form, applies the same path scrub and rename to every commit, and changes nothing else (the tip differs from the original only in those four files). It is not pushed; replacing the public history needs a force-push, which needs separate approval.
+
+**Consequences:** A force-push does not recall copies already cloned, forked or cached, so the old email, paths and file name should be treated as already public. Known open weaknesses are listed in `docs/security/HARDENING_BACKLOG.md` in public; that is accepted while they are minor and should be revisited before a real deployment goes live. New commits use whatever email Git is configured with; set the no-reply address first.
+
 ### D-82 Deployment on Vercel and Render
 **Date:** 2026-12-20 · **Status:** Accepted · **Type:** Deployment option and a small security change
 
