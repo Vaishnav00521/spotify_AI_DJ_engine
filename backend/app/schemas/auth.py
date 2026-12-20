@@ -40,6 +40,36 @@ class RegisterRequest(RequestModel):
         return cleaned
 
 
+class PasswordResetIssue(RequestModel):
+    email: str = Field(max_length=254)
+
+    @field_validator("email")
+    @classmethod
+    def _email(cls, v: str) -> str:
+        v = v.strip().lower()
+        if not _EMAIL_RE.fullmatch(v):
+            raise ValueError("Enter a valid email address.")
+        return v
+
+
+class PasswordResetIssued(ApiModel):
+    token: str
+    expires_at: datetime
+    path: str
+
+
+class PasswordResetRedeem(RequestModel):
+    token: str = Field(min_length=20, max_length=100)
+    new_password: str = Field(max_length=200)
+
+    @field_validator("new_password")
+    @classmethod
+    def _password(cls, v: str) -> str:
+        if problem := password_problem(v):
+            raise ValueError(problem)
+        return v
+
+
 class ProfileUpdate(RequestModel):
     display_name: str
 

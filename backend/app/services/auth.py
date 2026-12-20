@@ -9,8 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.passwords import hash_password, verify_password
 from app.auth.tokens import hash_refresh_token, issue_access_token, new_refresh_token
 from app.config import Settings
-from app.db.models import RefreshToken, User
-from app.errors import conflict, unauthenticated
+from app.db.models import PasswordResetToken, RefreshToken, User
+from app.errors import AppError, conflict, not_found, unauthenticated
+
+RESET_TOKEN_MINUTES = 60
 
 
 @dataclass(frozen=True)
@@ -126,3 +128,73 @@ async def logout(db: AsyncSession, raw_token: str | None) -> None:
     if row is not None:
         await _revoke_family(db, row.family_id, _now())
         await db.commit()
+
+
+@dataclass(frozen=True)
+class IssuedReset:
+    user: User
+    token: str
+    expires_at: datetime
+
+
+async def issue_password_reset(
+    db: AsyncSession, email: str, issued_by: uuid.UUID | None
+) -> IssuedReset:
+    user = (
+        await db.execute(select(User).where(func.lower(User.email) == email.strip().lower()))
+    ).scalar_one_or_none()
+    if user is None:
+        raise not_found("No account has that email.")
+    now = _now()
+    await db.execute(
+        update(PasswordResetToken)
+        .where(PasswordResetToken.user_id == user.id, PasswordResetToken.used_at.is_(None))
+        .values(used_at=now)
+    )
+    raw = new_refresh_token()
+    expires_at = now + timedelta(minutes=RESET_TOKEN_MINUTES)
+    db.add(
+        PasswordResetToken(
+            user_id=user.id,
+            token_hash=hash_refresh_token(raw),
+            expires_at=expires_at,
+            issued_by=issued_by,
+        )
+    )
+    await db.commit()
+    return IssuedReset(user, raw, expires_at)
+
+
+def _bad_reset_link() -> AppError:
+    return AppError(400, "INVALID_RESET_TOKEN", "This reset link is invalid or has expired.")
+
+
+async def redeem_password_reset(
+    db: AsyncSession, settings: Settings, raw_token: str, new_password: str
+) -> User:
+    now = _now()
+    row = (
+        await db.execute(
+            select(PasswordResetToken)
+            .where(PasswordResetToken.token_hash == hash_refresh_token(raw_token))
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
+    if row is None or row.used_at is not None or row.expires_at <= now:
+        raise _bad_reset_link()
+    user = await db.get(User, row.user_id)
+    if user is None:
+        raise _bad_reset_link()
+    user.password_hash = await hash_password(new_password, settings.bcrypt_rounds)
+    await db.execute(
+        update(PasswordResetToken)
+        .where(PasswordResetToken.user_id == user.id, PasswordResetToken.used_at.is_(None))
+        .values(used_at=now)
+    )
+    await db.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+    await db.commit()
+    return user

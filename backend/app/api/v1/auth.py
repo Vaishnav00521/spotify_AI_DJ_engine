@@ -9,7 +9,7 @@ from app.auth.ratelimit import client_ip
 from app.config import Settings
 from app.errors import AppError, unauthenticated
 from app.observability.logging import get_logger
-from app.schemas.auth import AuthResponse, RegisterRequest, UserOut
+from app.schemas.auth import AuthResponse, PasswordResetRedeem, RegisterRequest, UserOut
 from app.services import auth as auth_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -99,6 +99,28 @@ async def login(
     issued = await auth_service.start_session(db, settings, user)
     _set_cookie(response, settings, issued.refresh_token)
     return _response(issued)
+
+
+@router.post("/password-reset", status_code=204)
+async def redeem_password_reset(
+    body: PasswordResetRedeem,
+    request: Request,
+    response: Response,
+    db: SessionDep,
+    settings: SettingsDep,
+) -> Response:
+    _check_origin(request, settings)
+    ip = client_ip(request)
+    request.app.state.limiters.password_reset.enforce(ip)
+    try:
+        user = await auth_service.redeem_password_reset(db, settings, body.token, body.new_password)
+    except AppError:
+        log.warning("password_reset_failed", ip=ip)
+        raise
+    log.info("password_reset_used", user_id=str(user.id), ip=ip)
+    out = Response(status_code=204)
+    _clear_cookie(out, settings)
+    return out
 
 
 @router.post("/refresh", response_model=AuthResponse)

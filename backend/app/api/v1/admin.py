@@ -4,6 +4,7 @@ from starlette.datastructures import UploadFile
 from app.auth.deps import AdminDep, SessionDep, require_admin
 from app.errors import AppError, validation_error
 from app.observability.logging import get_logger
+from app.schemas.auth import PasswordResetIssue, PasswordResetIssued
 from app.schemas.recommendations import RetrainStarted
 from app.schemas.tracks import (
     AcousticIn,
@@ -16,6 +17,7 @@ from app.schemas.tracks import (
     TrackCreate,
     TrackDetailOut,
 )
+from app.services import auth as auth_service
 from app.services import tracks as track_service
 
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])
@@ -140,3 +142,16 @@ async def retrain_recommender(request: Request, admin: AdminDep) -> RetrainStart
     started = request.app.state.recommender.trigger()
     _audit(admin, "recommender.retrain", started=started)
     return RetrainStarted(status="started" if started else "already_running")
+
+
+@router.post("/password-resets", status_code=201, response_model=PasswordResetIssued)
+async def issue_password_reset(
+    body: PasswordResetIssue, db: SessionDep, admin: AdminDep
+) -> PasswordResetIssued:
+    issued = await auth_service.issue_password_reset(db, body.email, admin.id)
+    _audit(admin, "password_reset.issue", user_id=str(issued.user.id))
+    return PasswordResetIssued(
+        token=issued.token,
+        expires_at=issued.expires_at,
+        path=f"/reset-password#token={issued.token}",
+    )

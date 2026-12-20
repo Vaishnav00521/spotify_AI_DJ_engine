@@ -80,6 +80,7 @@ class Limiters:
         self.login = SlidingWindowLimiter(10, 15 * 60, clock, on)
         self.login_ip = SlidingWindowLimiter(30, 15 * 60, clock, on)
         self.register = SlidingWindowLimiter(5, 60 * 60, clock, on)
+        self.password_reset = SlidingWindowLimiter(10, 15 * 60, clock, on)
         self.join = SlidingWindowLimiter(10, 60, clock, on)
         self.join_ip = SlidingWindowLimiter(20, 60 * 60, clock, on)
         self.segue = SlidingWindowLimiter(20, 60, clock, on)
