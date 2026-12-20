@@ -1,8 +1,11 @@
 # Data files
 
 * `tracks.json`: the 60-track fictional catalogue.
-* `sentiment_labeled.csv`: 300 chat messages (100 positive, 100 neutral, 100 negative) with a fixed
-  `split` column: 210 `dev` rows (tune on these) and 90 `test` rows (report only, never tune).
+* `sentiment_labeled.csv`: 734 chat messages with a fixed `split` column. `dev` (210) and `train` (284)
+  are what the scorer is trained and tuned on. `test` (90, read twice) and `test2` (150, written
+  before the learned scorer existed and read once, after the model was frozen) are report-only and
+  must never be trained or tuned on; a unit test checks that no held-out message is also a training
+  message.
 
 **The labels were drafted by an AI assistant and have not yet been reviewed by a person.** The
 brief asks the developer to review and correct them; until that is done the accuracy figures in

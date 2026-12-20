@@ -178,3 +178,44 @@ class TestBurst:
             return w.current(t + 30).score
 
         assert after_burst(2.5) > after_burst(5.0)
+
+
+class TestLearnedScorer:
+    def _rows(self):
+        import csv
+
+        from app.ai_dj.sentiment import DATA
+
+        with DATA.open(encoding="utf-8", newline="") as handle:
+            return list(csv.DictReader(handle))
+
+    def test_it_is_trained_on_dev_and_train_rows_only(self):
+        from app.ai_dj.sentiment import TRAINING_SPLITS
+
+        assert set(TRAINING_SPLITS) == {"dev", "train"}
+
+    def test_no_held_out_message_is_also_a_training_message(self):
+        rows = self._rows()
+        trained = {r["text"].strip().lower() for r in rows if r["split"] in ("dev", "train")}
+        held = {r["text"].strip().lower() for r in rows if r["split"] in ("test", "test2")}
+        assert trained.isdisjoint(held)
+
+    def test_every_split_is_balanced_across_the_three_labels(self):
+        rows = self._rows()
+        for split in ("dev", "test", "test2"):
+            counts = {
+                label: sum(1 for r in rows if r["split"] == split and r["label"] == label)
+                for label in ("positive", "neutral", "negative")
+            }
+            assert len(set(counts.values())) == 1, (split, counts)
+
+    @pytest.mark.parametrize(("split", "floor"), [("test", 0.80), ("test2", 0.75)])
+    def test_held_out_accuracy_does_not_fall_below_what_was_reported(self, split, floor):
+        rows = [r for r in self._rows() if r["split"] == split]
+        right = sum(1 for r in rows if score_sentiment(r["text"]).bucket == r["label"])
+        assert right / len(rows) >= floor
+
+    def test_compound_is_the_probability_gap_and_stays_in_range(self):
+        scored = score_sentiment("this is a banger 🔥")
+        assert 0 < scored.compound <= 1 and scored.bucket == "positive"
+        assert score_sentiment("   ") == score_sentiment("")

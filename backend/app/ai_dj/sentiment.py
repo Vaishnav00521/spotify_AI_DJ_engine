@@ -1,9 +1,16 @@
 from __future__ import annotations
 
+import csv
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal
 
+import numpy as np
+from scipy.sparse import csr_matrix, hstack
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from threadpoolctl import threadpool_limits
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 from app.ai_dj.lexicon import EMOJI, LEXICON, PHRASES
@@ -14,6 +21,10 @@ POSITIVE_AT = 0.25
 WINDOW_SECONDS = 60.0
 HALF_LIFE_SECONDS = 20.0
 BUCKET_SECONDS = 20.0
+TRAINING_SPLITS = ("dev", "train")
+REGULARISATION = 3.0
+_WORDS = r"(?u)\b\w+\b"
+DATA = Path(__file__).resolve().parent.parent.parent / "data" / "sentiment_labeled.csv"
 ENERGY_STEP = 0.05
 ENERGY_CAP = 0.20
 REACTION_WEIGHT = 0.5
@@ -49,9 +60,57 @@ class Scored:
     bucket: Bucket
 
 
+def lexicon_compound(text: str) -> float:
+    return float(_analyzer.polarity_scores(prepare(text))["compound"])
+
+
+class _Classifier:
+    def __init__(self, texts: list[str], labels: list[str]) -> None:
+        self._word = TfidfVectorizer(
+            ngram_range=(1, 2), sublinear_tf=True, token_pattern=_WORDS
+        ).fit([prepare(t) for t in texts])
+        self._char = TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 5), sublinear_tf=True).fit(
+            [t.lower() for t in texts]
+        )
+        model = LogisticRegression(alpha=1 / REGULARISATION, max_iter=2000)
+        with threadpool_limits(limits=1):
+            model.fit(self._matrix(texts), labels)
+        self._model = model
+        classes = list(model.classes_)
+        self._positive = classes.index("positive")
+        self._negative = classes.index("negative")
+
+    def _matrix(self, texts: list[str]) -> csr_matrix:
+        lexicon = np.array([[lexicon_compound(t)] for t in texts])
+        return hstack(
+            [
+                self._word.transform([prepare(t) for t in texts]),
+                self._char.transform([t.lower() for t in texts]),
+                csr_matrix(lexicon),
+            ]
+        ).tocsr()
+
+    def predict(self, text: str) -> tuple[float, Bucket]:
+        proba = self._model.predict_proba(self._matrix([text]))[0]
+        compound = float(proba[self._positive] - proba[self._negative])
+        bucket: Bucket = self._model.classes_[int(proba.argmax())]
+        return max(-1.0, min(1.0, compound)), bucket
+
+
+def _training_rows() -> tuple[list[str], list[str]]:
+    with DATA.open(encoding="utf-8", newline="") as handle:
+        rows = [r for r in csv.DictReader(handle) if r["split"] in TRAINING_SPLITS]
+    return [r["text"] for r in rows], [r["label"] for r in rows]
+
+
+_classifier = _Classifier(*_training_rows())
+
+
 def score_sentiment(text: str) -> Scored:
-    compound = float(_analyzer.polarity_scores(prepare(text))["compound"])
-    return Scored(compound, bucket_for(compound))
+    if not text.strip():
+        return Scored(0.0, "neutral")
+    compound, bucket = _classifier.predict(text)
+    return Scored(compound, bucket)
 
 
 @dataclass

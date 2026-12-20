@@ -1,58 +1,101 @@
-# Sentiment evaluation: python -m scripts.sentiment_eval --split <dev|test> --errors
-# Date: 2026-12-17 13:11 · Commit: 831aba6 (+ uncommitted Phase 3 work) · Container: Python 3.12, vaderSentiment 3.3.x
-# History, in order (nothing hidden):
-#  1. Plain VADER + first lexicon, DEV: 78.1% (164/210).
-#  2. Lexicon extended while reading DEV misses only: DEV 95.2% (200/210). TEST run once: 75.6% (68/90), below the 85% target.
-#  3. A bug was then found by a unit test (VADER replaced emoji by their names before lookup, so emoji scores never applied). Fixed. This run is the second and last look at the test split; no lexicon change followed the test misses.
-# The dataset was drafted by an assistant and has not been reviewed by the developer. The same assistant wrote the lexicon, so both figures are optimistic.
+# Sentiment evaluation: python -m scripts.sentiment_eval --split <dev|train|test|test2> --errors
+# Date: 2026-12-20 · Container: Python 3.12, scikit-learn 1.10, vaderSentiment 3.3.x
+# Re-run for D-79. The first version (lexicon only, D-53) is kept in sentiment_eval_d53_lexicon_only.txt and its test2 result in sentiment_baseline_test2.txt.
+# What changed: the scorer is now VADER plus the lexicon plus a multinomial logistic regression on word and character n-grams, with the lexicon score as one input. It is trained on the dev rows (210) and a new train pool (284) only. test (90) and test2 (150) are never trained on.
+# Order of events, nothing hidden:
+#  1. test2 (150 new messages) was written first. The lexicon-only scorer was run on it once: 68.7% (103/150), see sentiment_baseline_test2.txt. That is lower than its 76.7% on test, because the lexicon had been tuned on dev.
+#  2. The train pool was written, with any message too close to test or test2 removed.
+#  3. The model and its one setting (regularisation C=3, tried at 1 and 3) were chosen by 5-fold cross-validation on the dev+train rows only: 86.9% on the untuned train rows, against 77.5% for the lexicon alone. The wider C grid (10, 30) was not finished.
+#  4. The model was then frozen and run on test and test2 once each. No change followed. The test2 and test error lists below were read afterwards, so no further tuning was done: they are contaminated for any later change.
+# Result: test2 78.7% (118/150), test 83.3% (75/90). BOTH ARE BELOW the 85% target. The same author wrote the labels, the lexicon, the train pool and both test sets, and some test2 phrasings overlap with dev and test, so these figures are optimistic, not independent.
 
-split=dev messages=210 accuracy=95.2% (200/210)
+split=dev messages=210 accuracy=100.0% (210/210)
             positive   neutral  negative   recall
-positive          67         3         0   95.7%
-neutral            3        67         0   95.7%
-negative           0         4        66   94.3%
-precision positive: 95.7%
-precision neutral: 90.5%
+positive          70         0         0   100.0%
+neutral            0        70         0   100.0%
+negative           0         0        70   100.0%
+precision positive: 100.0%
+precision neutral: 100.0%
 precision negative: 100.0%
-  positive -> neutral  the bassline is incredible
-  positive -> neutral  this chorus is everything
-  positive -> neutral  what a build-up
-  neutral  -> positive thanks for the invite
-  neutral  -> positive what's the vibe profile?
-  neutral  -> positive ok thanks
-  negative -> neutral  who queued this??
-  negative -> neutral  this sounds like elevator music
-  negative -> neutral  pretty bad honestly
-  negative -> neutral  cut it, please
+
+split=train messages=284 accuracy=98.9% (281/284)
+            positive   neutral  negative   recall
+positive          98         0         1   99.0%
+neutral            0        92         0   100.0%
+negative           2         0        91   97.8%
+precision positive: 98.0%
+precision neutral: 100.0%
+precision negative: 98.9%
+  positive -> negative killer track
+  negative -> positive super cringey lyrics
+  negative -> positive the song is dragging so hard
 
 NOTE: this split must not be used to tune the lexicon or thresholds.
 
-split=test messages=90 accuracy=76.7% (69/90)
+split=test messages=90 accuracy=83.3% (75/90)
             positive   neutral  negative   recall
-positive          23         7         0   76.7%
-neutral            2        28         0   93.3%
-negative           1        11        18   60.0%
-precision positive: 88.5%
-precision neutral: 60.9%
-precision negative: 100.0%
+positive          24         3         3   80.0%
+neutral            2        25         3   83.3%
+negative           1         3        26   86.7%
+precision positive: 88.9%
+precision neutral: 80.6%
+precision negative: 81.2%
   positive -> neutral  I could listen to this all day
-  positive -> neutral  this one never gets old
-  positive -> neutral  this makes my day
-  positive -> neutral  the drums are so tight
+  positive -> negative this one never gets old
+  positive -> negative the drums are so tight
   positive -> neutral  the whole room is bouncing
   positive -> neutral  I'm grinning like an idiot
-  positive -> neutral  can't stop smiling
+  positive -> negative can't stop smiling
+  neutral  -> negative is this live?
   neutral  -> positive who won?
+  neutral  -> negative how old is this song?
+  neutral  -> negative is this song long?
   neutral  -> positive does it save my taste?
-  negative -> neutral  can we change it please
-  negative -> neutral  this puts me to sleep
   negative -> neutral  the tempo is all over the place
-  negative -> neutral  I can't stand this
-  negative -> neutral  not it
   negative -> neutral  I want my five minutes back
   negative -> positive god, this song again
-  negative -> neutral  I'm leaving if this continues
-  negative -> neutral  this needs to end
-  negative -> neutral  such a drag
-  negative -> neutral  not good, not good at all
   negative -> neutral  uninspired
+
+NOTE: this split must not be used to tune the lexicon or thresholds.
+
+split=test2 messages=150 accuracy=78.7% (118/150)
+            positive   neutral  negative   recall
+positive          40         5         5   80.0%
+neutral            6        40         4   80.0%
+negative           4         8        38   76.0%
+precision positive: 80.0%
+precision neutral: 75.5%
+precision negative: 80.9%
+  positive -> neutral  no contest, this is the highlight of the session
+  positive -> neutral  crowd is going wild right now
+  positive -> negative whoever queued this is a legend
+  positive -> negative can't believe how good this is
+  positive -> neutral  instant classic
+  positive -> negative I could replay this forever
+  positive -> neutral  absolute scenes in here
+  positive -> neutral  the percussion is next level
+  positive -> negative the room is glowing with this one
+  positive -> negative A+ pick, no notes
+  neutral  -> negative my audio is slightly delayed
+  neutral  -> positive feels like about 124 beats per minute
+  neutral  -> negative who sang this?
+  neutral  -> positive can I invite a friend?
+  neutral  -> positive is this the original version or a remix?
+  neutral  -> negative gonna grab a snack
+  neutral  -> negative is this house or techno?
+  neutral  -> positive ok got it
+  neutral  -> positive good evening
+  neutral  -> positive this one has a sample credit listed
+  negative -> neutral  nothing here holds my attention whatsoever
+  negative -> neutral  the singer's voice is getting on my nerves
+  negative -> neutral  easily the weakest track so far
+  negative -> positive sounds like a ringtone
+  negative -> positive who thought this was a good idea
+  negative -> positive this belongs in the bin honestly
+  negative -> neutral  can't stand the autotune
+  negative -> neutral  that last minute was rough going
+  negative -> neutral  this is the opposite of what we asked for
+  negative -> neutral  next next next
+  negative -> neutral  I'm done with this track
+  negative -> positive feels like every other forgettable track
+

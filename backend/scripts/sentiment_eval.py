@@ -18,10 +18,10 @@ def load(split: str) -> list[tuple[str, str]]:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--split", choices=["dev", "test", "all"], default="dev")
+    parser.add_argument("--split", choices=["dev", "train", "test", "test2", "all"], default="dev")
     parser.add_argument("--errors", action="store_true", help="list every miss")
     args = parser.parse_args()
-    if args.split != "dev":
+    if args.split not in ("dev", "train"):
         print("NOTE: this split must not be used to tune the lexicon or thresholds.\n")
     rows = load(args.split)
     confusion: Counter[tuple[str, str]] = Counter()

@@ -1,0 +1,57 @@
+NOTE: this split must not be used to tune the lexicon or thresholds.
+
+split=test2 messages=150 accuracy=68.7% (103/150)
+            positive   neutral  negative   recall
+positive          37        11         2   74.0%
+neutral           10        40         0   80.0%
+negative           4        20        26   52.0%
+precision positive: 72.5%
+precision neutral: 56.3%
+precision negative: 92.9%
+  positive -> neutral  no contest, this is the highlight of the session
+  positive -> neutral  crowd is going wild right now
+  positive -> neutral  whoever queued this is a legend
+  positive -> neutral  top tier selection
+  positive -> negative can't believe how good this is
+  positive -> neutral  this is such a mood
+  positive -> neutral  instant classic
+  positive -> neutral  I could replay this forever
+  positive -> neutral  this lifted my whole day
+  positive -> neutral  absolute scenes in here
+  positive -> neutral  the percussion is next level
+  positive -> neutral  the room is glowing with this one
+  positive -> negative A+ pick, no notes
+  neutral  -> positive is there a vibe profile for this room?
+  neutral  -> positive feels like about 124 beats per minute
+  neutral  -> positive can I invite a friend?
+  neutral  -> positive is this the original version or a remix?
+  neutral  -> positive how do energy votes work?
+  neutral  -> positive appreciate the info
+  neutral  -> positive ok got it
+  neutral  -> positive good evening
+  neutral  -> positive this one has a sample credit listed
+  neutral  -> positive how do I like a track?
+  negative -> neutral  nothing here holds my attention whatsoever
+  negative -> neutral  this just isn't doing it for me
+  negative -> neutral  the singer's voice is getting on my nerves
+  negative -> neutral  easily the weakest track so far
+  negative -> neutral  this goes on and on and on
+  negative -> positive sounds like a ringtone
+  negative -> positive who thought this was a good idea
+  negative -> neutral  this killed the mood completely
+  negative -> neutral  enough of this already
+  negative -> positive this belongs in the bin honestly
+  negative -> neutral  the chorus is grating
+  negative -> neutral  can't stand the autotune
+  negative -> neutral  so basic and uninspired
+  negative -> neutral  that last minute was rough going
+  negative -> neutral  boooring
+  negative -> neutral  this is the opposite of what we asked for
+  negative -> neutral  nobody asked for this track
+  negative -> neutral  not a fan of this one honestly
+  negative -> neutral  it sounds off-key to me
+  negative -> neutral  next next next
+  negative -> neutral  I'm done with this track
+  negative -> neutral  meh, nothing happening here 😒
+  negative -> positive feels like every other forgettable track
+  negative -> neutral  such a downer
