@@ -661,6 +661,17 @@ Where [IMPLEMENTATION.md](IMPLEMENTATION.md#3-decision-register) and this file d
 
 **Consequences:** the RBAC matrix has 128 cells (was 124) and 11 signed-out routes (was 10). Evidence for the earlier runs is kept as it was.
 
+### D-86 The first Render deploy failed on a home directory; the free route is now the only one
+**Date:** 2026-12-20 · **Status:** Accepted · **Type:** Defect fix, hardening and removal; supersedes the paid parts of D-82 and D-84 and the one-server route of D-77
+
+**Context:** The first deploy of the free web service built and started, but never became healthy and was cancelled. The log showed `PermissionError: [Errno 13] Permission denied: '/root/.postgresql/postgresql.key'` on every database use. `render-entrypoint.sh` starts as root and drops to user 10001 with `setpriv`, which changes the user but not `HOME`. With `sslmode=require` the driver (asyncpg) looks for a client key under the home directory, found `/root` and was refused, before any connection was tried. The local rehearsals missed it because they used a plain, non-TLS database. The log also showed the health check failing for a second reason: `/api/v1/health` answers 503 whenever the database is down, and in the documented order the database is only wired up after the service exists, so no earlier deploy could pass.
+
+**Decision:** (1) The entrypoint exports `HOME=/home/app` (the unprivileged user's real home, created by `useradd --create-home`) before it drops privileges, and the audio-bake step runs with the same. (2) A new public route `GET /api/v1/health/live` answers 200 without touching the database; Render's Health Check Path is set to it. `/health` is unchanged and stays the readiness check. (3) A failed database check is logged as one line with the error class (`health_db_unreachable`, `room_restore_failed`) instead of a full traceback every five seconds, and `scripts.bootstrap` prints one line instead of a traceback when the database cannot be reached. (4) The image sets `PIP_ROOT_USER_ACTION=ignore` and `PIP_DISABLE_PIP_VERSION_CHECK=1` to silence build-time warnings. (5) Removed, as rejected by the owner (a VPS, and paying): `render.yaml`, `docker-compose.prod.yml`, `frontend/Dockerfile.prod`, `frontend/Caddyfile`, `docker/initdb-prod/`, `deploy/backup.sh`, `deploy/restore.sh`, `.env.production.example` and `docs/DEPLOYMENT.md`. They remain in the git history. `docs/DEPLOYMENT_VERCEL_RENDER.md` was rewritten for the free plans and the manual (non-Blueprint) web service, which does not ask for payment details.
+
+**Evidence:** on the built image, started with the free plan's limits (0.1 CPU, 512 MB) and a TLS database address: before the change, running as uid 10001 reproduced the same `PermissionError`; after it, the log shows a plain `ConnectionRefusedError`, `/health/live` returns 200, `/health` returns 503 with `{"status":"degraded","db":"unreachable"}`, and the log has no traceback. Tests: the liveness route, the one-line log, the entrypoint order and the image's home directory are covered; the route audit and the RBAC matrix list the new public route.
+
+**Consequences:** the application's repository no longer has a one-server (Compose and HTTPS) deployment path; the development Compose file is unchanged. The `BOOTSTRAP_ADMIN_PASSWORD` creation path stays in `scripts.bootstrap` because its tests cover it, but nothing documents it now. Not verified: the real Render platform, because the rehearsal had no TLS database to connect to; the first live deploy after this change is the proof.
+
 ### D-85 The first administrator is promoted by email, not created from a password in the settings
 **Date:** 2026-12-20 · **Status:** Accepted · **Type:** Change to the first-run setup; supersedes the admin part of D-84
 
@@ -695,7 +706,7 @@ Where [IMPLEMENTATION.md](IMPLEMENTATION.md#3-decision-register) and this file d
 **Consequences:** A force-push does not recall copies already cloned, forked or cached, so the old email, paths and file name should be treated as already public. Known open weaknesses are listed in `docs/security/HARDENING_BACKLOG.md` in public; that is accepted while they are minor and should be revisited before a real deployment goes live. New commits use whatever email Git is configured with; set the no-reply address first.
 
 ### D-82 Deployment on Vercel and Render
-**Date:** 2026-12-20 · **Status:** Accepted · **Type:** Deployment option and a small security change
+**Date:** 2026-12-20 · **Status:** Accepted; the paid blueprint `render.yaml` was removed by D-86 · **Type:** Deployment option and a small security change
 
 **Context:** The owner chose to host the frontend on Vercel and the API and database on Render instead of one VPS (D-77, which stays in the repository as the other route). Three facts shaped it, all from the platforms' own documentation: Render's free web service sleeps after 15 minutes and loses its files on every restart, and free Postgres expires, so the API needs a paid always-on instance, a persistent disk and a paid database; the refresh cookie is `SameSite=Strict`, so the browser must see the API on the same site as the page; Vercel documents rewrites to an external origin for HTTP only, and WebSocket proxying is not documented.
 
@@ -756,7 +767,7 @@ Where [IMPLEMENTATION.md](IMPLEMENTATION.md#3-decision-register) and this file d
 **Tests:** 13 backend integration tests (issue, use, reuse, replacement, expiry, hash only, sessions revoked, roles, rate limit, origin, the script) and the access-matrix row; 9 frontend tests.
 
 ### D-77 Production deployment on one host with Caddy
-**Date:** 2026-12-19 · **Status:** Accepted · **Type:** New deployment files, one new script, one bug fixed; no change to the locked stack (Caddy is a web server image, not an application framework)
+**Date:** 2026-12-19 · **Status:** Accepted; the files were removed by D-86 (still in git history) · **Type:** New deployment files, one new script, one bug fixed; no change to the locked stack (Caddy is a web server image, not an application framework)
 
 **Context:** The repository ran only as a development stack: Vite as the web server, source mounted into the containers, the seed script (which refuses `APP_ENV=production`) as the only way to load tracks, and published database and API ports.
 

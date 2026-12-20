@@ -74,7 +74,7 @@ A listening room where the queue is alive. People vote tracks up and battle them
 
 **Sentiment and recommender, second pass** ([D-79](docs/DECISIONS.md), [D-80](docs/DECISIONS.md)): sentiment now adds a trained classifier to the lexicon and rose from 68.7% to 78.7% on a fresh held-out set (and from 76.7% to 83.3% on the old one); both are still below 85%. The recommender needed no change: its target is above the ceiling of the data.
 
-**Numbers now:** backend 1236 tests, frontend 887, RBAC matrix 144 of 144, 60 built-in covers and 5 page photographs (1.7 MB in all), decisions D-1 to D-82.
+**Numbers now:** backend 1246 tests, frontend 887, RBAC matrix 144 of 144, 60 built-in covers and 5 page photographs (1.7 MB in all), decisions D-1 to D-86.
 
 ```mermaid
 flowchart LR
@@ -110,7 +110,7 @@ Full instructions, every setting, and running without Docker: **[docs/SETUP.md](
 Run the tests (Windows: `.\tasks.ps1 test`):
 
 ```powershell
-docker compose exec backend python -m pytest -q          # 1236 tests
+docker compose exec backend python -m pytest -q          # 1246 tests
 cd frontend; npx vitest run                              # 887 tests
 ```
 
@@ -173,10 +173,9 @@ A photo of several MB is fine: the browser crops it to the centre square, shrink
 |---|---|
 | [PRD](docs/PRD.md) | Requirements and grading criteria |
 | [Implementation plan](docs/IMPLEMENTATION.md) | Phases, decisions, risks, progress |
-| [Decisions](docs/DECISIONS.md) | Every recorded decision and deviation (D-1 to D-75) |
+| [Decisions](docs/DECISIONS.md) | Every recorded decision and deviation (D-1 to D-86) |
 | [Setup](docs/SETUP.md) | Installing and running |
-| [Deployment](docs/DEPLOYMENT.md) | Putting it on one server with Docker Compose and HTTPS |
-| [Deployment on Vercel and Render](docs/DEPLOYMENT_VERCEL_RENDER.md) | Frontend on Vercel, API and database on Render |
+| [Deployment](docs/DEPLOYMENT_VERCEL_RENDER.md) | Frontend on Vercel, API and database on Render, on the free plans |
 | [Architecture](docs/ARCHITECTURE.md) | How the system fits together |
 | [Feature development](docs/FEATURE_DEVELOPMENT.md) | Exact rules, and how to add a feature |
 | [Design](docs/DESIGN.md) | Screens, colours, interaction |
