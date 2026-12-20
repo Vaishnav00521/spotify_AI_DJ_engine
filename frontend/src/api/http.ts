@@ -1,7 +1,6 @@
 import { beginActivity, endActivity } from "../motion/activity";
+import { API_URL, resolveApiUrl } from "./base";
 import type { AuthResponse } from "./types";
-
-const API_URL: string = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -29,7 +28,7 @@ let accessToken: string | null = null;
 type SessionListener = (session: AuthResponse | null) => void;
 const listeners = new Set<SessionListener>();
 
-export const mediaUrl = (path: string): string => new URL(path, API_URL).href;
+export const mediaUrl = (path: string): string => resolveApiUrl(path);
 
 export function getAccessToken(): string | null {
   return accessToken;

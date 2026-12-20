@@ -1,4 +1,4 @@
-const API_URL: string = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+import { API_URL } from "./base";
 
 export interface Health {
   status: "ok" | "degraded";

@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { resolveApiUrl } from "../api/base";
 import { expectedPosition, needsSeek } from "./sync";
 import { useRoom } from "./store";
-
-const API_URL: string = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
 export function useSyncedAudio() {
   const nowPlaying = useRoom((s) => s.nowPlaying);
@@ -30,7 +29,7 @@ export function useSyncedAudio() {
       audio.removeAttribute("src");
       return;
     }
-    audio.src = new URL(audioUrl, API_URL).href;
+    audio.src = resolveApiUrl(audioUrl);
     audio.load();
     syncNow();
     if (enabled) audio.play().then(() => setBlocked(false), () => setBlocked(true));
