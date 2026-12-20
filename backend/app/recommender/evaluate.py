@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import random
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from app.recommender.features import Item
@@ -26,6 +26,8 @@ class Report:
     precision: dict[str, float] = field(default_factory=dict)
     interval: dict[str, tuple[float, float]] = field(default_factory=dict)
     per_user: dict[str, list[float]] = field(default_factory=dict)
+    held_out: dict[str, set[str]] = field(default_factory=dict)
+    train: list[Listen] = field(default_factory=list)
 
 
 def _positives(listens: Sequence[Listen]) -> dict[str, list[str]]:
@@ -69,6 +71,26 @@ def _random_precision(
     return out
 
 
+def ceiling(
+    train: Sequence[Listen],
+    held: dict[str, set[str]],
+    taste: Mapping[str, set[str]],
+    *,
+    seed: int = 1,
+) -> float:
+    seen: dict[str, set[str]] = defaultdict(set)
+    for listen in train:
+        if listen.positive:
+            seen[listen.user_id].add(listen.track_id)
+    rng = random.Random(seed)  # noqa: S311
+    out = []
+    for user, targets in sorted(held.items()):
+        candidates = sorted(taste.get(user, set()) - seen[user])
+        picks = rng.sample(candidates, min(K, len(candidates)))
+        out.append(len(set(picks) & targets) / K)
+    return sum(out) / len(out) if out else 0.0
+
+
 def _interval(
     values: Sequence[float], rng: random.Random, draws: int = 1000
 ) -> tuple[float, float]:
@@ -106,7 +128,9 @@ def evaluate(items: Sequence[Item], listens: Sequence[Listen], *, seed: int = 11
 
     train = _without(listens, hidden_test)
     model = Model(items, train, alpha=alpha)
-    report = Report(alpha, validation, len(eligible), len(all_users))
+    report = Report(
+        alpha, validation, len(eligible), len(all_users), held_out=test, train=list(train)
+    )
     runs = {
         "hybrid": _precision(model, train, test, "hybrid"),
         "content-only": _precision(model, train, test, "content"),

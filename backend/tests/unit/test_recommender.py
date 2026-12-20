@@ -3,7 +3,7 @@ import math
 import pytest
 
 from app.recommender import synthetic
-from app.recommender.evaluate import MIN_POSITIVES, evaluate
+from app.recommender.evaluate import MIN_POSITIVES, ceiling, evaluate
 from app.recommender.features import Item, camelot_parts, content_vector, implicit_rating
 from app.recommender.model import COLD_START_BELOW, Listen, Model
 from app.recommender.taste import TasteRow, taste_profile
@@ -226,3 +226,27 @@ class TestOfflineEvaluation:
         items, labels = load_catalogue()
         again = evaluate(items, synthetic_listens(items, labels))
         assert report.alpha in report.validation and again.precision == report.precision
+
+
+class TestCeiling:
+    def _listen(self, user, track, done=True):
+        return Listen(user, track, 100, 100, done, False)
+
+    def test_a_perfect_taste_oracle_scores_one_when_only_the_held_out_tracks_remain(self):
+        train = [self._listen("u1", t) for t in ("a", "b")]
+        taste = {"u1": {"a", "b", "c", "d", "e", "f", "g"}}
+        held = {"u1": {"c", "d", "e", "f", "g"}}
+        assert ceiling(train, held, taste) == 1.0
+
+    def test_unplayed_tracks_in_the_taste_group_pull_the_bound_below_one(self):
+        train = [self._listen("u1", "a")]
+        taste = {"u1": {"a"} | {f"t{i}" for i in range(20)}}
+        held = {"u1": {"t0", "t1", "t2", "t3", "t4"}}
+        bounds = [ceiling(train, held, taste, seed=s) for s in range(30)]
+        assert 0.0 < sum(bounds) / len(bounds) < 0.6
+
+    def test_an_abandoned_track_is_still_a_candidate(self):
+        train = [self._listen("u1", "a", done=False)]
+        taste = {"u1": {"a", "b", "c", "d", "e"}}
+        held = {"u1": {"a", "b", "c", "d", "e"}}
+        assert ceiling(train, held, taste) == 1.0

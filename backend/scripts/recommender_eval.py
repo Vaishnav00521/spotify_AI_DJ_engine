@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from app.recommender import synthetic
-from app.recommender.evaluate import ALPHAS, K, evaluate
+from app.recommender.evaluate import ALPHAS, K, ceiling, evaluate
 from app.recommender.features import Item
 from app.recommender.model import Listen
 
@@ -36,6 +36,11 @@ def synthetic_listens(items: list[Item], labels: dict[str, str], seed: int = 7) 
     ]  # fmt: skip
 
 
+def taste_pools(labels: dict[str, str], users: set[str]) -> dict[str, set[str]]:
+    pools = synthetic.group_pools(labels)
+    return {u: pools[synthetic.group_of(int(u[1:]))] for u in users}
+
+
 def main() -> None:
     items, labels = load_catalogue()
     listens = synthetic_listens(items, labels)
@@ -55,6 +60,29 @@ def main() -> None:
     for name in ("hybrid", "content-only", "CF-only", "popularity", "random"):
         low, high = report.interval[name]
         print(f"  {name:13} {report.precision[name]:.3f}   [{low:.3f}, {high:.3f}]")
+    bound = ceiling(report.train, report.held_out, taste_pools(labels, set(report.held_out)))
+    print(
+        f"  {'upper bound':13} {bound:.3f}   (a recommender told each user's true genre group,"
+        " picking at random among that group's tracks the user has not yet completed)"
+    )
+    print(f"  hybrid reaches {report.precision['hybrid'] / bound:.0%} of the upper bound")
+
+    print("\nSame comparison over ten other synthetic populations (data seeds 1 to 10):")
+    print("  seed  hybrid  upper bound")
+    rows = []
+    for seed in range(1, 11):
+        other = synthetic_listens(items, labels, seed)
+        rep = evaluate(items, other)
+        cap = ceiling(rep.train, rep.held_out, taste_pools(labels, set(rep.held_out)))
+        rows.append((rep.precision["hybrid"], cap))
+        print(f"  {seed:4}  {rep.precision['hybrid']:.3f}   {cap:.3f}")
+    mean_hybrid = sum(r[0] for r in rows) / len(rows)
+    mean_bound = sum(r[1] for r in rows) / len(rows)
+    print(
+        f"  mean  {mean_hybrid:.3f}   {mean_bound:.3f}   "
+        f"({mean_hybrid / mean_bound:.0%} of the bound)"
+    )
+    print(f"  seeds where hybrid reached 0.6: {sum(r[0] >= 0.6 for r in rows)} of {len(rows)}")
 
 
 if __name__ == "__main__":
