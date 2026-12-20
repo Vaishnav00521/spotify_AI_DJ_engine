@@ -77,6 +77,14 @@ No body. **200** returns a new access token and replaces the cookie. Presenting 
 
 **204**. Revokes the token family and clears the cookie.
 
+### `POST /auth/password-reset` (public, D-78)
+
+```json
+{ "token": "<from the reset link>", "newPassword": "a-new-passphrase" }
+```
+
+**204** on success: the password changes, every refresh token of that account is revoked (every session ends) and the cookie is cleared. The caller is not signed in; they sign in with the new password. An unknown, used, replaced or expired token is `400 INVALID_RESET_TOKEN` with the same message each time. The new password follows the registration rules (422 otherwise). Limited to 10 attempts per address per 15 minutes (`429 RATE_LIMITED`). A cross-site `Origin` is `403`.
+
 ---
 
 ## 3. Users
@@ -191,6 +199,9 @@ All require the global `admin` role. Others get 403.
 | `DELETE /admin/tracks/{id}/cover` | Remove the uploaded cover | 204 |
 | `DELETE /admin/tracks/{id}` | Delete a track that no lounge has used (see below) | 200 |
 | `POST /admin/recommender/retrain` | Start training | 202 |
+| `POST /admin/password-resets` | Body `{ "email" }`. Create a one-time reset link for that account (D-78) | 201 |
+
+**Password reset link.** `POST /admin/password-resets` answers `201 {"token", "expiresAt", "path"}`, where `path` is `/reset-password#token=<token>` (the token is in the fragment so it never reaches a server log). The token is shown once, works once and expires after 60 minutes; creating a new one cancels the older ones for that account. An email with no account is `404`. The action is logged with the admin's id and the account's id, never the token.
 
 **Delete track.** `DELETE /admin/tracks/{id}` answers `200 {"trackId": "...", "removedInteractions": 3}`: the track, its notes, its likes and plays, and its audio file are removed, the catalogue is refreshed and the recommender retrains. A track that any lounge has used, as its starting track, in a queue or in a Soundclash, or that a running room holds in memory, answers `409 TRACK_IN_USE` with the lounge count in the message, because deleting it would rewrite that lounge's history. An unknown id answers `404`.
 

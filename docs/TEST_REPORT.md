@@ -10,12 +10,12 @@ What was run, what it showed, and what was **not** shown. Raw output for every l
 
 | Area | Result | Target | Verdict |
 |---|---|---|---|
-| Backend tests | 1177 passed (166 security tests from the audit, D-76, and one seed test were added to 1010); 1010 passed (976 before the cover upload, D-75, which added 34); 976 passed (996 before D-73, when 49 Claude-specific and dev-adapter tests were replaced by 29 for the Gemini client; the 996 was 984 plus 12 for deleting tracks D-72) | all pass | Pass |
-| Frontend tests | 855 passed (43 files; 827 before the cover upload, D-75, which added 28; 783 before the cover photographs, D-74, 44) | all pass | Pass |
+| Backend tests | 1217 passed (27 more than the 1190 after the deployment work: password reset, the learned scorer, the recommender bound and the new route in the access audits, D-78 to D-80); 1177 passed (166 security tests from the audit, D-76, and one seed test were added to 1010); 1010 passed (976 before the cover upload, D-75, which added 34); 976 passed (996 before D-73, when 49 Claude-specific and dev-adapter tests were replaced by 29 for the Gemini client; the 996 was 984 plus 12 for deleting tracks D-72) | all pass | Pass |
+| Frontend tests | 883 passed (47 files; 28 more for password reset, the back button and the connection fix, D-78, D-81); 855 passed (43 files; 827 before the cover upload, D-75, which added 28; 783 before the cover photographs, D-74, 44) | all pass | Pass |
 | Type check and lint | `tsc --noEmit` clean; `ruff check` and `ruff format --check` clean (144 files) | clean | Pass |
 | Coverage, `ai_dj` + `gateway` | 95% (lowest module `gateway/handlers.py` 86%), re-measured after D-66 | ≥ 80% | Pass |
 | Harmonic validity (KPI-5) | Boundary tests and 1,200 randomised cases: every chosen segue satisfies the BPM and Camelot rules | 100% | Pass |
-| RBAC matrix | 140 of 140 cells match SECURITY.md; signed-out requests to 14 routes all 401 | 100% | Pass |
+| RBAC matrix | 144 of 144 cells match SECURITY.md; signed-out requests to 15 routes all 401 | 100% | Pass |
 | Live room check, Phase 2 | 18 of 18 | all | Pass |
 | Live social check, Phase 3 | 24 of 24 (re-run after D-66) | all | Pass |
 | Load test | 10 of 10 checks | all | Pass (one machine) |
@@ -27,7 +27,7 @@ What was run, what it showed, and what was **not** shown. Raw output for every l
 | Postman / Newman | 46 requests, 55 assertions, 0 failed | 0 failed | Pass |
 | Seed audio vs catalogue | tempo 59 of 60 within 3% (60 of 60 counting half/double); key 60 of 60 | ±3% | Pass |
 | Security review | 13 of 13 checklist items, 0 secrets in 39-commit history, `npm audit` 0, `pip-audit` none | all | Pass (self-review) |
-| **Sentiment accuracy (KPI-4)** | **76.7% (69 of 90) on the test split** | ≥ 85% | **Missed** |
+| **Sentiment accuracy (KPI-4)** | **83.3% (75 of 90) on the test split; 78.7% (118 of 150) on a second, never-tuned set** (76.7% and 68.7% with the lexicon alone) | ≥ 85% | **Missed** |
 | **Recommender Precision@5 (KPI-6)** | **0.543** (95% interval 0.480–0.611) | ≥ 0.6 | **Missed** |
 | Q&A retrieval | held-back set (`test2`, 50 questions, read once): **45 of 50 = 90.0%**, 21 of 21 off-topic questions refused; old scoring 36 of 50 = 72.0% | none set in the PRD | Reported; known limits in 4.3 |
 | AI transition latency (KPI-2) | live Gemini, 6 lounges: median 612 ms, P95 900 ms, 6/6 by the model (template path earlier: P95 1.7 ms) | < 3 s | **Pass** (small sample, free tier) |
@@ -68,7 +68,7 @@ These drive the running server with real WebSocket clients.
 |---|---|---|
 | `live_room_check` | 18 of 18 | Three clients; snapshot first and under 2 s; concurrent votes converge to identical order and counts; a listener cannot promote; ending the lounge closes every socket with 4410 |
 | `live_social_check` | 24 of 24 | Chat, typing, reactions, sentiment, moderation, Soundclash open → vote → resolve, grounded Q&A, analytics permissions |
-| `rbac_matrix` | 140 of 140 | Every restricted action as listener, co-DJ, host and admin |
+| `rbac_matrix` | 144 of 144 | Every restricted action as listener, co-DJ, host and admin |
 | `load_test` | 10 of 10 | See PERFORMANCE.md |
 | `demo_chat_burst` | gauge 0.93 before; below 0.5 within 8.4 s and below 0.4 within 14.4 s of the first complaint | AC-2.3 (the room mood moves within the PRD's window) |
 | `live_llm_check` | Earlier run: `fallback=billing`, 6 calls, 0 live, 6 template. Now (Gemini): 30 calls, 28 live, 2 refused by the app's own checks | Both the fallback and the live call work |
@@ -79,13 +79,23 @@ Bugs these found that unit tests had not: stray one-letter tokens diluting Q&A q
 
 ## 4. Missed targets, in detail
 
-### 4.1 Sentiment: 76.7% against 85% (D-53)
+### 4.1 Sentiment: 83.3% and 78.7% against 85% (D-53, D-79)
+
+**Second pass (D-79).** A trained classifier now sits on top of the lexicon. A new set of 150 messages (`test2`) was written first and the lexicon-only scorer scored 68.7% on it, once. The model was then chosen by cross-validation on the development and train rows only (86.9% on the untuned train rows, against 77.5% for the lexicon), frozen, and run once on each test set: **test 83.3% (75/90)**, **test2 78.7% (118/150)**. Both miss 85%. One author wrote every label, the lexicon and both test sets, and the uncertainty is about ±7 to ±9 points, so these are optimistic and the true value could be on either side of 85%. What remains wrong is mild dislike with no strong word and short questions that carry a positive word. Evidence: `docs/evidence/sentiment_eval.txt`, `sentiment_baseline_test2.txt`, `sentiment_eval_d53_lexicon_only.txt`.
+
+**First pass (D-53), kept for the record.**
+
 
 210 development and 90 test messages. Per class on the test split: positive recall 76.7%, neutral 93.3%, negative 60.0%; precision 88.5% / 60.9% / 100%. Most errors are negative or positive messages labelled neutral (the lexicon lacks the phrase). With 90 messages the 95% uncertainty is roughly ±9 points, so the true accuracy could plausibly be anywhere from about 68% to 85%.
 
 How the number was reached (all in the file header, nothing hidden): plain VADER scored 78.1% on the dev split; the lexicon was extended while reading **dev** misses only (dev 95.2%); the test split was then looked at, scoring 75.6%; a bug in emoji handling was found by a unit test and fixed; the test split was looked at a second and last time (76.7%). No further tuning was done on it. The dev figure (95.2%) is **not** an honest estimate, because the lexicon was fitted to it.
 
-### 4.2 Recommender: Precision@5 0.543 against 0.6 (D-58)
+### 4.2 Recommender: Precision@5 0.543 against 0.6 (D-58, D-80)
+
+**Second look (D-80).** A recommender told each user's true genre group scores 0.571 on the same split, and the hybrid averages 0.565 against a bound of 0.589 over ten other synthetic populations (96%). Reaching 0.6 would need the held-out tracks to be distinguishable from tracks a user merely never played, which this data does not allow. SVD-smoothed collaborative filtering and sharper item similarity were scored on validation and did not help, so the model is unchanged. The target is kept as written.
+
+**First pass (D-58), kept for the record.**
+
 
 Hybrid 0.543 [0.480, 0.611]; collaborative-only 0.531 [0.469, 0.594]; content-only 0.251; popularity 0.120; random 0.104. The hybrid clearly beats the weak baselines and is statistically indistinguishable from collaborative-only. The interval touches 0.6, so the target is not excluded, but it is not shown either. The 688 interactions across 40 users are synthetic, with 25% deliberately off-taste, and the generator was written by the same assistant as the model, so the figure says little about real listeners.
 

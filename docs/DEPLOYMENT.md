@@ -92,7 +92,7 @@ The API sees each visitor's real address (Caddy sets `X-Forwarded-For` and Uvico
 | Logs | `$c logs -f backend` |
 | Backup | `./deploy/backup.sh` writes a database dump and a media archive to `/var/backups/aidj` and removes ones older than 14 days |
 | Restore | `./deploy/restore.sh /var/backups/aidj/db-<stamp>.dump` |
-| Lost admin password | The app has no password reset yet. Set `ADMIN_EMAIL` to a different address, set a new `ADMIN_PASSWORD`, and run the bootstrap again: it adds a second admin and leaves the first alone |
+| Lost password (any account) | An admin opens Admin, Password reset, enters the email and sends the link. Locked out of the only admin: `$c run --rm bootstrap python -m scripts.reset_password --email you@example.com` prints a link (valid 60 minutes, works once) built from `FRONTEND_ORIGIN` |
 
 Schedule the backup: `crontab -e` and add `17 3 * * * cd /opt/aidj && ./deploy/backup.sh >> /var/log/aidj-backup.log 2>&1`. Copy the backups off the server as well; a backup on the same disk does not survive losing the disk.
 

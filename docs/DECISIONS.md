@@ -661,6 +661,50 @@ Where [IMPLEMENTATION.md](IMPLEMENTATION.md#3-decision-register) and this file d
 
 **Consequences:** the RBAC matrix has 128 cells (was 124) and 11 signed-out routes (was 10). Evidence for the earlier runs is kept as it was.
 
+### D-81 A back button on every page, and the development-build connection fix
+**Date:** 2026-12-20 · **Status:** Accepted · **Type:** UI addition and a bug fix
+
+**Back button:** one component (`BackButton`) sits in the header of every signed-in page, above the sign-in card on the sign-in pages, and on the not-found page. It goes back one entry in the history. When there is nothing earlier in this visit (the first page opened, or the page a redirect replaced) it is disabled and says so in its tooltip, rather than leaving the site. The pages' own links ("← Dashboard", "← Library") stay: they go to a fixed place, while Back goes to the previous one. A test opens every route and checks the button is there (14 routes).
+
+**Connection fix:** the room provider now opens the socket one tick after mounting and cancels that if the page unmounts first. React StrictMode's immediate unmount in the development build therefore never opens the first socket, which removes the race in which the first join finished last and replaced the live one ("This tab was replaced by a newer connection"). The same guard helps a user who opens a lounge and leaves at once. The server-side race is not fixed, and a very fast leave-and-return can in principle still hit it. 3 tests.
+
+### D-80 Recommender: 0.6 is above what any model can score on this data
+**Date:** 2026-12-20 · **Status:** Accepted · **Type:** Finding; the model is unchanged
+
+**Context:** D-58 left Precision@5 at 0.543 against 0.6 and suggested the data, not the model, was the limit. This checks that.
+
+**Method:** An upper bound was added to `scripts/recommender_eval.py`: a recommender told each user's true genre group, picking at random among that group's tracks the user has not completed. On the same split it scores **0.571**. Each evaluated user has played most of their group's tracks, so about 8 unplayed tracks remain as candidates and 5 of them are the held-out ones; no model can tell a held-out track from a track the user simply never played. Over ten other synthetic populations the hybrid averages **0.565** and the bound **0.589**, so the hybrid reaches 96% of it, and reached 0.6 on 2 of 10.
+
+**Alternatives scored on the validation draws only:** SVD-smoothed collaborative filtering at ranks 2 to 10 (best 0.177) and powers of the item similarity (best 0.173), against 0.194 for the current hybrid. Neither helped, so the model is unchanged.
+
+**Decision:** Report the bound next to the target, and keep the target as written. Making the synthetic users play more of their favourites would raise the bound and the figure together, which is the gaming D-58 refused. On real listening history the question is open.
+
+**Tests:** 3 unit tests for the upper bound.
+
+### D-79 Sentiment: a learned scorer on top of the lexicon, and the 85% target is still missed
+**Date:** 2026-12-20 · **Status:** Accepted · **Type:** Deviation from FEATURE_DEVELOPMENT §7 (which said VADER plus a lexicon); uses scikit-learn, already a dependency
+
+**Context:** D-53 left sentiment at 76.7% on the test split. The lexicon had been fitted to the dev split (95.2% there), so the real gap was probably larger. Adding more lexicon entries would repeat the mistake.
+
+**Protocol:** (1) A fresh held-out set, `test2` (150 messages, 50 per label), was written first; the lexicon-only scorer scored **68.7%** on it, once. (2) A train pool of 284 more messages was written, dropping any message that was too close to `test` or `test2`. (3) The model and its setting were chosen by cross-validation on the dev and train rows only: logistic regression on word and character n-grams plus the lexicon score as one input, regularisation C=3 (C=1 and 3 tried; the wider grid was not finished), 86.9% on the untuned train rows against 77.5% for the lexicon alone. (4) The model was frozen and run once on `test` and `test2`. Nothing changed after that; the test and test2 error lists were read, so they are spent for any later change.
+
+**Result** (`docs/evidence/sentiment_eval.txt`): `test2` **78.7%** (118/150), up from 68.7%; `test` **83.3%** (75/90), up from 76.7%. **Both are below 85%.** Training accuracy is about 100% (dev 100%, train 98.9%), which says nothing about quality. `compound` is now the probability of positive minus the probability of negative, and the bucket is the most probable class; the room score still uses `compound` unchanged. Scoring takes about 3 ms; training takes about 0.7 s at start-up and is limited to one thread, because the default thread pool made the same fit take 8 s on a 16-core host.
+
+**Why it is not higher, and what is not shown:** all 734 labelled messages, the lexicon and both test sets have one author, some `test2` phrasings overlap `dev` and `test`, and 150 messages give about ±7 points of uncertainty, so the truth could be on either side of 85%. The remaining errors are mild dislikes with no strong word ("this just isn't doing it for me") and short questions that carry a positive word. A larger set labelled by other people is what would move this, and it is not something to write here. **Not changed:** the 85% target.
+
+**Tests:** 6 unit tests: only `dev` and `train` rows are trained on, no held-out message is also a training message, the splits are balanced, and `test` and `test2` accuracy must not fall below 80% and 75%.
+
+### D-78 Password reset without email
+**Date:** 2026-12-20 · **Status:** Accepted · **Type:** New feature, one new migration (0003), no change to the locked stack
+
+**Context:** There was no way back into an account after a forgotten password, including the only admin. The stack has no email service, and adding one needs a decision about a provider and about secrets, so it was not added.
+
+**Decision:** A one-time reset link, created by someone who is trusted, instead of an emailed one. An admin enters the account's email on the Admin page (`POST /admin/password-resets`) and sends the link. The operator of a server can print one with `python -m scripts.reset_password --email …`. The link opens `/reset-password`, where the person chooses a new password (`POST /auth/password-reset`). The token is 256 bits, only its SHA-256 is stored (`password_reset_tokens`), it lives 60 minutes, works once, and a newer link cancels older ones. Redeeming it changes the password, revokes every refresh token of the account (every session ends) and clears the cookie; it does not sign the person in. The token travels in the URL fragment, which browsers do not send to servers, and the page removes it from the address bar on load. Failures look the same (`400 INVALID_RESET_TOKEN`); redeeming is limited to 10 attempts per address per 15 minutes; a cross-site Origin is refused; issuing and redeeming are logged without the token.
+
+**Accepted:** whoever holds a live link can set that password, so it has to be passed privately; an admin can reset another admin (it is logged with both ids); a person cannot reset by themselves, because that needs email. Self-service by email is the natural next step once a mail provider is chosen.
+
+**Tests:** 13 backend integration tests (issue, use, reuse, replacement, expiry, hash only, sessions revoked, roles, rate limit, origin, the script) and the access-matrix row; 9 frontend tests.
+
 ### D-77 Production deployment on one host with Caddy
 **Date:** 2026-12-19 · **Status:** Accepted · **Type:** New deployment files, one new script, one bug fixed; no change to the locked stack (Caddy is a web server image, not an application framework)
 

@@ -187,14 +187,14 @@ With `t_2001` (energy 0.78), sentiment 0.72 and `t_2003` (energy 0.72), the engi
 
 | # | Result |
 |---|---|
-| 3.1–3.3 | `ai_dj/lexicon.py`, `sentiment.py`; 300 labelled messages (210 dev, 90 test). **Test accuracy 76.7%, below the 85% target (D-53).** Burst tests: `test_sentiment.py::TestBurst`, `test_gateway_social.py` |
+| 3.1–3.3 | `ai_dj/lexicon.py`, `sentiment.py`; 300 labelled messages (210 dev, 90 test). **Test accuracy 76.7%, below the 85% target (D-53); 83.3% on test and 78.7% on a fresh set after a learned scorer, still below (D-79).** Burst tests: `test_sentiment.py::TestBurst`, `test_gateway_social.py` |
 | 3.4 | Sentiment feeds the matcher's energy target; `test_gateway_social.py` shows the same candidates and opposite moods choosing different tracks |
 | 3.5 | `ai_dj/soundclash.py`, `gateway/clash.py`; 19 unit and 28 gateway tests (D-56) |
 | 3.6 | `gateway/social.py`; chat sanitising, rate limits, typing, reactions allow-list; 27 gateway tests |
 | 3.7 | `ai_dj/qa.py`, `gateway/ask.py`, `POST /lounges/{id}/ai/ask`; retrieval re-scored by topic coverage in Phase 4: fresh held-back set 45/50 = 90.0% against 36/50 = 72.0% for the first scoring (D-57, D-66) |
 | 3.8 | Mute, remove, lock, transfer host, set Co-DJ, with role-denial tests |
 | 3.9 | Interaction capture through the batch writer (D-55) |
-| 3.10 | `app/recommender/`; hybrid Precision@5 0.543 [0.480, 0.611], **below the 0.6 target (D-58)**; baselines in `recommender_eval.txt` |
+| 3.10 | `app/recommender/`; hybrid Precision@5 0.543 [0.480, 0.611], **below the 0.6 target (D-58)**; an oracle on the same split scores 0.571, so no model reaches 0.6 here (D-80); baselines in `recommender_eval.txt` |
 | 3.11 | `services/analytics.py`; the stored summary equals a fresh computation (AC-3.2) (D-59) |
 | 3.12 | Chat, mood, Soundclash, Ask box, host menu, dashboard taste and suggestions, session summary, admin page (D-60). Component tests and a production build; **not walked through by eye in a browser** |
 
@@ -337,9 +337,9 @@ If behind, cut from the top and record each cut in `docs/DECISIONS.md`:
 - [x] The queue stays in sync under concurrent votes and after reconnect; drift measured < 100 ms (2.7 ms at 50 clients, one machine)
 - [x] Chat, typing, reactions, presence and resync work
 - [x] Only rule-valid segues (randomised test at 100%); grounded banter with citations; Q&A answers or declines gracefully (grounding tested with `FakeLLM`; no live Claude output was reviewed; Q&A refuses questions with several unmatched words, D-66)
-- [ ] Sentiment ≥ 85% on the test split and visibly shifts curation. **Missed: 76.7% (D-53).** The shift in curation is tested and shown live
+- [ ] Sentiment ≥ 85% on the test split and visibly shifts curation. **Missed: 76.7% (D-53); 83.3% / 78.7% after D-79.** The shift in curation is tested and shown live
 - [x] Full Soundclash: submit → open → vote → resolve → splice → announce
-- [x] The recommendation rail is personalised and updates after a retrain; Precision@5 reported with baselines (0.543, **below the 0.6 target**, D-58)
+- [x] The recommendation rail is personalised and updates after a retrain; Precision@5 reported with baselines (0.543, **below the 0.6 target**, D-58; the ceiling on this data is 0.571, D-80)
 - [x] Dashboard, analytics (reconciled) and admin upload work on real data (seeded synthetic data; pages screenshot in headless Chrome, not walked through by a person)
 - [x] RBAC enforced on REST and WS; matrix saved as evidence
 - [x] All tests pass

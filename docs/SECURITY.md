@@ -191,6 +191,7 @@ Invite codes have about a million combinations (32⁴), so the join limit is wha
 |---|---|---|
 | Stolen access token | 15-minute life, memory only | Usable until it expires |
 | Stolen refresh token | HttpOnly, rotation, reuse detection | Works until the real user next refreshes |
+| Forgotten or guessed password reset | There is no email, so an admin (or the operator on the server) creates a one-time link: 256-bit token, only its SHA-256 stored, 60-minute life, single use, a newer link cancels older ones, redeeming ends every session of the account, 10 attempts per address per 15 minutes, token in the URL fragment | Anyone who holds a live link can set that password, so it must be passed privately. An admin can reset another admin (logged) |
 | Role escalation | Server checks on every route and event; matrix test | Low |
 | Vote stuffing | One vote per user, database key | One person can register several accounts |
 | Stored XSS in chat | Sanitise on input, escape on output | Low |

@@ -170,6 +170,7 @@ stateDiagram-v2
 `score_sentiment(text) -> (compound ∈ [−1, 1], bucket)`
 
 - VADER plus a music-slang lexicon: "banger", "fire", "sick", "go off", 🔥 are positive; "mid", "boring", "skip", "dead", "sleepy", 😴 are negative.
+- **As built (D-79):** the lexicon score is one input to a logistic regression on word and character n-grams, trained on the `dev` and `train` rows only. `compound` is P(positive) − P(negative) and the bucket is the most probable class. The ±0.25 thresholds below are kept in `bucket_for` but the shipped bucket does not use them.
 - Buckets: positive ≥ 0.25, negative ≤ −0.25, otherwise neutral. Adjust thresholds **on the dev split only**.
 
 **Room score**

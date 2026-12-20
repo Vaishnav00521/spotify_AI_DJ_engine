@@ -125,6 +125,18 @@ The diagram shows key columns only. Full definitions follow.
 | replaced_by | UUID | NULL, FK refresh_tokens |
 | created_at | TIMESTAMPTZ | NOT NULL, default now() |
 
+**`password_reset_tokens`** ➕ (migration 0003, D-78)
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | UUID | PK |
+| user_id | UUID | FK users, ON DELETE CASCADE |
+| token_hash | TEXT | UNIQUE. SHA-256; the raw token is never stored |
+| expires_at | TIMESTAMPTZ | NOT NULL. 60 minutes after issue |
+| used_at | TIMESTAMPTZ | NULL. Set when redeemed or cancelled by a newer token |
+| issued_by | UUID | NULL, FK users, ON DELETE SET NULL. The admin; NULL when issued from the command line |
+| created_at | TIMESTAMPTZ | NOT NULL, default now() |
+
 ### Catalogue
 
 **`tracks`**

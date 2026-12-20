@@ -12,7 +12,7 @@ A listening room where the queue is alive. People vote tracks up and battle them
 
 ### What is not done or not met
 
-- **Two targets are missed and reported:** sentiment accuracy 76.7% against 85% (D-53), and recommender Precision@5 0.543 against 0.6 (D-58).
+- **Two targets are still missed and reported:** sentiment accuracy 83.3% on the original test split and 78.7% on a new, never-tuned one, against 85% (D-53, D-79), and recommender Precision@5 0.543 against 0.6 (D-58). The second is above what any model can score on this data: a recommender told each user's true taste scores 0.571 (D-80).
 - **The PRD names the Claude API; the product uses Gemini.** The Anthropic account never had credit, so Claude was removed and the AI DJ moved to Gemini (D-73, a recorded deviation). The PRD itself is unchanged.
 - **The live model path is verified on one machine and a free tier:** 28 of 30 direct calls and 6 of 6 lines in real lounges came from the model (median about 600 ms, P95 900 ms; [evidence](docs/evidence/live_llm_gemini.txt)). The free tier is rate limited, so the app falls back to templates while a limit is in force, and it may use what it receives to improve Google's products. Nobody other than the author has read the lines against their notes.
 - **Cover upload limits (D-75):** the server cannot decode images (no Pillow in the locked stack), so the browser does the resizing and the server only checks the type and the 5 MB ceiling. Nothing checks that an uploaded picture is free to use; only the seeded photographs are credited.
@@ -68,7 +68,13 @@ A listening room where the queue is alive. People vote tracks up and battle them
 
 **Security audit** ([docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md), [D-76](docs/DECISIONS.md)): no Critical or High finding; the 14 findings were fixed. The API now runs as a restricted database role, both containers run as a normal user, sockets and logins are rate limited, and API responses carry browser-hardening headers. `.env` needs one more value, `APP_DB_PASSWORD` (see [docs/SETUP.md](docs/SETUP.md)).
 
-**Numbers now:** backend 1177 tests (166 of them security tests), frontend 855, RBAC matrix 140 of 140, 60 built-in covers and 5 page photographs (1.7 MB in all), decisions D-1 to D-76.
+**Password reset** ([D-78](docs/DECISIONS.md)): there is no email service, so an admin creates a one-time reset link for an account on the Admin page (or the operator prints one with `python -m scripts.reset_password --email …`). The link works once for an hour, ends every session of that account, and carries its token in the part of the address that is never sent to a server. A "Forgot your password?" link on the sign-in page explains this.
+
+**A back button on every page** ([D-81](docs/DECISIONS.md)): in the header of every signed-in page, above the sign-in card, and on the not-found page. It is disabled when there is nothing earlier in the visit. The development-build "tab replaced by a newer connection" message is fixed too.
+
+**Sentiment and recommender, second pass** ([D-79](docs/DECISIONS.md), [D-80](docs/DECISIONS.md)): sentiment now adds a trained classifier to the lexicon and rose from 68.7% to 78.7% on a fresh held-out set (and from 76.7% to 83.3% on the old one); both are still below 85%. The recommender needed no change: its target is above the ceiling of the data.
+
+**Numbers now:** backend 1217 tests, frontend 883, RBAC matrix 144 of 144, 60 built-in covers and 5 page photographs (1.7 MB in all), decisions D-1 to D-81.
 
 ```mermaid
 flowchart LR
@@ -104,8 +110,8 @@ Full instructions, every setting, and running without Docker: **[docs/SETUP.md](
 Run the tests (Windows: `.\tasks.ps1 test`):
 
 ```powershell
-docker compose exec backend python -m pytest -q          # 1177 tests
-cd frontend; npx vitest run                              # 855 tests
+docker compose exec backend python -m pytest -q          # 1217 tests
+cd frontend; npx vitest run                              # 883 tests
 ```
 
 ---
