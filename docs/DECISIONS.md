@@ -661,6 +661,15 @@ Where [IMPLEMENTATION.md](IMPLEMENTATION.md#3-decision-register) and this file d
 
 **Consequences:** the RBAC matrix has 128 cells (was 124) and 11 signed-out routes (was 10). Evidence for the earlier runs is kept as it was.
 
+### D-84 A free-plan variant of the Render deployment
+**Date:** 2026-12-20 · **Status:** Accepted · **Type:** Deployment option
+
+**Context:** The owner does not want to pay for hosting. D-82 needs paid Render plans because the free plans sleep, lose their files, have no disk or Shell, and the free database expires after 30 days.
+
+**Decision:** `render.free.yaml` deploys the same application on the free web and database plans, as a demonstration. Two changes make that possible without weakening anything: the Docker image can generate the 60 audio files during the build (`BAKE_AUDIO=1`, off by default so the paid file is unchanged), and `render-entrypoint.sh` runs the existing idempotent `scripts.bootstrap` at start-up when `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` are set, replacing the Shell step. Migrations and the restricted role are still created by hand with the owner connection, so the owner password is not in the service.
+
+**Consequences:** Honest limits, listed in the guide: a minute's wait after a quiet period, live lounges lost on sleep or restart, uploads lost on restart, the database must be renewed or moved before day 44, and 0.1 CPU is slow. The administrator passphrase sits in the service's environment until the owner deletes it after the first sign-in. Render's pages do not say whether Docker services are allowed on the free plan; if the build is refused, the fallback is the Python runtime. Rehearsed locally with the container capped at 0.1 CPU and 512 MB and no volume (scratch database, dropped afterwards): healthy after 72 seconds on first start including the 60-track import and the admin, 48 seconds after a restart (the catalogue and admin reported as kept), 140 MB of memory, a sign-in took 3.5 seconds, the 60 baked audio files survived a restart and a range request answered 206. Not verified on Render until the first deploy.
+
 ### D-83 The repository is public: scan, licence, security policy
 **Date:** 2026-12-20 · **Status:** Accepted · **Type:** Publication and confidentiality
 

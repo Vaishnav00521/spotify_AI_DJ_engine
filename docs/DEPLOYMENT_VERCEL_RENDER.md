@@ -33,6 +33,38 @@ Figures are from Render's pricing page when this was written; check them before 
 - One instance only. Lounges live in memory, so the service must never be scaled to two. A disk also turns off zero-downtime deploys: each deploy closes open lounges for a moment, and the clients reconnect and the lounges are restored.
 - 512 MB is a guess for a demo. The service used a peak of 192 MB in the local rehearsal with no real load. If Render reports out-of-memory restarts, change `plan` in `render.yaml` to `1c-2g`.
 
+## The free version (`render.free.yaml`)
+
+Use this when you do not want to pay. It deploys the same application on Render's free plans and changes how the first data and the files are handled, because the free plans have no disk and no Shell. In the Render Blueprint form, set **Blueprint Path** to `render.free.yaml`.
+
+What the free plans do, from Render's own pages:
+
+| Limit | Effect on this app |
+|---|---|
+| The web service sleeps after 15 minutes without traffic (HTTP requests, or messages on an open WebSocket) and takes about a minute to wake | The first visit after a quiet period waits about a minute. A lounge with people actively playing and voting should keep it awake; an empty one will not. Live lounges are in memory, so a sleep or a restart ends them. |
+| The filesystem is wiped on every restart, redeploy and sleep | The 60 audio files are generated when the image is built (`BAKE_AUDIO=1`) so they are part of the image and survive. Anything an administrator uploads later (covers, new audio) is lost at the next restart. |
+| No Shell and no persistent disk | The catalogue and the administrator are created automatically each time the service starts (`render-entrypoint.sh` runs `scripts.bootstrap` when `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` are set). It is safe to run repeatedly: it imports only into an empty table and never changes an existing password. |
+| 0.1 CPU and 512 MB RAM | Slower start-up and slower responses than the paid plan. |
+| The free database expires 30 days after creation, then has 14 days to upgrade before Render deletes it. No backups. Only one free database per workspace. | See "When the free database expires" below. |
+| 750 free instance hours a month per workspace | One always-awake service fits in a month; if the hours run out, the service is suspended until the next month. |
+
+The steps are the ones below with these differences:
+
+- Step 1: the form also asks for `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`. Enter the administrator's email and passphrase there.
+- Steps 2 and 3 are unchanged.
+- Step 4 does not exist. When the service starts after step 3, the logs show `catalogue imported: 60 tracks` and `admin <email>: created`. After you have signed in once, delete `BOOTSTRAP_ADMIN_PASSWORD` (and the email) from the service's Environment page, so the passphrase is not kept there. They are needed again only if the database is recreated.
+- Steps 5 and 6 are unchanged. In step 6, skip the audio upload test; uploads do not survive a restart on this plan.
+
+### When the free database expires
+
+Before day 30, either upgrade the database to a paid plan in Render, or move the data to a new free one:
+
+```powershell
+docker run --rm postgres:16-alpine pg_dump "<external URL>" > aidj-backup.sql
+```
+
+Delete the old database, create a new free one, rerun step 2 against it, load the dump with `psql`, and update `DATABASE_URL` (step 3). Do this before day 44, because after that Render deletes the database and its data for good.
+
 ## Before you start
 
 You need accounts on GitHub (the repository is already there), Render and Vercel, and Docker on your own machine for two one-off commands.
@@ -40,9 +72,8 @@ You need accounts on GitHub (the repository is already there), Render and Vercel
 Choose these now, because several values refer to each other:
 
 1. The Vercel project name. The site will be `https://<name>.vercel.app`. This is `FRONTEND_ORIGIN`.
-2. A password for the database role the API uses, 24 or more random characters. Keep it in a password manager, not in a file in the repository.
-3. A shared secret, 64 hex characters. Make one with `openssl rand -hex 32`, or in PowerShell:
-   `-join ((1..32) | ForEach-Object { '{0:x2}' -f (Get-Random -Maximum 256) })`.
+2. A password for the database role the API uses: 48 hex characters from `python -c "import secrets; print(secrets.token_hex(24))"`. Hex keeps it safe inside a connection URL. Keep it in a password manager, not in a file in the repository.
+3. A shared secret, 64 hex characters. Make one with `python -c "import secrets; print(secrets.token_hex(32))"` (or `openssl rand -hex 32`). Do not use PowerShell's `Get-Random`; it is not meant for secrets.
    The same value goes into Render and into Vercel.
 4. The email address and a long passphrase for the first administrator.
 5. A new Gemini key, if you want live AI text. Without one the app uses its templates and works fully.
