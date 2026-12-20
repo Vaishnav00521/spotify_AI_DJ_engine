@@ -45,6 +45,7 @@ REST_ROWS = [
     ("POST", "/admin/tracks/{T}/cover", "admin"),
     ("DELETE", "/admin/tracks/{T}/cover", "admin"),
     ("POST", "/admin/recommender/retrain", "admin"),
+    ("POST", "/admin/password-resets", "admin"),
 ]
 
 

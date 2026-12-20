@@ -140,6 +140,9 @@ REST_ACTIONS = [
         path="/admin/tracks/t_2001/cover",
     ),
     Action("POST retrain", "admin", "rest", method="POST", path="/admin/recommender/retrain"),
+    Action(
+        "POST reset link", "admin", "rest", method="POST", path="/admin/password-resets", json={}
+    ),
     Action("DELETE track", "admin", "rest", method="DELETE", path="/admin/tracks/t_2001"),
     Action(
         "another lounge's analytics",

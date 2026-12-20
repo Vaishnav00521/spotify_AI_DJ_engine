@@ -16,6 +16,7 @@ PUBLIC = {
     ("POST", "/auth/login"),
     ("POST", "/auth/refresh"),
     ("POST", "/auth/logout"),
+    ("POST", "/auth/password-reset"),
 }
 
 
@@ -53,7 +54,7 @@ def test_the_public_list_has_no_stale_entries():
 def test_public_routes_are_only_the_auth_and_health_routes():
     assert {path for _, path in PUBLIC} <= {
         "/health", "/health/gateway",
-        "/auth/register", "/auth/login", "/auth/refresh", "/auth/logout",
+        "/auth/register", "/auth/login", "/auth/refresh", "/auth/logout", "/auth/password-reset",
     }  # fmt: skip
 
 
@@ -88,6 +89,7 @@ PROTECTED = [
     ("GET", "/lounges/lg_demo01/chat"),
     ("GET", "/recommendations/me"),
     ("POST", "/admin/recommender/retrain"),
+    ("POST", "/admin/password-resets"),
 ]
 
 
@@ -115,6 +117,7 @@ ADMIN_CALLS = [
     ("POST", "/admin/tracks/t_2001/cover"),
     ("DELETE", "/admin/tracks/t_2001/cover"),
     ("POST", "/admin/recommender/retrain"),
+    ("POST", "/admin/password-resets"),
 ]
 
 
